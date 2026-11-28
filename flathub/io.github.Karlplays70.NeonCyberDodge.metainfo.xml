@@ -15,6 +15,12 @@
     <name>Karlplays70</name>
   </developer>
   <content_rating type="oars-1.1" />
+  <screenshots>
+    <screenshot type="default">
+      <caption>Neon Cyber-Dodge Main Menu</caption>
+      <image>https://itch.zone</image>
+    </screenshot>
+  </screenshots>
   <releases>
     <release version="2.4.0" date="2026-11-28">
       <description><p>Added Top-5 High-Score Leaderboard, Achievements, and Boss Rush mode.</p></description>
