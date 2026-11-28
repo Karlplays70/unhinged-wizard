@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Karlplays70.NeonCyberDodge</id>
+  <name>Neon Cyber-Dodge</name>
+  <summary>Retro arcade space shooter, laser dodger, and boss battler</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>Survive a satirical 2004 setup wizard to unlock Neon Cyber-Dodge—a fast-paced retro arcade space shooter featuring dual rapid plasma cannons, hyper-lasers, laser-blocking steel walls, boss battles, 7 game modes, a coin shop, achievements, and a synthesized chiptune jukebox.</p>
+  </description>
+  <launchable type="desktop-id">io.github.Karlplays70.NeonCyberDodge.desktop</launchable>
+  <url type="homepage">https://itch.io</url>
+  <url type="vcs-browser">https://github.com</url>
+  <developer id="io.github.Karlplays70">
+    <name>Karlplays70</name>
+  </developer>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="2.4.0" date="2026-11-28">
+      <description><p>Added Top-5 High-Score Leaderboard, Achievements, and Boss Rush mode.</p></description>
+    </release>
+  </releases>
+</component>

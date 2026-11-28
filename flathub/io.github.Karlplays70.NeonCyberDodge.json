@@ -1,0 +1,32 @@
+{
+  "app-id": "io.github.Karlplays70.NeonCyberDodge",
+  "runtime": "org.freedesktop.Platform",
+  "runtime-version": "24.08",
+  "sdk": "org.freedesktop.Sdk",
+  "command": "neon-cyber-dodge",
+  "finish-args": [
+    "--socket=x11",
+    "--socket=wayland",
+    "--socket=pulseaudio",
+    "--share=network"
+  ],
+  "modules": [
+    {
+      "name": "neon-cyber-dodge",
+      "buildsystem": "simple",
+      "build-commands": [
+        "install -Dm755 unhinged-wizard /app/bin/neon-cyber-dodge",
+        "install -Dm644 flathub/io.github.Karlplays70.NeonCyberDodge.desktop /app/share/applications/io.github.Karlplays70.NeonCyberDodge.desktop",
+        "install -Dm644 flathub/io.github.Karlplays70.NeonCyberDodge.metainfo.xml /app/share/metainfo/io.github.Karlplays70.NeonCyberDodge.metainfo.xml",
+        "install -Dm644 flathub/io.github.Karlplays70.NeonCyberDodge.png /app/share/icons/hicolor/128x128/apps/io.github.Karlplays70.NeonCyberDodge.png"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com",
+          "branch": "main"
+        }
+      ]
+    }
+  ]
+}
