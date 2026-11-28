@@ -3,174 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>⚡ NEON CYBER-DODGE — Web Light Edition</title>
+<title>🌐 NEON CYBER-DODGE: WEB MAX EDITION</title>
 <style>
-  body { margin:0; background:#090D16; color:#E2E8F0; font-family:monospace; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+  body { margin:0; background:#050811; color:#E2E8F0; font-family:monospace; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
   .bar { width:100%; max-width:580px; background:#0F172A; padding:6px 10px; box-sizing:border-box; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; border:1px solid #1E293B; }
   button { background:#1E293B; color:white; border:none; padding:6px 9px; font-family:monospace; font-weight:bold; cursor:pointer; border-radius:4px; }
-  .act { background:#7C3AED; }
-  canvas { width:100%; max-width:580px; height:auto; border:1px solid #1E293B; background:#090D16; display:block; touch-action:none; }
+  .act { background:#7C3AED; } .lck { background:#0B1120; color:#475569; cursor:not-allowed; }
+  canvas { width:100%; max-width:580px; height:auto; border:1px solid #38BDF8; background:#050811; display:block; touch-action:none; cursor:crosshair; }
   .tpad { width:100%; max-width:580px; display:flex; gap:6px; padding:8px; box-sizing:border-box; background:#0F172A; border:1px solid #1E293B; }
-  .tpad button { flex:1; padding:16px 0; font-size:15px; touch-action:none; user-select:none; }
-  #wiz { position:fixed; inset:0; background:rgba(9,13,22,0.95); display:flex; align-items:center; justify-content:center; z-index:10; }
-  .wbox { width:92%; max-width:440px; background:#ECE9D8; color:#111; border:3px solid #1E3A8A; font-family:sans-serif; }
-  .wtop { background:#1E3A8A; color:white; padding:10px 14px; font-weight:bold; } .wbody { padding:18px; }
+  .tpad button { flex:1; padding:16px 0; font-size:14px; touch-action:none; user-select:none; }
 </style>
 </head>
 <body>
-<div id="wiz"><div class="wbox"><div class="wtop">Setup - HyperTurboGame_2026_Setup.exe (Web Light)</div><div class="wbody"><h3>Welcome to Neon Cyber-Dodge!</h3><p>Complete this 1-click 2004 Setup Wizard to launch the Web Light Arcade!</p><label><input type="checkbox" checked disabled> Install BonziBuddy &amp; Ask Jeeves Toolbar (Mandatory)</label><br><br><button style="background:#16A34A;padding:10px 16px;" onclick="document.getElementById('wiz').style.display='none'">Finish &amp; Delete Wizard</button></div></div></div>
-<div class="bar"><span style="color:#38BDF8;font-weight:bold;">⚡ NEON CYBER-DODGE (WEB LIGHT)</span><div><button onclick="buyLaser()" style="background:#D97706;">🛒 +1⚡ (50🪙)</button> <button onclick="buyGod()" id="gbtn" style="background:#9333EA;">👑 ∞ (50k)</button> <button onclick="toggleBgm()" id="mbtn">🎵 Synth: OFF</button></div></div>
-<div class="bar" style="background:#1E293B;"><div><button class="act" onclick="setMode('CLASSIC',this)">⚡Classic</button> <button onclick="setMode('HARDCORE',this)">💀Hard</button> <button onclick="setMode('RUSH',this)">🔥Rush</button> <button onclick="setMode('MIRROR',this)">🪞Mirror</button> <button onclick="setMode('CHAOS',this)">🌪️Chaos</button> <button onclick="setMode('ZEN',this)">🧘Zen</button></div></div>
-<canvas id="cv" width="580" height="540"></canvas>
-<div class="tpad"><button ontouchstart="keys['ArrowLeft']=true" ontouchend="keys['ArrowLeft']=false" onmousedown="keys['ArrowLeft']=true" onmouseup="keys['ArrowLeft']=false">◀ LEFT</button><button style="background:#0284C7;" ontouchstart="event.preventDefault();fireLaser()" onclick="fireLaser()">⚡ LASER</button><button style="background:#D97706;" ontouchstart="event.preventDefault();keys['KeyW']=true" ontouchend="keys['KeyW']=false" onmousedown="keys['KeyW']=true" onmouseup="keys['KeyW']=false">🔥 FIRE</button><button ontouchstart="keys['ArrowRight']=true" ontouchend="keys['ArrowRight']=false" onmousedown="keys['ArrowRight']=true" onmouseup="keys['ArrowRight']=false">RIGHT ▶</button></div>
-<script>
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-let ac = null, bgmTimer = null, musicOn = false;
-function tone(f, d, type='sine', v=0.1) {
-  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
-  g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
-  o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
-}
-function toggleBgm() {
-  musicOn = !musicOn; document.getElementById('mbtn').textContent = musicOn ? '🎵 Synth: ON' : '🎵 Synth: OFF';
-  if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-  if (musicOn) { const n = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6]; let i = 0; bgmTimer = setInterval(() => { if(musicOn) tone(n[i++ % n.length], 0.16, 'triangle', 0.08); }, 180); }
-}
-let st = { mode:'CLASSIC', x:290, score:0, combo:1, coins:+(localStorage.ncd_coins||150), god:localStorage.ncd_god==='1', lives:3, emp:3, shield:0, lt:0, lx:290, ly:0, cd:0, alive:true, tick:0 };
-if (st.god) { st.lives = 999; st.emp = 999; document.getElementById('gbtn').textContent='👑 INF OWNED'; }
-let haz=[], bul=[], drops=[]; const keys = {};
-window.addEventListener('keydown', e => { keys[e.code]=true; if(e.code==='Space'){e.preventDefault();fireLaser();} if(e.code==='KeyB')buyLaser(); if(e.code==='KeyR'&&!st.alive)setMode(st.mode); });
-window.addEventListener('keyup', e => { keys[e.code]=false; });
-cv.addEventListener('touchmove', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); const tx = ((e.touches[0].clientX - r.left)/r.width)*580; st.x = Math.max(24, Math.min(556, st.mode==='MIRROR'?580-tx:tx)); keys['KeyW']=true; }, {passive:false});
-cv.addEventListener('touchend', () => { keys['KeyW']=false; });
-cv.addEventListener('touchstart', () => { if(!st.alive) setMode(st.mode); }, {passive:true});
-function save() { localStorage.ncd_coins = st.coins; if(st.god) localStorage.ncd_god='1'; }
-function buyLaser() { if(st.coins>=50){ st.coins-=50; st.emp++; save(); tone(880,0.1); } else tone(180,0.2,'sawtooth'); }
-function buyGod() { if(!st.god && st.coins>=50000){ st.coins-=50000; st.god=true; st.lives=999; st.emp=999; save(); document.getElementById('gbtn').textContent='👑 INF OWNED'; tone(1046,0.25); } }
-function setMode(m, btn) {
-  if(btn){ document.querySelectorAll('.bar button').forEach(b=>b.classList.remove('act')); btn.classList.add('act'); }
-  haz=[]; bul=[]; drops=[];
-  Object.assign(st, { mode:m, x:290, score:0, combo:1, lives:m==='HARDCORE'?1:(m==='ZEN'||st.god?999:3), emp:m==='RUSH'||st.god?999:3, shield:0, lt:0, alive:true, tick:0 });
-}
-function fireLaser() {
-  if (!st.alive || st.emp <= 0) return;
-  tone(720, 0.12, 'square'); let lx = st.x, stopY = 0, hits = 0;
-  haz.forEach(h => { if (h.wall && lx >= h.x-8 && lx <= h.x+h.w+8) stopY = Math.max(stopY, h.y+20); });
-  haz = haz.filter(h => { if (!h.wall && h.y >= stopY && lx >= h.x-20 && lx <= h.x+h.w+20) { hits++; return false; } return true; });
-  if (!(st.mode==='RUSH' || st.god)) st.emp--;
-  st.lt = 8; st.lx = lx; st.ly = stopY;
-  if (hits) { st.combo += hits; st.score += hits*30*st.combo; st.coins += hits*12; save(); }
-}
-function hitPlayer() {
-  if (st.mode==='ZEN' || st.god) return;
-  if (st.shield > 0) { st.shield = 0; tone(500,0.1); return; }
-  tone(150,0.25,'sawtooth'); st.lives--; st.combo = 1; if (st.lives <= 0) st.alive = false;
-}
-function loop() {
-  ctx.fillStyle='#090D16'; ctx.fillRect(0,0,580,540);
-  if (st.alive) {
-    st.tick++; if(st.cd>0) st.cd--;
-    let ds = st.mode==='MIRROR' ? -1 : 1;
-    if (keys['ArrowLeft'] || keys['KeyA']) st.x -= 8 * ds;
-    if (keys['ArrowRight'] || keys['KeyD']) st.x += 8 * ds;
-    if (st.mode==='CHAOS' && st.tick%20===0) st.x += (Math.random()*28-14);
-    st.x = Math.max(24, Math.min(556, st.x));
-    if ((keys['ArrowUp'] || keys['KeyW'] || keys['KeyZ']) && st.cd===0) { bul.push({x:st.x-11,y:465},{x:st.x+11,y:465}); st.cd = 7; tone(950,0.04,'sine',0.04); }
-    let rate = st.mode==='RUSH' ? 7 : 18;
-    if (st.tick % rate === 0) { let wall = (st.tick % (rate*4) === 0), w = wall ? 105 : 55; haz.push({x:20+Math.random()*(540-w), y:-25, w, hp:wall?999:1, spd:4.8+st.score/900, wall}); }
-    if (st.tick % 110 === 0) drops.push({x:30+Math.random()*520, y:-20, kind:Math.random()<0.7?'COIN':'SHIELD'});
-    bul = bul.filter(b => { b.y -= 14; let hit = false; haz.forEach(h => { if (b.x>=h.x && b.x<=h.x+h.w && b.y>=h.y && b.y<=h.y+20) { hit=true; if(!h.wall){ h.hp--; if(h.hp<=0){ st.score+=20; st.coins+=8; save(); } } } }); haz = haz.filter(h => h.hp > 0); if (!hit && b.y > 0) { ctx.fillStyle='#38BDF8'; ctx.fillRect(b.x-2, b.y, 4, 12); return true; } return false; });
-    haz = haz.filter(h => { h.y += h.spd; ctx.fillStyle = h.wall ? '#64748B' : '#EF4444'; ctx.fillRect(h.x, h.y, h.w, 20); if (st.x > h.x-14 && st.x < h.x+h.w+14 && h.y > 460 && h.y < 500) { hitPlayer(); return false; } return h.y < 560; });
-    drops = drops.filter(d => { d.y += 4.5; ctx.fillStyle = d.kind==='COIN' ? '#FACC15' : '#38BDF8'; ctx.beginPath(); ctx.arc(d.x, d.y, 11, 0, Math.PI*2); ctx.fill(); if (Math.abs(d.x-st.x)<26 && d.y>460 && d.y<505) { if(d.kind==='COIN'){ st.coins+=25; save(); } else st.shield=1; tone(880,0.1); return false; } return d.y < 560; });
-    if (st.lt > 0) { ctx.fillStyle='#0284C7'; ctx.fillRect(st.lx-11, st.ly, 22, 465-st.ly); ctx.fillStyle='#E0F2FE'; ctx.fillRect(st.lx-4, st.ly, 8, 465-st.ly); st.lt--; }
-    ctx.fillStyle='#38BDF8'; ctx.beginPath(); ctx.moveTo(st.x, 462); ctx.lineTo(st.x-18, 498); ctx.lineTo(st.x, 489); ctx.lineTo(st.x+18, 498); ctx.closePath(); ctx.fill();
-    if (st.shield>0) { ctx.strokeStyle='#38BDF8'; ctx.beginPath(); ctx.arc(st.x, 482, 25, 0, Math.PI*2); ctx.stroke(); }
-  }
-  ctx.fillStyle='white'; ctx.font='bold 13px monospace'; ctx.fillText(`SCORE: ${st.score} (x${st.combo})`, 14, 24);
-  ctx.fillStyle='#FACC15'; ctx.fillText(`🪙 ${st.coins}`, 255, 24);
-  ctx.fillStyle='#4ADE80'; ctx.fillText(`❤️ ${st.mode==='ZEN'||st.god?'∞':st.lives} ⚡ ${st.mode==='RUSH'||st.god?'∞':st.emp}`, 445, 24);
-  if (!st.alive) { ctx.fillStyle='#0F172A'; ctx.fillRect(90, 180, 400, 170); ctx.strokeStyle='#EF4444'; ctx.strokeRect(90, 180, 400, 170); ctx.fillStyle='#EF4444'; ctx.font='bold 24px monospace'; ctx.fillText('SYSTEM OVERLOAD', 180, 235); ctx.fillStyle='#38BDF8'; ctx.font='bold 14px monospace'; ctx.fillText('Press R or Tap Screen to Restart', 155, 295); }
-  requestAnimationFrame(loop);
-}
-loop();
-</script></body></html>
-<script>
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-let ac = null, bgmTimer = null, musicOn = false;
-function tone(f, d, type='sine', v=0.1) {
-  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
-  g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
-  o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
-}
-function toggleBgm() {
-  musicOn = !musicOn; document.getElementById('mbtn').textContent = musicOn ? '🎵 Synth: ON' : '🎵 Synth: OFF';
-  if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-  if (musicOn) { const n = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6]; let i = 0; bgmTimer = setInterval(() => { if(musicOn) tone(n[i++ % n.length], 0.16, 'triangle', 0.08); }, 180); }
-}
-let st = { mode:'CLASSIC', x:290, score:0, combo:1, coins:+(localStorage.ncd_coins||150), god:localStorage.ncd_god==='1', lives:3, emp:3, shield:0, lt:0, lx:290, ly:0, cd:0, alive:true, tick:0 };
-if (st.god) { st.lives = 999; st.emp = 999; document.getElementById('gbtn').textContent='👑 INF OWNED'; }
-let haz=[], bul=[], drops=[]; const keys = {};
-window.addEventListener('keydown', e => { keys[e.code]=true; if(e.code==='Space'){e.preventDefault();fireLaser();} if(e.code==='KeyB')buyLaser(); if(e.code==='KeyR'&&!st.alive)setMode(st.mode); });
-window.addEventListener('keyup', e => { keys[e.code]=false; });
-cv.addEventListener('touchmove', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); const tx = ((e.touches[0].clientX - r.left)/r.width)*580; st.x = Math.max(24, Math.min(556, st.mode==='MIRROR'?580-tx:tx)); keys['KeyW']=true; }, {passive:false});
-cv.addEventListener('touchend', () => { keys['KeyW']=false; });
-cv.addEventListener('touchstart', () => { if(!st.alive) setMode(st.mode); }, {passive:true});
-function save() { localStorage.ncd_coins = st.coins; if(st.god) localStorage.ncd_god='1'; }
-function buyLaser() { if(st.coins>=50){ st.coins-=50; st.emp++; save(); tone(880,0.1); } else tone(180,0.2,'sawtooth'); }
-function buyGod() { if(!st.god && st.coins>=50000){ st.coins-=50000; st.god=true; st.lives=999; st.emp=999; save(); document.getElementById('gbtn').textContent='👑 INF OWNED'; tone(1046,0.25); } }
-function setMode(m, btn) {
-  if(btn){ document.querySelectorAll('.bar button').forEach(b=>b.classList.remove('act')); btn.classList.add('act'); }
-  haz=[]; bul=[]; drops=[];
-  Object.assign(st, { mode:m, x:290, score:0, combo:1, lives:m==='HARDCORE'?1:(m==='ZEN'||st.god?999:3), emp:m==='RUSH'||st.god?999:3, shield:0, lt:0, alive:true, tick:0 });
-}
-function fireLaser() {
-  if (!st.alive || st.emp <= 0) return;
-  tone(720, 0.12, 'square'); let lx = st.x, stopY = 0, hits = 0;
-  haz.forEach(h => { if (h.wall && lx >= h.x-8 && lx <= h.x+h.w+8) stopY = Math.max(stopY, h.y+20); });
-  haz = haz.filter(h => { if (!h.wall && h.y >= stopY && lx >= h.x-20 && lx <= h.x+h.w+20) { hits++; return false; } return true; });
-  if (!(st.mode==='RUSH' || st.god)) st.emp--;
-  st.lt = 8; st.lx = lx; st.ly = stopY;
-  if (hits) { st.combo += hits; st.score += hits*30*st.combo; st.coins += hits*12; save(); }
-}
-function hitPlayer() {
-  if (st.mode==='ZEN' || st.god) return;
-  if (st.shield > 0) { st.shield = 0; tone(500,0.1); return; }
-  tone(150,0.25,'sawtooth'); st.lives--; st.combo = 1; if (st.lives <= 0) st.alive = false;
-}
-function loop() {
-  ctx.fillStyle='#090D16'; ctx.fillRect(0,0,580,540);
-  if (st.alive) {
-    st.tick++; if(st.cd>0) st.cd--;
-    let ds = st.mode==='MIRROR' ? -1 : 1;
-    if (keys['ArrowLeft'] || keys['KeyA']) st.x -= 8 * ds;
-    if (keys['ArrowRight'] || keys['KeyD']) st.x += 8 * ds;
-    if (st.mode==='CHAOS' && st.tick%20===0) st.x += (Math.random()*28-14);
-    st.x = Math.max(24, Math.min(556, st.x));
-    if ((keys['ArrowUp'] || keys['KeyW'] || keys['KeyZ']) && st.cd===0) { bul.push({x:st.x-11,y:465},{x:st.x+11,y:465}); st.cd = 7; tone(950,0.04,'sine',0.04); }
-    let rate = st.mode==='RUSH' ? 7 : 18;
-    if (st.tick % rate === 0) { let wall = (st.tick % (rate*4) === 0), w = wall ? 105 : 55; haz.push({x:20+Math.random()*(540-w), y:-25, w, hp:wall?999:1, spd:4.8+st.score/900, wall}); }
-    if (st.tick % 110 === 0) drops.push({x:30+Math.random()*520, y:-20, kind:Math.random()<0.7?'COIN':'SHIELD'});
-    bul = bul.filter(b => { b.y -= 14; let hit = false; haz.forEach(h => { if (b.x>=h.x && b.x<=h.x+h.w && b.y>=h.y && b.y<=h.y+20) { hit=true; if(!h.wall){ h.hp--; if(h.hp<=0){ st.score+=20; st.coins+=8; save(); } } } }); haz = haz.filter(h => h.hp > 0); if (!hit && b.y > 0) { ctx.fillStyle='#38BDF8'; ctx.fillRect(b.x-2, b.y, 4, 12); return true; } return false; });
-    haz = haz.filter(h => { h.y += h.spd; ctx.fillStyle = h.wall ? '#64748B' : '#EF4444'; ctx.fillRect(h.x, h.y, h.w, 20); if (st.x > h.x-14 && st.x < h.x+h.w+14 && h.y > 460 && h.y < 500) { hitPlayer(); return false; } return h.y < 560; });
-    drops = drops.filter(d => { d.y += 4.5; ctx.fillStyle = d.kind==='COIN' ? '#FACC15' : '#38BDF8'; ctx.beginPath(); ctx.arc(d.x, d.y, 11, 0, Math.PI*2); ctx.fill(); if (Math.abs(d.x-st.x)<26 && d.y>460 && d.y<505) { if(d.kind==='COIN'){ st.coins+=25; save(); } else st.shield=1; tone(880,0.1); return false; } return d.y < 560; });
-    if (st.lt > 0) { ctx.fillStyle='#0284C7'; ctx.fillRect(st.lx-11, st.ly, 22, 465-st.ly); ctx.fillStyle='#E0F2FE'; ctx.fillRect(st.lx-4, st.ly, 8, 465-st.ly); st.lt--; }
-    ctx.fillStyle='#38BDF8'; ctx.beginPath(); ctx.moveTo(st.x, 462); ctx.lineTo(st.x-18, 498); ctx.lineTo(st.x, 489); ctx.lineTo(st.x+18, 498); ctx.closePath(); ctx.fill();
-    if (st.shield>0) { ctx.strokeStyle='#38BDF8'; ctx.beginPath(); ctx.arc(st.x, 482, 25, 0, Math.PI*2); ctx.stroke(); }
-  }
-  ctx.fillStyle='white'; ctx.font='bold 13px monospace'; ctx.fillText(`SCORE: ${st.score} (x${st.combo})`, 14, 24);
-  ctx.fillStyle='#FACC15'; ctx.fillText(`🪙 ${st.coins}`, 255, 24);
-  ctx.fillStyle='#4ADE80'; ctx.fillText(`❤️ ${st.mode==='ZEN'||st.god?'∞':st.lives} ⚡ ${st.mode==='RUSH'||st.god?'∞':st.emp}`, 445, 24);
-  if (!st.alive) { ctx.fillStyle='#0F172A'; ctx.fillRect(90, 180, 400, 170); ctx.strokeStyle='#EF4444'; ctx.strokeRect(90, 180, 400, 170); ctx.fillStyle='#EF4444'; ctx.font='bold 24px monospace'; ctx.fillText('SYSTEM OVERLOAD', 180, 235); ctx.fillStyle='#38BDF8'; ctx.font='bold 14px monospace'; ctx.fillText('Press R or Tap Screen to Restart', 155, 295); }
-  requestAnimationFrame(loop);
-}
-loop();
-</script></body></html>
+<div class="bar"><span style="color:#FACC15;font-weight:bold;">🌐 CYBER-DODGE: MAX WEB EDITION</span><div><button onclick="toggleBgm()" id="mbtn">🎵Synth:OFF</button></div></div>
+<div class="bar" style="background:#1E293B;"><div><button class="act" onclick="setMode('CLASSIC',this)">⚡Classic</button> <button onclick="setMode('RUSH',this)">🔥Rush</button> <button class="lck" onclick="alert('Locked on Web! Download Linux/Windows Desktop version to unlock.')">🔒Hard</button> <button class="lck" onclick="alert('Locked on Web! Download Desktop version to unlock.')">🔒Mirror</button> <button class="lck" onclick="alert('Locked on Web! Download Desktop version to unlock.')">🔒Chaos</button></div><span style="color:#4ADE80;font-size:11px;">MAX GOD STATS!</span></div>
+<canvas id="cv" width="580" height="520"></canvas>
+<div class="tpad"><button ontouchstart="keys['ArrowLeft']=true" ontouchend="keys['ArrowLeft']=false" onmousedown="keys['ArrowLeft']=true" onmouseup="keys['ArrowLeft']=false">◀ LEFT</button><button style="background:#0284C7;" onclick="fireLaser()">⚡ LASER</button><button style="background:#9333EA;" onclick="triggerSlow()">⏳ SLOW-MO</button><button ontouchstart="keys['ArrowRight']=true" ontouchend="keys['ArrowRight']=false" onmousedown="keys['ArrowRight']=true" onmouseup="keys['ArrowRight']=false">RIGHT ▶</button></div>
 <script>
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 let ac = null, bgm = null, mOn = false;
-function tone(f, d, t='sine', v=0.1) {
+function tone(f, d, t='sine', v=0.09) {
   if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
   const o = ac.createOscillator(), g = ac.createGain(); o.type = t; o.frequency.value = f;
   g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
@@ -181,67 +33,51 @@ function toggleBgm() {
   if (bgm) { clearInterval(bgm); bgm = null; }
   if (mOn) { const n = [329.6, 392.0, 493.9, 659.3, 493.9, 392.0]; let i = 0; bgm = setInterval(() => { if(mOn) tone(n[i++ % n.length], 0.14, 'triangle', 0.08); }, 150); }
 }
-let st = { mode:'CLASSIC', x:290, score:0, combo:1, coins:+(localStorage.ncd_coins||150), lives:3, emp:3, slow:0, slowCd:0, shield:0, lt:0, lx:290, ly:0, alive:true, tick:0 };
+let st = { mode:'CLASSIC', x:290, score:0, combo:10, coins:999999, lives:999, emp:999, slow:0, lt:0, lx:290, ly:0, tick:0 };
 let haz=[], bul=[], drops=[]; const keys = {};
-function shoot() { if(st.alive){ bul.push({x:st.x-11,y:445},{x:st.x+11,y:445}); tone(980,0.04,'sine',0.05); } }
-function triggerSlow() { if(st.alive && st.slowCd<=0){ st.slow=180; st.slowCd=450; tone(440,0.3,'triangle'); } }
-window.addEventListener('keydown', e => { keys[e.code]=true; if(e.code==='Space'){e.preventDefault();fireLaser();} if(e.code==='KeyT')triggerSlow(); if(e.code==='KeyW'||e.code==='ArrowUp')shoot(); if(e.code==='KeyB')buyLaser(); if(e.code==='KeyR'&&!st.alive)setMode(st.mode); });
+function shoot() { bul.push({x:st.x-14,y:445},{x:st.x,y:440},{x:st.x+14,y:445}); tone(980,0.04,'sine',0.04); }
+function triggerSlow() { st.slow = 240; tone(440,0.25,'triangle'); }
+window.addEventListener('keydown', e => { keys[e.code]=true; if(e.code==='Space'){e.preventDefault();fireLaser();} if(e.code==='KeyT')triggerSlow(); if(e.code==='KeyW'||e.code==='ArrowUp')shoot(); });
 window.addEventListener('keyup', e => { keys[e.code]=false; });
 function pointerAct(clientX) {
-  if (!st.alive) { setMode(st.mode); return; }
   const r = cv.getBoundingClientRect(), tx = ((clientX - r.left)/r.width)*580;
-  st.x = Math.max(24, Math.min(556, st.mode==='MIRROR'?580-tx:tx)); shoot();
+  st.x = Math.max(24, Math.min(556, tx)); shoot();
 }
 cv.addEventListener('mousedown', e => { if(e.button===2) fireLaser(); else pointerAct(e.clientX); });
 cv.addEventListener('contextmenu', e => { e.preventDefault(); fireLaser(); });
 cv.addEventListener('touchstart', e => { e.preventDefault(); if(e.touches.length) pointerAct(e.touches.clientX); }, {passive:false});
 cv.addEventListener('touchmove', e => { e.preventDefault(); if(e.touches.length) pointerAct(e.touches.clientX); }, {passive:false});
-function save() { localStorage.ncd_coins = st.coins; }
-function buyLaser() { if(st.coins>=50){ st.coins-=50; st.emp++; save(); tone(880,0.1); } else tone(180,0.2,'sawtooth'); }
 function setMode(m, btn) {
   if(btn){ document.querySelectorAll('.bar button').forEach(b=>b.classList.remove('act')); btn.classList.add('act'); }
-  haz=[]; bul=[]; drops=[];
-  Object.assign(st, { mode:m, x:290, score:0, combo:1, lives:m==='HARDCORE'?1:3, emp:m==='RUSH'?999:3, slow:0, slowCd:0, shield:0, lt:0, alive:true, tick:0 });
+  haz=[]; bul=[]; drops=[]; Object.assign(st, { mode:m, x:290, score:0, combo:10, lives:999, emp:999, slow:0, lt:0, tick:0 });
 }
 function fireLaser() {
-  if (!st.alive || st.emp <= 0) return;
-  tone(720, 0.12, 'square'); let lx = st.x, stopY = 0, hits = 0;
-  haz.forEach(h => { if (h.wall && lx >= h.x-8 && lx <= h.x+h.w+8) stopY = Math.max(stopY, h.y+20); });
-  haz = haz.filter(h => { if (!h.wall && h.y >= stopY && lx >= h.x-20 && lx <= h.x+h.w+20) { hits++; return false; } return true; });
-  if (st.mode !== 'RUSH') st.emp--;
-  st.lt = 8; st.lx = lx; st.ly = stopY;
-  if (hits) { st.combo += hits; st.score += hits*35*st.combo; st.coins += hits*(st.combo>=5?36:12); save(); }
-}
-function hitPlayer() {
-  if (st.combo >= 5) { st.combo = 1; tone(600,0.1); return; }
-  if (st.shield > 0) { st.shield = 0; tone(500,0.1); return; }
-  tone(150,0.25,'sawtooth'); st.lives--; st.combo = 1; if (st.lives <= 0) st.alive = false;
+  tone(720, 0.12, 'square'); let lx = st.x, hits = 0;
+  haz = haz.filter(h => { if (lx >= h.x-25 && lx <= h.x+h.w+25) { hits++; return false; } return true; });
+  st.lt = 9; st.lx = lx; st.ly = 0;
+  if (hits) { st.combo += hits; st.score += hits*100*st.combo; st.coins += hits*50; }
 }
 function loop() {
-  let fever = st.combo >= 5;
   ctx.fillStyle = st.slow > 0 ? '#0B132B' : '#050811'; ctx.fillRect(0,0,580,520);
-  if (st.alive) {
-    st.tick++; if(st.slow>0) st.slow--; if(st.slowCd>0) st.slowCd--;
-    let ds = st.mode==='MIRROR' ? -1 : 1, spdMult = st.slow > 0 ? 0.35 : 1.0;
-    if (keys['ArrowLeft'] || keys['KeyA']) st.x -= 8 * ds;
-    if (keys['ArrowRight'] || keys['KeyD']) st.x += 8 * ds;
-    if (st.mode==='CHAOS' && st.tick%20===0) st.x += (Math.random()*28-14);
-    st.x = Math.max(24, Math.min(556, st.x));
-    let rate = st.mode==='RUSH' ? 7 : 17;
-    if (st.tick % rate === 0) { let wall = (st.tick % (rate*4) === 0), w = wall ? 105 : 55; haz.push({x:20+Math.random()*(540-w), y:-25, w, hp:wall?999:1, spd:5+st.score/900, wall}); }
-    if (st.tick % 105 === 0) drops.push({x:30+Math.random()*520, y:-20, kind:Math.random()<0.65?'COIN':'SHIELD'});
-    bul = bul.filter(b => { b.y -= 15; let hit = false; haz.forEach(h => { if (b.x>=h.x && b.x<=h.x+h.w && b.y>=h.y && b.y<=h.y+20) { hit=true; if(!h.wall){ h.hp--; if(h.hp<=0){ st.score+=25; st.coins+=(fever?24:8); save(); } } } }); haz = haz.filter(h => h.hp > 0); if (!hit && b.y > 0) { ctx.fillStyle=fever?'#FACC15':'#38BDF8'; ctx.fillRect(b.x-2, b.y, 4, 12); return true; } return false; });
-    haz = haz.filter(h => { h.y += h.spd * spdMult; ctx.fillStyle = h.wall ? '#64748B' : '#EF4444'; ctx.fillRect(h.x, h.y, h.w, 20); if (st.x > h.x-14 && st.x < h.x+h.w+14 && h.y > 440 && h.y < 480) { hitPlayer(); return false; } return h.y < 540; });
-    drops = drops.filter(d => { d.y += 4.5 * spdMult; ctx.fillStyle = d.kind==='COIN' ? '#FACC15' : '#38BDF8'; ctx.beginPath(); ctx.arc(d.x, d.y, 11, 0, Math.PI*2); ctx.fill(); if (Math.abs(d.x-st.x)<26 && d.y>440 && d.y<485) { if(d.kind==='COIN'){ st.coins+=(fever?75:25); save(); } else st.shield=1; tone(880,0.1); return false; } return d.y < 540; });
-    if (st.lt > 0) { ctx.fillStyle='#0284C7'; ctx.fillRect(st.lx-11, st.ly, 22, 445-st.ly); ctx.fillStyle='#E0F2FE'; ctx.fillRect(st.lx-4, st.ly, 8, 445-st.ly); st.lt--; }
-    ctx.fillStyle = fever ? ['#F43F5E','#FACC15','#4ADE80','#38BDF8'][st.tick%4] : '#38BDF8';
-    ctx.beginPath(); ctx.moveTo(st.x, 442); ctx.lineTo(st.x-18, 478); ctx.lineTo(st.x, 469); ctx.lineTo(st.x+18, 478); ctx.closePath(); ctx.fill();
-    if (st.shield>0 || fever) { ctx.strokeStyle=fever?'#FACC15':'#38BDF8'; ctx.beginPath(); ctx.arc(st.x, 462, 25, 0, Math.PI*2); ctx.stroke(); }
-  }
-  ctx.fillStyle='white'; ctx.font='bold 13px monospace'; ctx.fillText(`SCORE:${st.score} (x${st.combo}${fever?' FEVER!':''})`, 12, 24);
-  ctx.fillStyle='#FACC15'; ctx.fillText(`🪙${st.coins}`, 265, 24);
-  ctx.fillStyle='#4ADE80'; ctx.fillText(`❤️${st.lives} ⚡${st.mode==='RUSH'?'∞':st.emp} ⏳${st.slowCd>0?'CD':'RDY'}`, 375, 24);
-  if (!st.alive) { ctx.fillStyle='#0F172A'; ctx.fillRect(90, 170, 400, 170); ctx.strokeStyle='#EF4444'; ctx.strokeRect(90, 170, 400, 170); ctx.fillStyle='#EF4444'; ctx.font='bold 24px monospace'; ctx.fillText('SYSTEM OVERLOAD', 180, 225); ctx.fillStyle='#38BDF8'; ctx.font='bold 14px monospace'; ctx.fillText('Tap Screen or Press R to Restart', 150, 285); }
+  st.tick++; if(st.slow>0) st.slow--;
+  let spdMult = st.slow > 0 ? 0.25 : 0.55;
+  if (keys['ArrowLeft'] || keys['KeyA']) st.x -= 11;
+  if (keys['ArrowRight'] || keys['KeyD']) st.x += 11;
+  st.x = Math.max(24, Math.min(556, st.x));
+  if (st.tick % 9 === 0) shoot();
+  let rate = st.mode==='RUSH' ? 14 : 26;
+  if (st.tick % rate === 0) { let w = 55; haz.push({x:20+Math.random()*(540-w), y:-25, w, spd:3.2}); }
+  if (st.tick % 65 === 0) drops.push({x:30+Math.random()*520, y:-20});
+  bul = bul.filter(b => { b.y -= 17; let hit = false; haz = haz.filter(h => { if (b.x>=h.x-4 && b.x<=h.x+h.w+4 && b.y>=h.y && b.y<=h.y+22) { hit=true; st.score+=50; st.coins+=25; return false; } return true; }); if (!hit && b.y > 0) { ctx.fillStyle='#FACC15'; ctx.fillRect(b.x-2, b.y, 4, 14); return true; } return false; });
+  haz = haz.filter(h => { h.y += h.spd * spdMult; ctx.fillStyle = '#EF4444'; ctx.fillRect(h.x, h.y, h.w, 20); if (st.x > h.x-14 && st.x < h.x+h.w+14 && h.y > 440 && h.y < 480) { tone(600,0.08); st.score+=25; return false; } return h.y < 540; });
+  drops = drops.filter(d => { d.y += 3.5 * spdMult; d.x += (st.x - d.x)*0.08; ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.arc(d.x, d.y, 12, 0, Math.PI*2); ctx.fill(); if (Math.abs(d.x-st.x)<32 && d.y>435 && d.y<490) { st.coins+=100; st.score+=100; tone(880,0.1); return false; } return d.y < 540; });
+  if (st.lt > 0) { ctx.fillStyle='#0284C7'; ctx.fillRect(st.lx-14, 0, 28, 445); ctx.fillStyle='#E0F2FE'; ctx.fillRect(st.lx-5, 0, 10, 445); st.lt--; }
+  ctx.fillStyle = ['#F43F5E','#FACC15','#4ADE80','#38BDF8'][st.tick%4];
+  ctx.beginPath(); ctx.moveTo(st.x, 442); ctx.lineTo(st.x-18, 478); ctx.lineTo(st.x, 469); ctx.lineTo(st.x+18, 478); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#FACC15'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(st.x, 462, 26, 0, Math.PI*2); ctx.stroke();
+  ctx.fillStyle='white'; ctx.font='bold 13px monospace'; ctx.fillText(`SCORE:${st.score} (x${st.combo})`, 12, 24);
+  ctx.fillStyle='#FACC15'; ctx.fillText(`🪙${st.coins.toLocaleString()}`, 245, 24);
+  ctx.fillStyle='#4ADE80'; ctx.fillText(`❤️∞ ⚡∞ ⏳MAX`, 415, 24);
   requestAnimationFrame(loop);
 }
 loop();
