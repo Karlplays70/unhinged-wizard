@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox
 import os, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "1.0.8"
+VERSION = "1.0.9"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -51,7 +51,7 @@ def launch_game():
     st = dict(
         mode="CLASSIC", x=280, vx=0, score=0, combo=1, lives=3, emp=3,
         xp=int(open(xp_f).read().strip()) if os.path.exists(xp_f) else 0,
-        coins=int(open(cn_f).read().strip()) if os.path.exists(cn_f) else 100,
+        coins=int(open(cn_f).read().strip()) if os.path.exists(cn_f) else 100, god=os.path.exists(god_f),
         lt=0, lx=280, alive=True, tick=0
     )
     haz, orbs = list(), list()
@@ -60,6 +60,11 @@ def launch_game():
         nc = st.get("coins") + c
         st.update(coins=nc); open(cn_f, "w").write(str(nc))
 
+    def buy_god():
+        if st.get("god"): return
+        if st.get("coins") >= 50000:
+            add_coins(-50000); open(god_f, "w").write("1"); st.update(god=True, lives=999, emp=999); god_btn.config(text="👑 INF OWNED", bg="#16A34A"); sfx("win")
+        else: sfx("err")
     def buy_laser():
         if st.get("coins") >= 50:
             add_coins(-50); st.update(emp=st.get("emp") + 1); sfx("win")
@@ -80,7 +85,8 @@ def launch_game():
         b.pack(side="left", padx=3, pady=4)
         mbtns.update({m_key: b})
 
-    tk.Button(mbar, text="🛒 +1 ⚡ (50🪙)", font=("Sans", 8, "bold"), bg="#D97706", fg="white", relief="flat", padx=8, command=buy_laser).pack(side="right", padx=6, pady=4)
+    god_btn = tk.Button(mbar, text="👑 INF OWNED" if st.get("god") else "👑 ∞❤️⚡ (50k🪙)", font=("Sans", 8, "bold"), bg="#16A34A" if st.get("god") else "#9333EA", fg="white", relief="flat", padx=6, command=buy_god); god_btn.pack(side="right", padx=3, pady=4)
+    tk.Button(mbar, text="🛒 +1 ⚡ (50🪙)", font=("Sans", 8, "bold"), bg="#D97706", fg="white", relief="flat", padx=6, command=buy_laser).pack(side="right", padx=3, pady=4)
     cv = tk.Canvas(root, width=560, height=675, bg="#090D16", highlightthickness=0); cv.pack()
 
     def add_xp(a):
@@ -94,12 +100,13 @@ def launch_game():
         if k in ("left", "a"): st.update(vx=-spd)
         elif k in ("right", "d"): st.update(vx=spd)
         elif k == "b": buy_laser()
+        elif k == "u": buy_god()
         elif k == "space" and st.get("alive") and st.get("emp") > 0:
             sfx("boing"); lx = st.get("x")
             blockers = [h.get("y") + 20 for h in haz if h.get("wall") and (h.get("x") - 8) <= lx <= (h.get("x") + h.get("w") + 8)]; ly_stop = max(blockers) if blockers else 0
             hits = [h for h in haz if (not h.get("wall")) and (h.get("y") >= ly_stop) and (h.get("x") - 20) <= lx <= (h.get("x") + h.get("w") + 20)]
             haz[:] = [h for h in haz if h not in hits]
-            used = 0 if st.get("mode") == "RUSH" else 1
+            used = 0 if (st.get("mode") == "RUSH" or st.get("god")) else 1
             c = st.get("combo") + len(hits) if hits else 1
             pts = len(hits) * 25 * c * (2 if st.get("mode") == "HARDCORE" else 1)
             st.update(emp=st.get("emp") - used, lt=8, lx=lx, ly=ly_stop, combo=c, score=st.get("score") + pts)
@@ -133,7 +140,7 @@ def launch_game():
                 ny = h.get("y") + h.get("spd"); h.update(y=ny); hx, hw = h.get("x"), h.get("w")
                 col = "#64748B" if h.get("wall") else ("#A855F7" if h.get("boss") else "#EF4444")
                 cv.create_rectangle(hx, ny, hx + hw, ny + (24 if h.get("boss") else 18), fill=col, outline="white", width=2)
-                if (hx - 14) < px < (hx + hw + 14) and 590 < ny < 630 and m != "ZEN":
+                if (hx - 14) < px < (hx + hw + 14) and 590 < ny < 630 and m != "ZEN" and not st.get("god"):
                     sfx("err"); nl = st.get("lives") - 1; st.update(lives=nl, combo=1)
                     if nl <= 0:
                         st.update(alive=False)
@@ -151,8 +158,8 @@ def launch_game():
                 lx, ly = st.get("lx"), st.get("ly", 0); cv.create_rectangle(lx-11, ly, lx+11, 595, fill="#0284C7", outline=""); cv.create_rectangle(lx-4, ly, lx+4, 595, fill="#E0F2FE", outline=""); st.update(lt=st.get("lt") - 1)
             cv.create_polygon(px, 594, px-18, 630, px, 622, px+18, 630, fill="#38BDF8", outline="white", width=2)
         lvl, xpi = 1 + (st.get("xp") // 250), st.get("xp") % 250
-        hp_txt = "∞" if m == "ZEN" else str(st.get("lives"))
-        emp_txt = "∞" if m == "RUSH" else str(st.get("emp"))
+        hp_txt = "∞" if (m == "ZEN" or st.get("god")) else str(st.get("lives"))
+        emp_txt = "∞" if (m == "RUSH" or st.get("god")) else str(st.get("emp"))
         cv.create_text(16, 20, text=f"SCORE: {st.get('score')} (x{st.get('combo')})", fill="white", font=("Monospace", 11, "bold"), anchor="w")
         cv.create_text(280, 20, text=f"🪙 {st.get('coins')}  |  BEST: {hs.get('v')}", fill="#FACC15", font=("Monospace", 11, "bold"))
         cv.create_text(544, 20, text=f"❤️ {hp_txt}  ⚡ {emp_txt}", fill="#4ADE80", font=("Monospace", 11, "bold"), anchor="e")
