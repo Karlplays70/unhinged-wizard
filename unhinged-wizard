@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.3.2"
+VERSION = "2.3.3"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -283,7 +283,7 @@ def show_main_menu():
         box = tk.Text(w, bg="#020617", fg="#E2E8F0", font=("Monospace", 9), relief="flat", wrap="word")
         box.pack(fill="both", expand=True, padx=14, pady=(0, 14))
         box.insert("1.0",
-            "v2.3.2 (Latest)\n  • Fixed Arcade canvas render loop so ships, bosses & cannons appear immediately\n\nv2.3.1\n"
+            "v2.3.3 (Latest)\n  • Fixed Arcade canvas render loop so ships, bosses & cannons appear immediately\n\nv2.3.1\n"
             "  • Updated full Changelog history through v2.3.1\n\n"
             "v2.3.0\n"
             "  • Rebuilt Arcade Gameplay: Rapid Plasma Cannons (W/Up/Z)\n"
@@ -784,44 +784,6 @@ def launch_game():
         if not st.get("alive"):
             cv.create_rectangle(85, 230, 495, 430, fill="#0F172A", outline="#EF4444", width=3); cv.create_text(290, 275, text="SYSTEM OVERLOAD", fill="#EF4444", font=("Monospace", 22, "bold"))
             cv.create_text(290, 325, text=f"Score: {st.get('score')}  |  Wave {st.get('wave')}  |  🪙 {prof.get('coins'):,}", fill="white", font=("Sans", 11)); cv.create_text(290, 380, text="Press  R  to Play Again", fill="#38BDF8", font=("Sans", 13, "bold"))
-        root.after(22, loop)
-    loop()
-
-            kd_list = list()
-            for d in drops:
-                ny = d.get("y") + 4.8; dx = d.get("x") + ((px - d.get("x"))*0.09 if prof.get("magnet") else 0); d.update(y=ny, x=dx); dk = d.get("kind")
-                cv.create_oval(dx-12+ox_s, ny-12, dx+12+ox_s, ny+12, fill="#FACC15" if dk=="COIN" else ("#38BDF8" if dk=="SHIELD" else "#A855F7"), outline="white", width=2)
-                cv.create_text(dx+ox_s, ny, text="🪙" if dk=="COIN" else ("🛡️" if dk=="SHIELD" else "⚡"), font=("Sans", 9))
-                if abs(dx - px) < 28 and 595 < ny < 640:
-                    sfx("win")
-                    if dk == "COIN": prof.update(coins=prof.get("coins")+(38 if prof.get("gold_ship") else 25)); save_prof(prof); add_xp(50)
-                    elif dk == "SHIELD": st.update(shield=1); set_banner("🛡️ PLASMA SHIELD EQUIPPED!")
-                    else: st.update(rapid_t=240); set_banner("⚡ RAPID CANNONS OVERDRIVE!")
-                elif ny < 710: kd_list.append(d)
-            drops[:] = kd_list
-            if st.get("lt") > 0:
-                lx, ly = st.get("lx"), st.get("ly", 0)
-                cv.create_rectangle(lx-12+ox_s, ly, lx+12+ox_s, 600, fill=random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#A855F7")) if prof.get("rainbow") else "#0284C7", outline="")
-                cv.create_rectangle(lx-4+ox_s, ly, lx+4+ox_s, 600, fill="#E0F2FE", outline=""); st.update(lt=st.get("lt")-1)
-            scol = random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#C084FC")) if prof.get("rainbow") else ("#FACC15" if prof.get("gold_ship") else "#38BDF8")
-            cv.create_polygon(px+ox_s, 598, px-19+ox_s, 636, px+ox_s, 627, px+19+ox_s, 636, fill=scol, outline="white", width=2)
-            if st.get("shield") > 0: cv.create_oval(px-26+ox_s, 590, px+26+ox_s, 644, outline="#38BDF8", width=2)
-        kp = list()
-        for pt in parts:
-            pt.update(x=pt.get("x")+pt.get("vx"), y=pt.get("y")+pt.get("vy"), life=pt.get("life")-1)
-            if pt.get("life") > 0: kp.append(pt); cv.create_oval(pt.get("x")-2, pt.get("y")-2, pt.get("x")+2, pt.get("y")+2, fill=pt.get("col"), outline="")
-        parts[:] = kp
-        lvl, xpi = 1 + (prof.get("xp") // 250), prof.get("xp") % 250
-        cv.create_text(16, 20, text=f"SCORE: {st.get('score')} (x{st.get('combo')})", fill="white", font=("Monospace", 11, "bold"), anchor="w")
-        cv.create_text(290, 20, text=f"🪙 {fmt_n(prof.get('coins'))}  |  WAVE {st.get('wave')}", fill="#FACC15", font=("Monospace", 11, "bold"))
-        cv.create_text(564, 20, text=f"❤️ {'∞' if (m=='ZEN' or prof.get('god')) else st.get('lives')}  ⚡ {'∞' if (m=='RUSH' or prof.get('god')) else st.get('emp')}", fill="#4ADE80", font=("Monospace", 11, "bold"), anchor="e")
-        cv.create_rectangle(16, 36, 564, 48, fill="#1E293B", outline="#334155"); cv.create_rectangle(16, 36, 16+int(548*(xpi/250.0)), 48, fill="#A855F7", outline="")
-        cv.create_text(290, 42, text=f"[{m}]  LVL {lvl}  •  XP: {xpi}/250  (Total: {fmt_n(prof.get('xp'))})", fill="white", font=("Sans", 8, "bold"))
-        if st.get("banner"): cv.create_text(290, 82, text=st.get("banner"), fill="#FACC15", font=("Sans", 11, "bold"))
-        cv.create_text(290, 675, text="A/D: Move  •  W/Up/Z: Rapid Cannons  •  SPACE: Hyper-Laser  •  B: +1 Laser", fill="#64748B", font=("Sans", 8))
-        if not st.get("alive"):
-            cv.create_rectangle(85, 230, 495, 430, fill="#0F172A", outline="#EF4444", width=3); cv.create_text(290, 275, text="SYSTEM OVERLOAD", fill="#EF4444", font=("Monospace", 22, "bold"))
-            cv.create_text(290, 325, text=f"Score: {st.get('score')}  |  Wave {st.get('wave')}  |  🪙 {fmt_n(prof.get('coins'))}", fill="white", font=("Sans", 11)); cv.create_text(290, 380, text="Press  R  to Play Again", fill="#38BDF8", font=("Sans", 13, "bold"))
         root.after(22, loop)
     loop()
 
