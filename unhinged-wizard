@@ -690,7 +690,7 @@ def show_main_menu():
                 sys_note("Rules: 1) No hate/harassment 2) No spam/scam links 3) Have fun! Use /block <user> anytime.")
             elif cmd == "/block" and len(parts) > 1:
                 blk = prof.setdefault("blocked", [])
-                target = parts[1]
+                target = parts[1][1]
                 if target.lower() not in [x.lower() for x in blk]:
                     blk.append(target); save_prof(prof)
                 sys_note(f"Blocked {target}. Their messages are now hidden.")
