@@ -8,8 +8,7 @@
     "--socket=x11",
     "--socket=wayland",
     "--socket=pulseaudio",
-    "--share=network",
-    "--filesystem=/usr/share/fonts:ro"
+    "--share=network"
   ],
   "modules": [
     {
