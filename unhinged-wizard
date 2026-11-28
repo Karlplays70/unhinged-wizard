@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.0.6"
+VERSION = "2.0.7"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -24,7 +24,7 @@ def load_prof(u=None):
         try:
             d = json.load(open(uf)); d.update(last_seen=int(time.time())); json.dump(d, open(uf, "w")); return d
         except Exception: pass
-    d = dict(user=u, pw="1234", coins=150, xp=0, best=0, god=False, rainbow=False, gold_ship=False, magnet=False, start_lasers=3, theme="CYBER", sens=1.0, last_seen=int(time.time()), friends=list(), requests=list(), notifs=list(), sfx_on=True)
+    d = dict(user=u, pw="1234", coins=150, xp=0, best=0, god=False, rainbow=False, gold_ship=False, magnet=False, start_lasers=3, theme="CYBER", sens=1.0, last_seen=int(time.time()), friends=list(), requests=list(), notifs=list(), sfx_on=True, music_on=True)
     json.dump(d, open(uf, "w")); open(CUR_F, "w").write(u); return d
 
 def push_notif(target_user, text):
@@ -76,6 +76,43 @@ def check_update():
         else: messagebox.showinfo("Up to Date", f"Running latest version v{VERSION}!")
     except Exception as e: messagebox.showerror("Update Error", f"GitHub error:\n{e}")
 
+bgm_proc = dict(p=None)
+
+def stop_bgm():
+    pr = bgm_proc.get("p")
+    if pr is not None:
+        try: pr.terminate()
+        except Exception: pass
+        bgm_proc.update(p=None)
+
+def play_bgm():
+    stop_bgm()
+    if not prof.get("music_on", True): return
+    wav = "/tmp/uw_menu_bgm.wav"
+    if not os.path.exists(wav):
+        sr, s = 22050, []
+        # 8-second chill cyber-synthwave arpeggio + warm bassline loop
+        chords = ((110.0, 220.0, 261.63, 329.63), (87.31, 174.61, 220.0, 261.63), (130.81, 261.63, 329.63, 392.00), (98.00, 196.00, 246.94, 293.66))
+        for bass, n1, n2, n3 in chords:
+            arp = (n1, n2, n3, n2, n1, n3, n2, n3)
+            for idx, freq in enumerate(arp):
+                for i in range(int(sr * 0.25)):
+                    tt = i / sr
+                    env = max(0.0, 1.0 - (i / (sr * 0.25)) * 0.65)
+                    b_wave = math.sin(2 * math.pi * bass * (tt + idx * 0.25)) * 0.22
+                    a_wave = math.sin(2 * math.pi * freq * tt) * env * 0.16
+                    s.append(int(max(-32767, min(32767, (b_wave + a_wave) * 14000))))
+        with wave.open(wav, "w") as wf:
+            wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(struct.pack(f"<{len(s)}h", *s))
+    def loop_bgm():
+        if not prof.get("music_on", True) or bgm_proc.get("active") is False: return
+        for pl in ("paplay", "aplay"):
+            if subprocess.call(["which", pl], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
+                bgm_proc.update(p=subprocess.Popen([pl, wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)); break
+        root.after(8000, loop_bgm)
+    bgm_proc.update(active=True)
+    loop_bgm()
+
 root = tk.Tk(); root.resizable(False, False)
 
 def open_owner_studio():
@@ -106,6 +143,7 @@ def open_owner_studio():
     tk.Button(win, text="📡 Send Global Announcement", bg="#9333EA", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, pady=4, command=bcast).pack(pady=4)
 
 def show_main_menu():
+    play_bgm()
     open(FLAG, "w").write("1")
     for w in root.winfo_children(): w.destroy()
     root.title(f"⚡ NEON CYBER-DODGE v{VERSION} — Main Menu"); root.geometry("680x540"); root.configure(bg="#090D16")
@@ -139,7 +177,9 @@ def show_main_menu():
         w = tk.Toplevel(root); w.title("⚙️ Settings"); w.geometry("420x440"); w.configure(bg="#0F172A")
         tk.Label(w, text="⚙️ GAME & ACCOUNT SETTINGS", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0F172A").pack(pady=10)
         sv = tk.BooleanVar(value=prof.get("sfx_on", True))
-        tk.Checkbutton(w, text="🔊 Enable Synthesized Sound Effects", variable=sv, command=lambda: (prof.update(sfx_on=sv.get()), save_prof(prof)), bg="#0F172A", fg="white", selectcolor="#1E293B", font=("Sans", 10)).pack(pady=4)
+        tk.Checkbutton(w, text="🔊 Enable Synthesized Sound Effects", variable=sv, command=lambda: (prof.update(sfx_on=sv.get()), save_prof(prof)), bg="#0F172A", fg="white", selectcolor="#1E293B", font=("Sans", 10)).pack(pady=3)
+        mv = tk.BooleanVar(value=prof.get("music_on", True))
+        tk.Checkbutton(w, text="🎵 Enable Main Menu Synthwave Music", variable=mv, command=lambda: (prof.update(music_on=mv.get()), save_prof(prof), play_bgm() if mv.get() else (bgm_proc.update(active=False), stop_bgm())), bg="#0F172A", fg="white", selectcolor="#1E293B", font=("Sans", 10)).pack(pady=3)
 
         tk.Label(w, text="🌌 Arena Background Theme:", fg="#94A3B8", bg="#0F172A", font=("Sans", 9, "bold")).pack(pady=(8, 2))
         tf = tk.Frame(w, bg="#0F172A"); tf.pack()
@@ -385,6 +425,7 @@ def show_main_menu():
     poll_chat()
 
 def launch_game():
+    bgm_proc.update(active=False); stop_bgm()
     for w in root.winfo_children(): w.destroy()
     root.title(f"⚡ NEON CYBER-DODGE v{VERSION}"); root.geometry("560x745"); root.configure(bg="#090D16")
     top = tk.Frame(root, bg="#0F172A", height=36); top.pack(fill="x")
@@ -536,4 +577,5 @@ def start_wizard():
 
 if os.path.exists(FLAG): show_main_menu()
 else: start_wizard()
+root.protocol("WM_DELETE_WINDOW", lambda: (bgm_proc.update(active=False), stop_bgm(), root.destroy()))
 root.mainloop()
