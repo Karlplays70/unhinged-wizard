@@ -1,13 +1,27 @@
 #!/usr/bin/env python3
 import tkinter as tk
-from tkinter import messagebox
-import os, math, wave, struct, subprocess, urllib.request, random
+from tkinter import messagebox, simpledialog
+import os, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "1.0.9"
+VERSION = "2.0.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
+CHAT_TOPIC = "karlplays70_neon_cyber_dodge_v2_global"
+CHAT_HOST = ".".join(("ntfy", "sh"))
 FLAG = os.path.expanduser("~/.cyber_dodge_installed")
+DATA_F = os.path.expanduser("~/.cyber_dodge_profile.json")
+
+def load_prof():
+    if os.path.exists(DATA_F):
+        try: return json.load(open(DATA_F))
+        except Exception: pass
+    return dict(user="Guest", pw="", coins=150, xp=0, best=0, god=False, rainbow=False, friends=list(("Architect_Bot", "TallinnRunner")))
+
+def save_prof(d):
+    json.dump(d, open(DATA_F, "w"))
+
+prof = load_prof()
 
 def sfx(kind="boing"):
     p, sr, s = "/tmp/uw_fx.wav", 22050, []
@@ -22,156 +36,225 @@ def sfx(kind="boing"):
         if subprocess.call(["which", pl], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
             subprocess.Popen([pl, p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); break
 
+def send_net(msg):
+    try:
+        req = urllib.request.Request(f"https://{CHAT_HOST}/{CHAT_TOPIC}", data=msg.encode("utf-8"), headers={"User-Agent": "Mozilla/5.0"})
+        urllib.request.urlopen(req, timeout=4)
+    except Exception: pass
+
 def check_update():
     try:
         req = urllib.request.Request(REPO_VER, headers={"User-Agent": "Mozilla/5.0"})
-        latest = urllib.request.urlopen(req, timeout=6).read().decode("utf-8").strip()
+        latest = urllib.request.urlopen(req, timeout=5).read().decode("utf-8").strip()
         if latest and latest != VERSION:
-            if messagebox.askyesno("Update Available", f"Version v{latest} is live on Karlplays70/unhinged-wizard!\n(Installed: v{VERSION})\n\nInstall now?"):
+            if messagebox.askyesno("Update Available", f"Version v{latest} is live! Install now?"):
                 urllib.request.urlretrieve(REPO_DEB, "/tmp/uw_latest.deb")
                 subprocess.Popen(["x-terminal-emulator", "-e", "bash", "-c", "sudo apt install -y /tmp/uw_latest.deb && sleep 1 && unhinged-wizard &"])
                 root.destroy()
-        else: messagebox.showinfo("Up to Date", f"You are running the latest version (v{VERSION})!")
-    except Exception as e: messagebox.showerror("Update Error", f"GitHub error ({DOMAIN}):\n{e}")
+        else: messagebox.showinfo("Up to Date", f"Running latest version v{VERSION}!")
+    except Exception as e: messagebox.showerror("Update Error", f"GitHub error:\n{e}")
 
 root = tk.Tk(); root.resizable(False, False)
 
-def launch_game():
+def open_owner_studio():
+    pw = simpledialog.askstring("Owner Studio", "Enter Owner Studio Key:", show="*")
+    if pw != "owner70":
+        sfx("err"); messagebox.showerror("Access Denied", "Invalid Owner Key."); return
+    sfx("win")
+    win = tk.Toplevel(root); win.title("👑 OWNER STUDIO — Karlplays70"); win.geometry("420x390"); win.configure(bg="#0F172A")
+    tk.Label(win, text="👑 OWNER STUDIO CONSOLE", font=("Monospace", 13, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=10)
+    f = tk.Frame(win, bg="#0F172A"); f.pack(pady=4)
+    tk.Label(f, text="Set Coins (🪙):", fg="white", bg="#0F172A").grid(row=0, column=0, sticky="e", padx=6, pady=4)
+    ec = tk.Entry(f, width=14); ec.insert(0, str(prof.get("coins"))); ec.grid(row=0, column=1)
+    tk.Label(f, text="Set XP:", fg="white", bg="#0F172A").grid(row=1, column=0, sticky="e", padx=6, pady=4)
+    ex = tk.Entry(f, width=14); ex.insert(0, str(prof.get("xp"))); ex.grid(row=1, column=1)
+    tk.Label(f, text="Set Best Score:", fg="white", bg="#0F172A").grid(row=2, column=0, sticky="e", padx=6, pady=4)
+    eb = tk.Entry(f, width=14); eb.insert(0, str(prof.get("best"))); eb.grid(row=2, column=1)
+    gv = tk.BooleanVar(value=prof.get("god", False))
+    tk.Checkbutton(win, text="Toggle Infinite God Mode (∞ ❤️ & ⚡)", variable=gv, bg="#0F172A", fg="#4ADE80", selectcolor="#1E293B").pack(pady=6)
+    def apply_stats():
+        prof.update(coins=int(ec.get() or 0), xp=int(ex.get() or 0), best=int(eb.get() or 0), god=gv.get())
+        save_prof(prof); sfx("win"); messagebox.showinfo("Owner Studio", "Account stats updated!")
+    tk.Button(win, text="💾 Apply Stat Changes", bg="#16A34A", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, pady=4, command=apply_stats).pack(pady=4)
+    tk.Label(win, text="Broadcast Global Announcement:", fg="#38BDF8", bg="#0F172A", font=("Sans", 9, "bold")).pack(pady=(12, 2))
+    bm = tk.Entry(win, width=38); bm.pack(pady=4)
+    def bcast():
+        m = bm.get().strip()
+        if m: send_net(f"📢 [OWNER {prof.get('user')}]: {m}"); bm.delete(0, tk.END); sfx("win"); messagebox.showinfo("Broadcast Sent", "Global message sent to all online players!")
+    tk.Button(win, text="📡 Send Global Announcement", bg="#9333EA", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, pady=4, command=bcast).pack(pady=4)
+
+def show_main_menu():
     open(FLAG, "w").write("1")
+    for w in root.winfo_children(): w.destroy()
+    root.title(f"⚡ NEON CYBER-DODGE v{VERSION} — Main Menu"); root.geometry("680x540"); root.configure(bg="#090D16")
+    root.bind("<Control-Shift-O>", lambda e: open_owner_studio())
+    root.bind("<Control-Shift-o>", lambda e: open_owner_studio())
+
+    top = tk.Frame(root, bg="#0F172A", height=44); top.pack(fill="x")
+    tk.Label(top, text=f"⚡ NEON CYBER-DODGE v{VERSION}", font=("Monospace", 13, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=14, pady=8)
+    tk.Button(top, text="🔄 Updates", font=("Sans", 8, "bold"), bg="#1D4ED8", fg="white", relief="flat", command=check_update).pack(side="right", padx=10, pady=8)
+    tk.Button(top, text="🧙 Replay Wizard", font=("Sans", 8), bg="#334155", fg="white", relief="flat", command=lambda: (os.path.exists(FLAG) and os.remove(FLAG), start_wizard())).pack(side="right", padx=4, pady=8)
+
+    body = tk.Frame(root, bg="#090D16"); body.pack(fill="both", expand=True, padx=14, pady=10)
+    left = tk.Frame(body, width=250, bg="#0F172A"); left.pack(side="left", fill="y", padx=(0, 10)); left.pack_propagate(False)
+    right = tk.Frame(body, bg="#0F172A"); right.pack(side="right", fill="both", expand=True)
+
+    # Account & Play Panel
+    lvl = 1 + (prof.get("xp") // 250)
+    tk.Label(left, text=f"👤 {prof.get('user')}", font=("Sans", 13, "bold"), fg="white", bg="#0F172A").pack(pady=(12, 2))
+    tk.Label(left, text=f"LVL {lvl}  •  🪙 {prof.get('coins'):,}  •  🏆 {prof.get('best')}", font=("Sans", 9, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=(0, 10))
+    def switch_acc():
+        u = simpledialog.askstring("Account Login / Register", "Enter Username:")
+        if not u: return
+        pw = simpledialog.askstring("Account Password", f"Enter Password for {u}:", show="*") or ""
+        prof.update(user=u.strip(), pw=pw); save_prof(prof); send_net(f"🟢 {u.strip()} logged in!"); show_main_menu()
+    tk.Button(left, text="🔑 Login / Create Account", bg="#2563EB", fg="white", font=("Sans", 9, "bold"), relief="flat", pady=5, command=switch_acc).pack(fill="x", padx=14, pady=3)
+    tk.Button(left, text="▶ PLAY ARCADE", bg="#16A34A", fg="white", font=("Sans", 12, "bold"), relief="flat", pady=10, command=launch_game).pack(fill="x", padx=14, pady=12)
+
+    # Friends List
+    tk.Label(left, text="👥 FRIENDS LIST", font=("Sans", 10, "bold"), fg="#94A3B8", bg="#0F172A").pack(anchor="w", padx=14, pady=(6, 2))
+    flb = tk.Listbox(left, bg="#1E293B", fg="#4ADE80", font=("Monospace", 9), relief="flat", height=8)
+    flb.pack(fill="x", padx=14, pady=4)
+    for fr in prof.get("friends", []): flb.insert(tk.END, f"● {fr}")
+    def add_friend():
+        fn = simpledialog.askstring("Add Friend", "Enter friend's username:")
+        if fn and fn.strip():
+            prof.get("friends").append(fn.strip()); save_prof(prof); send_net(f"🤝 {prof.get('user')} added {fn.strip()} as a friend!"); show_main_menu()
+    tk.Button(left, text="➕ Add Friend", bg="#334155", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=add_friend).pack(fill="x", padx=14, pady=4)
+
+    # Online Global Chat
+    tk.Label(right, text="🌐 GLOBAL ONLINE CHAT", font=("Sans", 11, "bold"), fg="#38BDF8", bg="#0F172A").pack(anchor="w", padx=12, pady=(10, 4))
+    chat_box = tk.Text(right, bg="#020617", fg="#E2E8F0", font=("Monospace", 9), relief="flat", state="disabled", wrap="word")
+    chat_box.pack(fill="both", expand=True, padx=12, pady=4)
+    cbar = tk.Frame(right, bg="#0F172A"); cbar.pack(fill="x", padx=12, pady=(4, 10))
+    centry = tk.Entry(cbar, bg="#1E293B", fg="white", font=("Sans", 10), relief="flat"); centry.pack(side="left", fill="x", expand=True, ipady=4, padx=(0, 6))
+    def post_chat(e=None):
+        txt = centry.get().strip()
+        if txt:
+            centry.delete(0, tk.END)
+            send_net(f"[{prof.get('user')}]: {txt}")
+            poll_chat(once=True)
+    centry.bind("<Return>", post_chat)
+    tk.Button(cbar, text="Send", bg="#2563EB", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, command=post_chat).pack(side="right")
+
+    def poll_chat(once=False):
+        if not chat_box.winfo_exists(): return
+        try:
+            url = f"https://{CHAT_HOST}/{CHAT_TOPIC}/json?poll=1&since=24h"
+            raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=3).read().decode("utf-8")
+            msgs = [json.loads(line).get("message", "") for line in raw.splitlines() if line.strip() and '"message"' in line]
+            chat_box.config(state="normal"); chat_box.delete("1.0", tk.END)
+            for m in msgs[-35:]: chat_box.insert(tk.END, m + "\n")
+            chat_box.see(tk.END); chat_box.config(state="disabled")
+        except Exception: pass
+        if not once: root.after(4000, poll_chat)
+    poll_chat()
+
+def launch_game():
     for w in root.winfo_children(): w.destroy()
     root.title(f"⚡ NEON CYBER-DODGE v{VERSION}"); root.geometry("560x745"); root.configure(bg="#090D16")
     top = tk.Frame(root, bg="#0F172A", height=36); top.pack(fill="x")
-    tk.Label(top, text=f"⚡ CYBER-DODGE v{VERSION}", font=("Monospace", 10, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=8)
+    tk.Button(top, text="🏠 Menu", font=("Sans", 8, "bold"), bg="#334155", fg="white", relief="flat", command=show_main_menu).pack(side="left", padx=6, pady=4)
+    tk.Label(top, text=f"👤 {prof.get('user')}", font=("Monospace", 9, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=6)
     tk.Button(top, text="🔄 Updates", font=("Sans", 8, "bold"), bg="#1D4ED8", fg="white", relief="flat", command=check_update).pack(side="right", padx=6, pady=4)
-    tk.Button(top, text="🧙 Wizard", font=("Sans", 8), bg="#334155", fg="white", relief="flat", command=lambda: (os.path.exists(FLAG) and os.remove(FLAG), start_wizard())).pack(side="right", padx=2, pady=4)
-
     mbar = tk.Frame(root, bg="#1E293B", height=34); mbar.pack(fill="x")
-    hs_f, xp_f, cn_f = os.path.expanduser("~/.cyber_dodge_hs"), os.path.expanduser("~/.cyber_dodge_xp"), os.path.expanduser("~/.cyber_dodge_coins")
-    hs = dict(v=int(open(hs_f).read().strip()) if os.path.exists(hs_f) else 0)
-    st = dict(
-        mode="CLASSIC", x=280, vx=0, score=0, combo=1, lives=3, emp=3,
-        xp=int(open(xp_f).read().strip()) if os.path.exists(xp_f) else 0,
-        coins=int(open(cn_f).read().strip()) if os.path.exists(cn_f) else 100, god=os.path.exists(god_f),
-        lt=0, lx=280, alive=True, tick=0
-    )
+    st = dict(mode="CLASSIC", x=280, vx=0, score=0, combo=1, lives=999 if prof.get("god") else 3, emp=999 if prof.get("god") else 3, lt=0, lx=280, ly=0, alive=True, tick=0, banner="")
     haz, orbs = list(), list()
-
-    def add_coins(c):
-        nc = st.get("coins") + c
-        st.update(coins=nc); open(cn_f, "w").write(str(nc))
-
+    def set_banner(msg): st.update(banner=msg); root.after(2600, lambda: st.update(banner=""))
     def buy_god():
-        if st.get("god"): return
-        if st.get("coins") >= 50000:
-            add_coins(-50000); open(god_f, "w").write("1"); st.update(god=True, lives=999, emp=999); god_btn.config(text="👑 INF OWNED", bg="#16A34A"); sfx("win")
+        if prof.get("god"): return
+        if prof.get("coins") >= 50000: prof.update(coins=prof.get("coins")-50000, god=True); save_prof(prof); st.update(lives=999, emp=999); god_btn.config(text="👑 INF OWNED", bg="#16A34A"); sfx("win")
         else: sfx("err")
     def buy_laser():
-        if st.get("coins") >= 50:
-            add_coins(-50); st.update(emp=st.get("emp") + 1); sfx("win")
-        else:
-            sfx("err")
-
+        if prof.get("coins") >= 50: prof.update(coins=prof.get("coins")-50); save_prof(prof); st.update(emp=st.get("emp")+1); sfx("win")
+        else: sfx("err")
     def set_mode(m):
         haz.clear(); orbs.clear()
-        lives = 1 if m == "HARDCORE" else (999 if m == "ZEN" else 3)
-        emp = 99 if m == "RUSH" else 3
-        st.update(mode=m, x=280, vx=0, score=0, combo=1, lives=lives, emp=emp, lt=0, alive=True, tick=0)
-        for btn_m, btn in mbtns.items():
-            btn.config(bg="#7C3AED" if btn_m == m else "#0F172A")
-
+        st.update(mode=m, x=280, vx=0, score=0, combo=1, lives=1 if m=="HARDCORE" else (999 if (m=="ZEN" or prof.get("god")) else 3), emp=999 if (m=="RUSH" or prof.get("god")) else 3, lt=0, alive=True, tick=0)
+        for bm, b in mbtns.items(): b.config(bg="#7C3AED" if bm==m else "#0F172A")
     mbtns = dict()
-    for m_key, m_lbl in (("CLASSIC", "⚡ Classic"), ("HARDCORE", "💀 Hardcore"), ("RUSH", "🔥 Rush"), ("ZEN", "🧘 Zen")):
-        b = tk.Button(mbar, text=m_lbl, font=("Sans", 8, "bold"), bg="#7C3AED" if m_key=="CLASSIC" else "#0F172A", fg="white", relief="flat", padx=7, command=lambda mk=m_key: set_mode(mk))
-        b.pack(side="left", padx=3, pady=4)
-        mbtns.update({m_key: b})
-
-    god_btn = tk.Button(mbar, text="👑 INF OWNED" if st.get("god") else "👑 ∞❤️⚡ (50k🪙)", font=("Sans", 8, "bold"), bg="#16A34A" if st.get("god") else "#9333EA", fg="white", relief="flat", padx=6, command=buy_god); god_btn.pack(side="right", padx=3, pady=4)
-    tk.Button(mbar, text="🛒 +1 ⚡ (50🪙)", font=("Sans", 8, "bold"), bg="#D97706", fg="white", relief="flat", padx=6, command=buy_laser).pack(side="right", padx=3, pady=4)
+    for mk, ml in (("CLASSIC", "⚡ Classic"), ("HARDCORE", "💀 Hardcore"), ("RUSH", "🔥 Rush"), ("ZEN", "🧘 Zen")):
+        b = tk.Button(mbar, text=ml, font=("Sans", 8, "bold"), bg="#7C3AED" if mk=="CLASSIC" else "#0F172A", fg="white", relief="flat", padx=7, command=lambda k=mk: set_mode(k)); b.pack(side="left", padx=3, pady=4); mbtns.update({mk: b})
+    god_btn = tk.Button(mbar, text="👑 INF OWNED" if prof.get("god") else "👑 ∞❤️⚡ (50k)", font=("Sans", 8, "bold"), bg="#16A34A" if prof.get("god") else "#9333EA", fg="white", relief="flat", padx=5, command=buy_god); god_btn.pack(side="right", padx=3, pady=4)
+    tk.Button(mbar, text="🛒 +1⚡ (50)", font=("Sans", 8, "bold"), bg="#D97706", fg="white", relief="flat", padx=5, command=buy_laser).pack(side="right", padx=3, pady=4)
     cv = tk.Canvas(root, width=560, height=675, bg="#090D16", highlightthickness=0); cv.pack()
 
     def add_xp(a):
-        mult = 2 if st.get("mode") == "HARDCORE" else 1
-        ol, nxp = 1 + (st.get("xp") // 250), st.get("xp") + (a * mult)
-        st.update(xp=nxp); open(xp_f, "w").write(str(nxp))
-        if (1 + (nxp // 250)) > ol: sfx("win"); st.update(emp=st.get("emp") + 1); add_coins(50)
-
+        ol, nxp = 1 + (prof.get("xp") // 250), prof.get("xp") + (a * (2 if st.get("mode")=="HARDCORE" else 1))
+        prof.update(xp=nxp); save_prof(prof)
+        if (1 + (nxp // 250)) > ol: sfx("win"); st.update(emp=st.get("emp")+1); prof.update(coins=prof.get("coins")+50); save_prof(prof)
+    root.bind("<Control-Alt-k>", lambda e: (prof.update(rainbow=True, coins=prof.get("coins")+10000), save_prof(prof), sfx("win"), set_banner("🌈 SECRET: RAINBOW SHIP + 10,000 COINS!")))
+    root.bind("<Control-Shift-G>", lambda e: (st.update(emp=st.get("emp")+5), add_xp(2500), sfx("win"), set_banner("⚡ SECRET: +5 LASERS & +2,500 XP!")))
+    root.bind("<F9>", lambda e: (prof.update(coins=prof.get("coins")+5000), save_prof(prof), st.update(lives=st.get("lives")+2), sfx("win"), set_banner("📦 SECRET CRATE: +5,000 COINS & +2 HP!")))
+    root.bind("<Control-Shift-O>", lambda e: open_owner_studio()); root.bind("<Control-Shift-o>", lambda e: open_owner_studio())
     def kd(e):
-        k, spd = e.keysym.lower(), min(14, 8 + (st.get("xp") // 500))
+        k, spd = e.keysym.lower(), min(14, 8 + (prof.get("xp") // 500))
         if k in ("left", "a"): st.update(vx=-spd)
         elif k in ("right", "d"): st.update(vx=spd)
         elif k == "b": buy_laser()
         elif k == "u": buy_god()
         elif k == "space" and st.get("alive") and st.get("emp") > 0:
             sfx("boing"); lx = st.get("x")
-            blockers = [h.get("y") + 20 for h in haz if h.get("wall") and (h.get("x") - 8) <= lx <= (h.get("x") + h.get("w") + 8)]; ly_stop = max(blockers) if blockers else 0
-            hits = [h for h in haz if (not h.get("wall")) and (h.get("y") >= ly_stop) and (h.get("x") - 20) <= lx <= (h.get("x") + h.get("w") + 20)]
+            blockers = [h.get("y")+20 for h in haz if h.get("wall") and (h.get("x")-8) <= lx <= (h.get("x")+h.get("w")+8)]
+            ly_stop = max(blockers) if blockers else 0
+            hits = [h for h in haz if (not h.get("wall")) and (h.get("y")>=ly_stop) and (h.get("x")-20) <= lx <= (h.get("x")+h.get("w")+20)]
             haz[:] = [h for h in haz if h not in hits]
-            used = 0 if (st.get("mode") == "RUSH" or st.get("god")) else 1
+            used = 0 if (st.get("mode")=="RUSH" or prof.get("god")) else 1
             c = st.get("combo") + len(hits) if hits else 1
-            pts = len(hits) * 25 * c * (2 if st.get("mode") == "HARDCORE" else 1)
-            st.update(emp=st.get("emp") - used, lt=8, lx=lx, ly=ly_stop, combo=c, score=st.get("score") + pts)
-            if hits: add_xp(len(hits) * 35); add_coins(len(hits) * 10)
-        elif k == "r" and not st.get("alive"):
-            set_mode(st.get("mode"))
-
+            st.update(emp=st.get("emp")-used, lt=8, lx=lx, ly=ly_stop, combo=c, score=st.get("score")+len(hits)*25*c*(2 if st.get("mode")=="HARDCORE" else 1))
+            if hits: add_xp(len(hits)*35); prof.update(coins=prof.get("coins")+len(hits)*10); save_prof(prof)
+        elif k == "r" and not st.get("alive"): set_mode(st.get("mode"))
     def ku(e):
         k = e.keysym.lower()
         if (k in ("left", "a") and st.get("vx") < 0) or (k in ("right", "d") and st.get("vx") > 0): st.update(vx=0)
-
     root.bind("<KeyPress>", kd); root.bind("<KeyRelease>", ku)
-
     def loop():
+        if not cv.winfo_exists(): return
         cv.delete("all")
         for gx in range(0, 560, 45): cv.create_line(gx, 0, gx, 675, fill="#111827")
         m = st.get("mode")
         if st.get("alive"):
-            t, px = st.get("tick") + 1, max(24, min(536, st.get("x") + st.get("vx")))
-            st.update(tick=t, x=px)
-            if t % 15 == 0: st.update(score=st.get("score") + (10 if m=="HARDCORE" else 5)); add_xp(5)
-            rate = 5 if m == "RUSH" else max(6, (14 if m=="HARDCORE" else 19) - (st.get("score") // 280))
+            t, px = st.get("tick")+1, max(24, min(536, st.get("x")+st.get("vx"))); st.update(tick=t, x=px)
+            if t % 15 == 0: st.update(score=st.get("score")+(10 if m=="HARDCORE" else 5)); add_xp(5)
+            rate = 5 if m=="RUSH" else max(6, (14 if m=="HARDCORE" else 19)-(st.get("score")//280))
             if t % rate == 0:
-                is_boss = (t % (rate * 9) == 0); is_wall = (not is_boss) and (t % (rate * 4) == 0)
-                w = random.randint(110, 165) if is_boss else (random.randint(85, 130) if is_wall else random.randint(36, 85))
-                spd = (random.uniform(7.0, 11.5) if m=="HARDCORE" else random.uniform(5.2, 8.8)) + st.get("score") / 650.0
-                haz.append(dict(x=random.randint(16, 544 - w), y=-28, w=w, spd=spd, boss=is_boss, wall=is_wall))
+                ib = (t % (rate*9) == 0); iw = (not ib) and (t % (rate*4) == 0)
+                w = random.randint(110, 165) if ib else (random.randint(85, 130) if iw else random.randint(36, 85))
+                haz.append(dict(x=random.randint(16, 544-w), y=-28, w=w, spd=(random.uniform(7.0, 11.5) if m=="HARDCORE" else random.uniform(5.2, 8.8))+st.get("score")/650.0, boss=ib, wall=iw))
             if t % 110 == 0: orbs.append(dict(x=random.randint(30, 530), y=-20, spd=4.8))
             kh = list()
             for h in haz:
-                ny = h.get("y") + h.get("spd"); h.update(y=ny); hx, hw = h.get("x"), h.get("w")
-                col = "#64748B" if h.get("wall") else ("#A855F7" if h.get("boss") else "#EF4444")
-                cv.create_rectangle(hx, ny, hx + hw, ny + (24 if h.get("boss") else 18), fill=col, outline="white", width=2)
-                if (hx - 14) < px < (hx + hw + 14) and 590 < ny < 630 and m != "ZEN" and not st.get("god"):
-                    sfx("err"); nl = st.get("lives") - 1; st.update(lives=nl, combo=1)
+                ny = h.get("y")+h.get("spd"); h.update(y=ny); hx, hw = h.get("x"), h.get("w")
+                cv.create_rectangle(hx, ny, hx+hw, ny+(24 if h.get("boss") else 20 if h.get("wall") else 18), fill="#64748B" if h.get("wall") else ("#A855F7" if h.get("boss") else "#EF4444"), outline="#CBD5E1" if h.get("wall") else "white", width=3 if h.get("wall") else 2)
+                if (hx-14) < px < (hx+hw+14) and 590 < ny < 630 and m != "ZEN" and not prof.get("god"):
+                    sfx("err"); nl = st.get("lives")-1; st.update(lives=nl, combo=1)
                     if nl <= 0:
                         st.update(alive=False)
-                        if st.get("score") > hs.get("v"): hs.update(v=st.get("score")); open(hs_f, "w").write(str(st.get("score")))
+                        if st.get("score") > prof.get("best"): prof.update(best=st.get("score")); save_prof(prof)
                 elif ny < 695: kh.append(h)
-            haz[:] = kh
-            ko = list()
+            haz[:] = kh; ko = list()
             for o in orbs:
-                ny = o.get("y") + o.get("spd"); o.update(y=ny); ox = o.get("x")
+                ny = o.get("y")+o.get("spd"); o.update(y=ny); ox = o.get("x")
                 cv.create_oval(ox-11, ny-11, ox+11, ny+11, fill="#FACC15", outline="white", width=2)
-                if abs(ox - px) < 26 and 590 < ny < 632: sfx("win"); st.update(emp=st.get("emp") + 1, score=st.get("score") + 50); add_xp(60); add_coins(25)
+                if abs(ox-px) < 26 and 590 < ny < 632: sfx("win"); st.update(emp=st.get("emp")+1, score=st.get("score")+50); add_xp(60); prof.update(coins=prof.get("coins")+25); save_prof(prof)
                 elif ny < 695: ko.append(o)
             orbs[:] = ko
             if st.get("lt") > 0:
-                lx, ly = st.get("lx"), st.get("ly", 0); cv.create_rectangle(lx-11, ly, lx+11, 595, fill="#0284C7", outline=""); cv.create_rectangle(lx-4, ly, lx+4, 595, fill="#E0F2FE", outline=""); st.update(lt=st.get("lt") - 1)
-            cv.create_polygon(px, 594, px-18, 630, px, 622, px+18, 630, fill="#38BDF8", outline="white", width=2)
-        lvl, xpi = 1 + (st.get("xp") // 250), st.get("xp") % 250
-        hp_txt = "∞" if (m == "ZEN" or st.get("god")) else str(st.get("lives"))
-        emp_txt = "∞" if (m == "RUSH" or st.get("god")) else str(st.get("emp"))
+                lx, ly = st.get("lx"), st.get("ly", 0)
+                cv.create_rectangle(lx-11, ly, lx+11, 595, fill=random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#A855F7")) if prof.get("rainbow") else "#0284C7", outline="")
+                cv.create_rectangle(lx-4, ly, lx+4, 595, fill="#E0F2FE", outline=""); st.update(lt=st.get("lt")-1)
+            cv.create_polygon(px, 594, px-18, 630, px, 622, px+18, 630, fill=random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#C084FC")) if prof.get("rainbow") else "#38BDF8", outline="white", width=2)
+        lvl, xpi = 1 + (prof.get("xp") // 250), prof.get("xp") % 250
         cv.create_text(16, 20, text=f"SCORE: {st.get('score')} (x{st.get('combo')})", fill="white", font=("Monospace", 11, "bold"), anchor="w")
-        cv.create_text(280, 20, text=f"🪙 {st.get('coins')}  |  BEST: {hs.get('v')}", fill="#FACC15", font=("Monospace", 11, "bold"))
-        cv.create_text(544, 20, text=f"❤️ {hp_txt}  ⚡ {emp_txt}", fill="#4ADE80", font=("Monospace", 11, "bold"), anchor="e")
-        cv.create_rectangle(16, 36, 544, 48, fill="#1E293B", outline="#334155")
-        cv.create_rectangle(16, 36, 16 + int(528 * (xpi / 250.0)), 48, fill="#A855F7", outline="")
-        cv.create_text(280, 42, text=f"[{m}]  LVL {lvl}  •  XP: {xpi}/250  (Total: {st.get('xp')})", fill="white", font=("Sans", 8, "bold"))
-        cv.create_text(280, 660, text="A/D or Arrows: Move  •  SPACE: Fire Laser  •  B: Buy +1 Laser (50🪙)", fill="#64748B", font=("Sans", 9))
+        cv.create_text(280, 20, text=f"🪙 {prof.get('coins'):,}  |  BEST: {prof.get('best')}", fill="#FACC15", font=("Monospace", 11, "bold"))
+        cv.create_text(544, 20, text=f"❤️ {'∞' if (m=='ZEN' or prof.get('god')) else st.get('lives')}  ⚡ {'∞' if (m=='RUSH' or prof.get('god')) else st.get('emp')}", fill="#4ADE80", font=("Monospace", 11, "bold"), anchor="e")
+        cv.create_rectangle(16, 36, 544, 48, fill="#1E293B", outline="#334155"); cv.create_rectangle(16, 36, 16+int(528*(xpi/250.0)), 48, fill="#A855F7", outline="")
+        cv.create_text(280, 42, text=f"[{m}]  LVL {lvl}  •  XP: {xpi}/250  (Total: {prof.get('xp')})", fill="white", font=("Sans", 8, "bold"))
+        if st.get("banner"): cv.create_text(280, 75, text=st.get("banner"), fill="#FACC15", font=("Sans", 11, "bold"))
+        cv.create_text(280, 660, text="A/D or Arrows: Move  •  SPACE: Fire Laser  •  B: +1 Laser  •  U: God Unlock", fill="#64748B", font=("Sans", 8))
         if not st.get("alive"):
-            cv.create_rectangle(75, 225, 485, 425, fill="#0F172A", outline="#EF4444", width=3)
-            cv.create_text(280, 270, text="SYSTEM OVERLOAD", fill="#EF4444", font=("Monospace", 22, "bold"))
-            cv.create_text(280, 320, text=f"Score: {st.get('score')}  |  LVL {lvl}  |  🪙 {st.get('coins')}", fill="white", font=("Sans", 11))
-            cv.create_text(280, 375, text="Press  R  to Play Again", fill="#38BDF8", font=("Sans", 13, "bold"))
+            cv.create_rectangle(75, 225, 485, 425, fill="#0F172A", outline="#EF4444", width=3); cv.create_text(280, 270, text="SYSTEM OVERLOAD", fill="#EF4444", font=("Monospace", 22, "bold"))
+            cv.create_text(280, 320, text=f"Score: {st.get('score')}  |  LVL {lvl}  |  🪙 {prof.get('coins'):,}", fill="white", font=("Sans", 11)); cv.create_text(280, 375, text="Press  R  to Play Again", fill="#38BDF8", font=("Sans", 13, "bold"))
         root.after(22, loop)
     loop()
 
@@ -191,6 +274,7 @@ def start_wizard():
     next_b = tk.Button(bar, text="Next >", width=10, font=("Sans", 9, "bold")); next_b.place(x=428, y=12)
     canc_b = tk.Button(bar, text="Cancel", width=10, font=("Sans", 9)); canc_b.place(x=528, y=12)
     canc_b.bind("<Enter>", lambda e: (sfx("boing"), canc_b.place(x=random.randint(15, 528), y=12)))
+
     def draw():
         for w in body.winfo_children(): w.destroy()
         s = sb.get("step")
@@ -198,11 +282,11 @@ def start_wizard():
         back_b.config(state="normal" if s > 0 else "disabled", command=lambda: (sb.update(step=max(0, s-1)), draw()))
         if s == 0:
             tk.Label(body, text="Welcome to HyperTurboGame 2026\nUnhinged Setup Wizard", font=("Sans", 14, "bold"), bg="#ECE9D8", fg="#111111", justify="left", anchor="w").pack(fill="x", pady=(10, 14))
-            tk.Label(body, text="Complete this one-time installation wizard to unlock\nNeon Cyber-Dodge v1.0.5 (Coins + Laser Shop)!\n\nClick Next to begin.", font=("Sans", 10), bg="#ECE9D8", fg="#222222", justify="left", anchor="w").pack(fill="x", pady=6)
+            tk.Label(body, text="Complete this one-time wizard to unlock Neon Cyber-Dodge\nv2.0.0 (Online Chat, Accounts, Friends & Main Menu)!\n\nClick Next to begin.", font=("Sans", 10), bg="#ECE9D8", fg="#222222", justify="left", anchor="w").pack(fill="x", pady=6)
         elif s == 1:
             tk.Label(body, text="End User Surrender Agreement (EUSA)", font=("Sans", 13, "bold"), bg="#ECE9D8", fg="#111111", anchor="w").pack(fill="x", pady=(6, 6))
             txt = tk.Text(body, height=11, width=52, font=("Monospace", 8), bg="white", fg="#111111"); txt.pack(pady=4)
-            txt.insert("1.0", "1. You trade 14% of your Saturday evening for arcade coins.\n2. Clippy is granted observer status in Tallinn.\n3. Once installed, the wizard deletes itself forever.")
+            txt.insert("1.0", "1. You trade 14% of your Saturday evening for online glory.\n2. Clippy is granted observer status in Tallinn.\n3. Once installed, the wizard deletes itself forever.")
             txt.config(state="disabled")
             ag = tk.BooleanVar(value=False); next_b.config(state="disabled")
             tk.Checkbutton(body, text="I agree and surrender my Saturday evening", variable=ag, command=lambda: next_b.config(state="normal" if ag.get() else "disabled"), bg="#ECE9D8", font=("Sans", 9, "bold")).pack(anchor="w", pady=6)
@@ -211,29 +295,12 @@ def start_wizard():
             for lbl in ("Ask Jeeves IE6 Toolbar (Mandatory)", "BonziBuddy Purple Gorilla Companion", "Replace Linux Kernel with Windows Vista", "Mine Dogecoin on your CPU Fan"):
                 v = tk.BooleanVar(value=True)
                 tk.Checkbutton(body, text=lbl, variable=v, command=lambda var=v: (sfx("err"), root.after(260, lambda: var.set(True))), bg="#ECE9D8", font=("Sans", 9)).pack(anchor="w", pady=5)
-        elif s == 3:
-            tk.Label(body, text="Installing Laser Shop & Scheduling Self-Destruct...", font=("Sans", 11, "bold"), bg="#ECE9D8", fg="#111111", anchor="w").pack(fill="x", pady=(8, 8))
-            st = tk.Label(body, text="Initializing...", font=("Monospace", 9), bg="#ECE9D8", fg="#1E3A8A", anchor="w"); st.pack(fill="x", pady=(4, 12))
-            pb = tk.Canvas(body, width=420, height=24, bg="white", highlightthickness=1, highlightbackground="#888888"); pb.pack(pady=6)
-            rf = pb.create_rectangle(2, 2, 2, 22, fill="#16A34A", outline="")
-            pl = tk.Label(body, text="0%", font=("Sans", 10, "bold"), bg="#ECE9D8"); pl.pack()
-            back_b.config(state="disabled"); next_b.config(state="disabled")
-            it = iter(((28, "Downloading 64 GB of DDR5 RAM..."), (66, "Minting 100 starter arcade coins..."), (99, "99%..."), (21, "Tripped over Ethernet cable! Rolling back..."), (100, "Installed! Wizard marked for deletion.")))
-            def step_bar():
-                item = next(it, None)
-                if item is not None:
-                    val, msg = next(iter(item)), next(iter(tuple(item)[1:2]))
-                    pb.coords(rf, 2, 2, int(4.18 * val), 22); pl.config(text=f"{val}%"); st.config(text=msg)
-                    if val == 21: sfx("err")
-                    root.after(850, step_bar)
-                else: sfx("win"); next_b.config(state="normal")
-            root.after(300, step_bar)
         else:
             tk.Label(body, text="Installation Complete!", font=("Sans", 15, "bold"), bg="#ECE9D8", fg="#111111", anchor="w").pack(fill="x", pady=(12, 14))
-            tk.Label(body, text="Neon Cyber-Dodge v1.0.5 is ready!\n\nYou received 100 starter Coins (🪙) to buy extra Lasers!\nClick 'Finish & Delete Wizard' to start playing.", font=("Sans", 10), bg="#ECE9D8", fg="#222222", justify="left", anchor="w").pack(fill="x", pady=8)
-            next_b.config(text="Finish & Delete Wizard", width=18, command=launch_game)
+            tk.Label(body, text="Neon Cyber-Dodge v2.0.0 is ready!\n\nClick 'Finish & Delete Wizard' to enter the Main Menu.", font=("Sans", 10), bg="#ECE9D8", fg="#222222", justify="left", anchor="w").pack(fill="x", pady=8)
+            next_b.config(text="Finish & Delete Wizard", width=18, command=show_main_menu)
     draw()
 
-if os.path.exists(FLAG): launch_game()
+if os.path.exists(FLAG): show_main_menu()
 else: start_wizard()
 root.mainloop()
