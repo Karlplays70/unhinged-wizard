@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-import re
+import re, threading
 import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.4.2"
+VERSION = "2.4.3"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
-CHAT_TOPIC = "karlplays70_neon_cyber_dodge_v2_global"
+CHAT_TOPIC = "karlplays70_ncd_global_v3"
 CHAT_HOST = ".".join(("ntfy", "sh"))
 FLAG = os.path.expanduser("~/.cyber_dodge_installed")
 USERS_DIR = os.path.expanduser("~/.cyber_dodge_users")
@@ -735,17 +735,28 @@ def show_main_menu():
     centry.bind("<Return>", post_chat)
     tk.Button(cbar, text="Send", bg="#2563EB", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, command=post_chat).pack(side="right")
 
-    def poll_chat(once=False):
-        if not chat_box.winfo_exists(): return
-        msgs = open(LOCAL_CHAT).read().splitlines() if os.path.exists(LOCAL_CHAT) else list()
+    net_cache = {"msgs": [], "busy": False}
+    def fetch_bg():
+        if net_cache["busy"]: return
+        net_cache["busy"] = True
         try:
             url = f"https://{CHAT_HOST}/{CHAT_TOPIC}/json?poll=1&since=12h"
-            raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8.0"}), timeout=2).read().decode("utf-8")
+            raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "NeonCyberDodge/2.4"}), timeout=3).read().decode("utf-8")
+            got = []
             for line in raw.splitlines():
                 if '"message"' in line:
                     m = json.loads(line).get("message", "")
-                    if m and m not in msgs: msgs.append(m)
+                    if m: got.append(m)
+            net_cache["msgs"] = got
         except Exception: pass
+        net_cache["busy"] = False
+
+    def poll_chat(once=False):
+        if not chat_box.winfo_exists(): return
+        threading.Thread(target=fetch_bg, daemon=True).start()
+        msgs = open(LOCAL_CHAT).read().splitlines() if os.path.exists(LOCAL_CHAT) else list()
+        for m in net_cache["msgs"]:
+            if m and m not in msgs: msgs.append(m)
         global_muted = set()
         visible = []
         for m in msgs:
