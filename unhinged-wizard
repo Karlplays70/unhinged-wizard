@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.1.0"
+VERSION = "2.1.2"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -144,6 +144,18 @@ def render_anthem(track_id, wav_path):
         prog_verse  = ((174.61, 349.23, 440.00, 523.25), (146.83, 293.66, 349.23, 440.00), (116.54, 233.08, 293.66, 349.23), (130.81, 261.63, 329.63, 392.00))
         prog_chorus = ((174.61, 349.23, 440.00, 698.46), (130.81, 261.63, 329.63, 523.25), (146.83, 293.66, 349.23, 587.33), (174.61, 349.23, 440.00, 698.46))
         tempo = 0.23
+    elif track_id == "SPEED1":
+        prog_verse  = ((110.00, 220.00, 329.63, 440.00), (130.81, 261.63, 392.00, 523.25), (146.83, 293.66, 440.00, 587.33), (164.81, 329.63, 493.88, 659.25))
+        prog_chorus = ((220.00, 440.00, 554.37, 659.25), (196.00, 392.00, 493.88, 587.33), (174.61, 349.23, 440.00, 523.25), (220.00, 440.00, 659.25, 880.00))
+        tempo = 0.095
+    elif track_id == "SPEED2":
+        prog_verse  = ((130.81, 261.63, 311.13, 392.00), (146.83, 293.66, 349.23, 440.00), (155.56, 311.13, 392.00, 466.16), (174.61, 349.23, 415.30, 523.25))
+        prog_chorus = ((261.63, 523.25, 622.25, 783.99), (233.08, 466.16, 587.33, 698.46), (196.00, 392.00, 466.16, 587.33), (261.63, 523.25, 783.99, 1046.50))
+        tempo = 0.085
+    elif track_id == "SPEED3":
+        prog_verse  = ((164.81, 329.63, 415.30, 493.88), (196.00, 392.00, 493.88, 587.33), (220.00, 440.00, 554.37, 659.25), (246.94, 493.88, 622.25, 739.99))
+        prog_chorus = ((329.63, 659.25, 830.61, 987.77), (293.66, 587.33, 739.99, 880.00), (261.63, 523.25, 659.25, 783.99), (329.63, 659.25, 987.77, 1318.51))
+        tempo = 0.075
     else:
         prog_verse  = ((130.81, 261.63, 329.63, 392.00), (98.00,  196.00, 246.94, 293.66), (110.00, 220.00, 261.63, 329.63), (87.31,  174.61, 220.00, 261.63))
         prog_chorus = ((130.81, 261.63, 329.63, 523.25), (98.00,  246.94, 293.66, 392.00), (110.00, 261.63, 329.63, 440.00), (87.31,  220.00, 261.63, 349.23))
@@ -166,7 +178,12 @@ def render_anthem(track_id, wav_path):
                     if drums and i < int(sr * 0.07):
                         if beat % 2 == 0: perc = math.sin(2*math.pi*(110 - 70*(i/(sr*0.07)))*tt) * 0.32
                         else: perc = random.uniform(-0.18, 0.18) * (1.0 - i/(sr*0.07))
-                    val = (pad + lead + b_sub + perc) * gain
+                    vocal = 0.0
+                    if track_id.startswith("SPEED"):
+                        f_vowel = (730, 1090, 2440) if (beat % 4 == 0) else ((270, 2290, 3010) if (beat % 4 == 1) else ((570, 840, 2410) if (beat % 4 == 2) else (440, 1020, 2240)))
+                        v1, v2, v3 = f_vowel
+                        vocal = (math.sin(2*math.pi*v1*tt)*0.16 + math.sin(2*math.pi*v2*tt)*0.12 + math.sin(2*math.pi*v3*tt)*0.08) * env
+                    val = (pad + lead + b_sub + perc + vocal) * gain
                     s.append(int(max(-32767, min(32767, val * 15000))))
     with wave.open(wav_path, "w") as wf:
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(struct.pack(f"<{len(s)}h", *s))
@@ -260,6 +277,10 @@ def show_main_menu():
         af2 = tk.Frame(w, bg="#0F172A"); af2.pack(pady=2)
         for ak, al in (("ANTHEM4", "👑 Cyber-Tsar"), ("ANTHEM5", "🚀 Hyperion March"), ("ANTHEM6", "🔥 Emerald Dawn")):
             tk.Button(af2, text=al, bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=6, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=3)
+        tk.Label(w, text="⚡ HYPER-SPEEDCORE + VOCAL LYRICS (240-300 BPM):", fg="#F43F5E", bg="#0F172A", font=("Sans", 8, "bold")).pack(pady=(6, 2))
+        af3 = tk.Frame(w, bg="#0F172A"); af3.pack(pady=2)
+        for ak, al in (("SPEED1", "⚡ 240 BPM Tallinn"), ("SPEED2", "🔥 260 BPM Laser"), ("SPEED3", "💀 300 BPM Warp")):
+            tk.Button(af3, text=al, bg="#881337", fg="#FFE4E6", font=("Sans", 8, "bold"), relief="flat", padx=6, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=3)
 
         tk.Label(w, text="🌌 Arena Background Theme:", fg="#94A3B8", bg="#0F172A", font=("Sans", 9, "bold")).pack(pady=(8, 2))
         tf = tk.Frame(w, bg="#0F172A"); tf.pack()
@@ -351,7 +372,27 @@ def show_main_menu():
     notif_btn = tk.Button(top, text=f"🔔 {rcount}", font=("Sans", 9, "bold"), bg="#D97706" if rcount > 0 else "#1E293B", fg="white", relief="flat", padx=10, pady=4, command=open_notifs)
     notif_btn.pack(side="right", padx=4, pady=7)
 
-    body = tk.Frame(root, bg="#090D16"); body.pack(fill="both", expand=True, padx=14, pady=10)
+    lyr_bar = tk.Label(root, text="", font=("Monospace", 9, "bold"), fg="#F43F5E", bg="#020617", pady=3)
+    lyr_bar.pack(fill="x")
+    lyrics_bank = dict(
+        SPEED1=("🎤 TALLINN OVERDRIVE — 240 BPM!", "🎤 DODGE THE STEEL WALLS AT LIGHTSPEED!", "🎤 FIRE THE NEON LASER — ZERO BRAKES!", "🎤 MAXIMUM VELOCITY — UNSTOPPABLE!"),
+        SPEED2=("🎤 LASER APOCALYPSE — 260 BPM!", "🎤 ONE MILLION COINS IN THE CYBER BANK!", "🎤 RAINBOW PLASMA OVERDRIVE ENGAGED!", "🎤 NO MERCY — FASTER THAN SOUND!"),
+        SPEED3=("🎤 300 BPM HYPER-WARP FINALE!", "🎤 SYSTEM OVERLOAD — KARLPLAYS70!", "🎤 SHATTER THE SOUND BARRIER!", "🎤 WELCOME TO THE CYBER ARENA!")
+    )
+    l_idx = dict(i=0)
+    def tick_lyrics():
+        if not lyr_bar.winfo_exists(): return
+        tr = prof.get("track", "ANTHEM1")
+        if prof.get("music_on", True) and tr in lyrics_bank:
+            lines = lyrics_bank.get(tr)
+            lyr_bar.config(text=lines[l_idx.get("i") % len(lines)], fg=random.choice(("#F43F5E", "#FACC15", "#38BDF8", "#C084FC")))
+            l_idx.update(i=l_idx.get("i") + 1)
+            root.after(420, tick_lyrics)
+        else:
+            lyr_bar.config(text=f"🎵 Now Playing: {tr}", fg="#94A3B8")
+            root.after(1200, tick_lyrics)
+    tick_lyrics()
+    body = tk.Frame(root, bg="#090D16"); body.pack(fill="both", expand=True, padx=14, pady=8)
     left = tk.Frame(body, width=250, bg="#0F172A"); left.pack(side="left", fill="y", padx=(0, 10)); left.pack_propagate(False)
     right = tk.Frame(body, bg="#0F172A"); right.pack(side="right", fill="both", expand=True)
 
