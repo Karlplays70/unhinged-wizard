@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.2.2"
+VERSION = "2.2.3"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -595,24 +595,23 @@ def show_main_menu():
             flb.insert(tk.END, f"{'🟢' if online else '⚫'} {fr} (LVL {1+(fd.get('xp',0)//250)})")
     def add_friend():
         now = int(time.time())
-        active_list, all_list = list(), list()
-        for f in os.listdir(USERS_DIR):
+        users_map, display_list = dict(), list()
+        for f in sorted(os.listdir(USERS_DIR)):
             if f.endswith(".json") and f[:-5].lower() != prof.get("user", "").lower():
                 fd = json.load(open(os.path.join(USERS_DIR, f)))
                 uname = fd.get("user", f[:-5])
                 is_on = (now - fd.get("last_seen", 0)) < 300
-                all_list.append(f"{'🟢' if is_on else '⚫'} {uname}")
-                if is_on: active_list.append(uname)
-        if not active_list:
+                users_map.update({uname.lower(): uname})
+                display_list.append(f"{'🟢' if is_on else '⚫'} {uname}")
+        if not users_map:
             sfx("err")
-            info = f"All registered users: {', '.join(all_list)}" if all_list else "No other users registered in ~/.cyber_dodge_users/ yet."
-            messagebox.showinfo("No Active Users", f"No other players are currently online (🟢)!\n\n{info}\n\nTip: Register or log into another account to make them active.")
+            messagebox.showinfo("No Other Accounts", "No other users are registered in ~/.cyber_dodge_users/ yet!")
             return
-        fn = simpledialog.askstring("Add Active Friend", f"Currently Active Players (🟢):\n{', '.join(active_list)}\n\nEnter exact active username to add:")
+        fn = simpledialog.askstring("Send Friend Request", f"Registered Players:\n{', '.join(display_list)}\n\nEnter username to send friend request:")
         if not fn or not fn.strip(): return
-        match = next((u for u in active_list if u.lower() == fn.strip().lower()), None)
+        match = users_map.get(fn.strip().lower())
         if not match:
-            sfx("err"); messagebox.showerror("Not Active", f"'{fn.strip()}' is either offline or does not exist!"); return
+            sfx("err"); messagebox.showerror("User Not Found", f"No registered account named '{fn.strip()}'!"); return
         if match in prof.get("friends", []):
             messagebox.showinfo("Already Friends", f"You and {match} are already friends!"); return
         tf = user_path(match)

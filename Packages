@@ -1,14 +1,14 @@
 Package: unhinged-wizard
-Version: 2.2.2
+Version: 2.2.3
 Architecture: all
 Maintainer: Karlplays70 <karl@tallinn.local>
 Depends: python3, python3-tk, curl, espeak
 Filename: ./unhinged-wizard.deb
-Size: 18248
-MD5sum: 35e3140ddda2ca2dd88b051a87d3bdbc
-SHA1: 40722f4cb2706d7e7403adebd812189c6957c3cf
-SHA256: ac4a40b26ee11590dceefcbcfb4b10fcd4d033d561089e3ad913ac047970cad3
+Size: 18154
+MD5sum: 90d4db9139580d303f2752828d3d8faa
+SHA1: 8626bd7d36a647fc738e2deaeec14545359c1acf
+SHA256: 13d93d9b0af02ab0fc76574bfe88c934159a0e02c2a64fc0933d3d6be209067b
 Section: games
 Priority: optional
-Description: Neon Cyber-Dodge v2.2.2 (Animated Tux Mascot Edition)
+Description: Neon Cyber-Dodge v2.2.3 (Send Friend Requests to Any Registered User)
 
