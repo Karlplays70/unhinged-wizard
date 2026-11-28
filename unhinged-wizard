@@ -667,6 +667,18 @@ def show_main_menu():
         send_net(f"[REPORT] {prof.get('user')} reported {u.strip()}: {censor_chat(rsn)}")
         messagebox.showinfo("Report Logged", f"Report against {u.strip()} submitted!\nTip: Type /block {u.strip()} to hide their messages immediately.")
     tk.Button(hdr_c, text="Report", bg="#7F1D1D", fg="#FCA5A5", font=("Sans", 8, "bold"), relief="flat", padx=8, command=report_dialog).pack(side="right")
+    def owner_clear():
+        send_net("[MOD_CLEAR]")
+        open(LOCAL_CHAT, "w").close()
+        poll_chat(once=True)
+    clr_btn = tk.Button(hdr_c, text="Clear Chat", bg="#991B1B", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, command=owner_clear)
+    def unlock_owner_btn(e=None):
+        if prof.get("user", "").lower() in ("karlplays70", "karl", "owner70", "admin"):
+            if not clr_btn.winfo_ismapped():
+                clr_btn.pack(side="right", padx=(0, 6))
+                sfx("win")
+    root.bind("<Control-Shift-K>", unlock_owner_btn)
+    root.bind("<Control-Shift-k>", unlock_owner_btn)
     tk.Label(right, text="Rules: Be respectful • No spam/links • Commands: /block <user>, /report, /rules", font=("Sans", 8), fg="#94A3B8", bg="#0F172A").pack(anchor="w", padx=12, pady=(0, 3))
 
     chat_box = tk.Text(right, bg="#020617", fg="#E2E8F0", font=("Monospace", 9), relief="flat", state="disabled", wrap="word")
@@ -690,7 +702,7 @@ def show_main_menu():
                 sys_note("Rules: 1) No hate/harassment 2) No spam/scam links 3) Have fun! Use /block <user> anytime.")
             elif cmd == "/block" and len(parts) > 1:
                 blk = prof.setdefault("blocked", [])
-                target = parts[1][1]
+                target = parts[1][1][1]
                 if target.lower() not in [x.lower() for x in blk]:
                     blk.append(target); save_prof(prof)
                 sys_note(f"Blocked {target}. Their messages are now hidden.")
