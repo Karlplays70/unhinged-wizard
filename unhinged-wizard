@@ -668,7 +668,7 @@ def show_main_menu():
         messagebox.showinfo("Report Logged", f"Report against {u.strip()} submitted!\nTip: Type /block {u.strip()} to hide their messages immediately.")
     tk.Button(hdr_c, text="Report", bg="#7F1D1D", fg="#FCA5A5", font=("Sans", 8, "bold"), relief="flat", padx=8, command=report_dialog).pack(side="right")
     def owner_clear():
-        send_net("[MOD_CLEAR]")
+        send_net(f"[MOD_CLEAR:{int(time.time())}]")
         open(LOCAL_CHAT, "w").close()
         poll_chat(once=True)
     clr_btn = tk.Button(hdr_c, text="Clear Chat", bg="#991B1B", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, command=owner_clear)
@@ -717,7 +717,7 @@ def show_main_menu():
             elif cmd == "/unmute" and len(parts) > 1 and is_mod:
                 send_net(f"[MOD_UNMUTE:{parts[1]}]"); poll_chat(once=True)
             elif cmd == "/clear" and is_mod:
-                send_net("[MOD_CLEAR]"); open(LOCAL_CHAT, "w").close(); poll_chat(once=True)
+                send_net(f"[MOD_CLEAR:{int(time.time())}]"); open(LOCAL_CHAT, "w").close(); poll_chat(once=True)
             else:
                 sys_note("Commands: /rules • /block <user> • /unblock <user> • /report")
             return
@@ -749,7 +749,7 @@ def show_main_menu():
         global_muted = set()
         visible = []
         for m in msgs:
-            if "[MOD_CLEAR]" in m:
+            if "[MOD_CLEAR" in m:
                 visible.clear(); continue
             if "[MOD_MUTE:" in m:
                 global_muted.add(m.split("[MOD_MUTE:",1)[1].split("]",1)[0].lower()); continue
