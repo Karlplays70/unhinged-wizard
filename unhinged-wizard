@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox
 import os, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "1.0.7"
+VERSION = "1.0.8"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -96,12 +96,13 @@ def launch_game():
         elif k == "b": buy_laser()
         elif k == "space" and st.get("alive") and st.get("emp") > 0:
             sfx("boing"); lx = st.get("x")
-            hits = [h for h in haz if (h.get("x") - 20) <= lx <= (h.get("x") + h.get("w") + 20)]
+            blockers = [h.get("y") + 20 for h in haz if h.get("wall") and (h.get("x") - 8) <= lx <= (h.get("x") + h.get("w") + 8)]; ly_stop = max(blockers) if blockers else 0
+            hits = [h for h in haz if (not h.get("wall")) and (h.get("y") >= ly_stop) and (h.get("x") - 20) <= lx <= (h.get("x") + h.get("w") + 20)]
             haz[:] = [h for h in haz if h not in hits]
             used = 0 if st.get("mode") == "RUSH" else 1
             c = st.get("combo") + len(hits) if hits else 1
             pts = len(hits) * 25 * c * (2 if st.get("mode") == "HARDCORE" else 1)
-            st.update(emp=st.get("emp") - used, lt=8, lx=lx, combo=c, score=st.get("score") + pts)
+            st.update(emp=st.get("emp") - used, lt=8, lx=lx, ly=ly_stop, combo=c, score=st.get("score") + pts)
             if hits: add_xp(len(hits) * 35); add_coins(len(hits) * 10)
         elif k == "r" and not st.get("alive"):
             set_mode(st.get("mode"))
@@ -122,15 +123,15 @@ def launch_game():
             if t % 15 == 0: st.update(score=st.get("score") + (10 if m=="HARDCORE" else 5)); add_xp(5)
             rate = 5 if m == "RUSH" else max(6, (14 if m=="HARDCORE" else 19) - (st.get("score") // 280))
             if t % rate == 0:
-                is_boss = (t % (rate * 9) == 0)
-                w = random.randint(110, 165) if is_boss else random.randint(36, 90)
+                is_boss = (t % (rate * 9) == 0); is_wall = (not is_boss) and (t % (rate * 4) == 0)
+                w = random.randint(110, 165) if is_boss else (random.randint(85, 130) if is_wall else random.randint(36, 85))
                 spd = (random.uniform(7.0, 11.5) if m=="HARDCORE" else random.uniform(5.2, 8.8)) + st.get("score") / 650.0
-                haz.append(dict(x=random.randint(16, 544 - w), y=-28, w=w, spd=spd, boss=is_boss))
+                haz.append(dict(x=random.randint(16, 544 - w), y=-28, w=w, spd=spd, boss=is_boss, wall=is_wall))
             if t % 110 == 0: orbs.append(dict(x=random.randint(30, 530), y=-20, spd=4.8))
             kh = list()
             for h in haz:
                 ny = h.get("y") + h.get("spd"); h.update(y=ny); hx, hw = h.get("x"), h.get("w")
-                col = "#A855F7" if h.get("boss") else "#EF4444"
+                col = "#64748B" if h.get("wall") else ("#A855F7" if h.get("boss") else "#EF4444")
                 cv.create_rectangle(hx, ny, hx + hw, ny + (24 if h.get("boss") else 18), fill=col, outline="white", width=2)
                 if (hx - 14) < px < (hx + hw + 14) and 590 < ny < 630 and m != "ZEN":
                     sfx("err"); nl = st.get("lives") - 1; st.update(lives=nl, combo=1)
@@ -147,7 +148,7 @@ def launch_game():
                 elif ny < 695: ko.append(o)
             orbs[:] = ko
             if st.get("lt") > 0:
-                lx = st.get("lx"); cv.create_rectangle(lx-11, 0, lx+11, 595, fill="#0284C7", outline=""); cv.create_rectangle(lx-4, 0, lx+4, 595, fill="#E0F2FE", outline=""); st.update(lt=st.get("lt") - 1)
+                lx, ly = st.get("lx"), st.get("ly", 0); cv.create_rectangle(lx-11, ly, lx+11, 595, fill="#0284C7", outline=""); cv.create_rectangle(lx-4, ly, lx+4, 595, fill="#E0F2FE", outline=""); st.update(lt=st.get("lt") - 1)
             cv.create_polygon(px, 594, px-18, 630, px, 622, px+18, 630, fill="#38BDF8", outline="white", width=2)
         lvl, xpi = 1 + (st.get("xp") // 250), st.get("xp") % 250
         hp_txt = "∞" if m == "ZEN" else str(st.get("lives"))
