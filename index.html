@@ -2,15 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>⚡ NEON CYBER-DODGE v2.3.5 — Web Edition</title>
 <style>
   body { margin:0; background:#090D16; color:#E2E8F0; font-family:monospace; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; }
-  .bar { width:580px; background:#0F172A; padding:8px 12px; box-sizing:border-box; display:flex; justify-content:space-between; align-items:center; border:1px solid #1E293B; }
+  .bar { width:100%; max-width:580px; background:#0F172A; padding:8px 12px; box-sizing:border-box; display:flex; justify-content:space-between; align-items:center; border:1px solid #1E293B; }
   button { background:#1E293B; color:white; border:none; padding:5px 9px; font-family:monospace; font-weight:bold; cursor:pointer; border-radius:3px; }
   button:hover { background:#2563EB; } .act { background:#7C3AED; }
-  canvas { border:1px solid #1E293B; background:#090D16; display:block; }
+  canvas { width:100%; max-width:580px; height:auto; border:1px solid #1E293B; background:#090D16; display:block; touch-action:none; }
+  .tpad { width:100%; max-width:580px; display:flex; gap:8px; padding:8px; box-sizing:border-box; background:#0F172A; }
+  .tpad button { flex:1; padding:14px 0; font-size:15px; touch-action:none; user-select:none; }
   #wiz { position:fixed; inset:0; background:rgba(9,13,22,0.95); display:flex; align-items:center; justify-content:center; z-index:10; }
-  .wbox { width:460px; background:#ECE9D8; color:#111; border:3px solid #1E3A8A; font-family:sans-serif; }
+  .wbox { width:92%; max-width:460px; background:#ECE9D8; color:#111; border:3px solid #1E3A8A; font-family:sans-serif; }
   .wtop { background:#1E3A8A; color:white; padding:10px 14px; font-weight:bold; } .wbody { padding:18px; }
 </style>
 </head>
@@ -34,6 +37,12 @@
   <button onclick="setMode('CHAOS',this)">🌪️Chaos</button><button onclick="setMode('ZEN',this)">🧘Zen</button>
 </div><span style="font-size:11px;color:#94A3B8;">🐧 Tux Co-Pilot Ready</span></div>
 <canvas id="cv" width="580" height="640"></canvas>
+<div class="tpad">
+  <button ontouchstart="keys['ArrowLeft']=true" ontouchend="keys['ArrowLeft']=false" onmousedown="keys['ArrowLeft']=true" onmouseup="keys['ArrowLeft']=false">◀ LEFT</button>
+  <button style="background:#0284C7;" ontouchstart="event.preventDefault();fireLaser()" onclick="fireLaser()">⚡ LASER</button>
+  <button style="background:#D97706;" ontouchstart="event.preventDefault();keys['KeyW']=true" ontouchend="keys['KeyW']=false" onmousedown="keys['KeyW']=true" onmouseup="keys['KeyW']=false">🔥 FIRE</button>
+  <button ontouchstart="keys['ArrowRight']=true" ontouchend="keys['ArrowRight']=false" onmousedown="keys['ArrowRight']=true" onmouseup="keys['ArrowRight']=false">RIGHT ▶</button>
+</div>
 <script>
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 let ac = null, bgmTimer = null, musicOn = false;
@@ -55,6 +64,9 @@ let haz=[], bul=[], drops=[], boss={active:false, x:290, vx:3, hp:0, max:120};
 const keys = {};
 window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') { e.preventDefault(); fireLaser(); } if (e.code === 'KeyB') buyLaser(); if (e.code === 'KeyR' && !st.alive) setMode(st.mode); });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
+cv.addEventListener('touchmove', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); const tx = ((e.touches[0].clientX - r.left) / r.width) * 580; let ds = st.mode==='MIRROR'?-1:1; st.x = Math.max(24, Math.min(556, ds===-1 ? 580-tx : tx)); keys['KeyW']=true; }, {passive:false});
+cv.addEventListener('touchend', () => { keys['KeyW']=false; });
+cv.addEventListener('touchstart', e => { if(!st.alive) setMode(st.mode); }, {passive:true});
 function save() { localStorage.ncd_coins = st.coins; localStorage.ncd_xp = st.xp; if(st.god) localStorage.ncd_god='1'; }
 function buyLaser() { if(st.coins>=50){ st.coins-=50; st.emp++; save(); tone(880,0.1); } else tone(180,0.2,'sawtooth'); }
 function buyGod() { if(!st.god && st.coins>=50000){ st.coins-=50000; st.god=true; st.lives=999; st.emp=999; save(); document.getElementById('gbtn').textContent='👑 INF OWNED'; tone(1046,0.25); } else tone(180,0.2,'sawtooth'); }
