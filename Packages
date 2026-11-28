@@ -1,14 +1,14 @@
 Package: unhinged-wizard
-Version: 1.0.6
+Version: 1.0.7
 Architecture: all
 Maintainer: Karlplays70 <karl@tallinn.local>
 Depends: python3, python3-tk
 Filename: ./unhinged-wizard.deb
-Size: 7060
-MD5sum: a054aadcc0f51d77e26929847f962e55
-SHA1: 95d5279eb48364917a4bb6e42b676398044716f0
-SHA256: e5951fabd76a502ab9d8fd762bd5e2c548b133bf11ee25032c4c7a4c7b3304fb
+Size: 7480
+MD5sum: 65c5527ebfeb7f4d64ddf5b122e068d1
+SHA1: 351d66a96850088fc35955970d911b4c2fbb0af4
+SHA256: 8ad141264c640e0df213e5307352311db9c54925607b71a5178840ab29b7ba82
 Section: games
 Priority: optional
-Description: Neon Cyber-Dodge v1.0.6 (Custom Icon, Coins & 4 Modes)
+Description: Neon Cyber-Dodge v1.0.7 (Custom Icon, Coins & 4 Modes)
 
