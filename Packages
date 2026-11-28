@@ -1,0 +1,14 @@
+Package: unhinged-wizard
+Version: 1.0.5
+Architecture: all
+Maintainer: Karlplays70 <karl@tallinn.local>
+Depends: python3, python3-tk
+Filename: ./unhinged-wizard.deb
+Size: 20570
+MD5sum: 61dcc86aac4b541fedbc0999f51bf9b1
+SHA1: d6ce770e2b2808bf2b3dedea467153600aee5318
+SHA256: 725470b2fdbada7929b06bf7ab9f2dbb90e8a1e51accc0c610f273d32538798f
+Section: games
+Priority: optional
+Description: Neon Cyber-Dodge v1.0.5 (Coins, Laser Shop & 4 Modes)
+
