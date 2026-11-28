@@ -7,7 +7,7 @@ VERSION = "1.0.3"
 HOST = "://githubusercontent.com"
 REPO_VER = "https:" + f"//{HOST}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = "https:" + f"//{HOST}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
-INSTALLED_FLAG = os.path.expanduser("~/.cyber_dodge_installed")
+FLAG = os.path.expanduser("~/.cyber_dodge_installed")
 
 def sfx(kind="boing"):
     p, sr, s = "/tmp/uw_fx.wav", 22050, []
@@ -35,8 +35,9 @@ def check_update():
     except Exception as e: messagebox.showerror("Update Error", f"GitHub error:\n{e}")
 
 root = tk.Tk(); root.resizable(False, False)
+
 def launch_game():
-    open(INSTALLED_FLAG, "w").write("1")
+    open(FLAG, "w").write("1")
     for w in root.winfo_children(): w.destroy()
     root.title(f"⚡ NEON CYBER-DODGE (v{VERSION})"); root.geometry("540x715"); root.configure(bg="#090D16")
     top = tk.Frame(root, bg="#0F172A", height=34); top.pack(fill="x")
@@ -67,6 +68,7 @@ def launch_game():
         k = e.keysym.lower()
         if (k in ("left", "a") and st.get("vx") < 0) or (k in ("right", "d") and st.get("vx") > 0): st.update(vx=0)
     root.bind("<KeyPress>", kd); root.bind("<KeyRelease>", ku)
+
     def loop():
         cv.delete("all")
         for gx in range(0, 540, 45): cv.create_line(gx, 0, gx, 680, fill="#111827")
@@ -113,6 +115,7 @@ def launch_game():
             cv.create_text(270, 380, text="Press  R  to Play Again", fill="#38BDF8", font=("Sans", 13, "bold"))
         root.after(22, loop)
     loop()
+
 def start_wizard():
     root.title(f"Setup - HyperTurboGame_2026_Setup.exe (v{VERSION})"); root.geometry("640x450"); root.configure(bg="#ECE9D8")
     sb = dict(step=0)
@@ -171,6 +174,6 @@ def start_wizard():
             next_b.config(text="Finish & Delete Wizard", width=18, command=launch_game)
     draw()
 
-if os.path.exists(INSTALLED_FLAG): launch_game()
+if os.path.exists(FLAG): launch_game()
 else: start_wizard()
 root.mainloop()
