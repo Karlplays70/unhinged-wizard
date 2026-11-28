@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.2.0"
+VERSION = "2.2.1"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -114,6 +114,11 @@ def check_update():
 bgm_proc = dict(p=None, active=False)
 
 def stop_bgm():
+    tm = bgm_proc.get("timer")
+    if tm is not None:
+        try: root.after_cancel(tm)
+        except Exception: pass
+        bgm_proc.update(timer=None)
     pr = bgm_proc.get("p")
     if pr is not None:
         try: pr.terminate()
@@ -222,7 +227,7 @@ def play_bgm():
         for pl in ("paplay", "aplay"):
             if subprocess.call(["which", pl], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
                 bgm_proc.update(p=subprocess.Popen([pl, wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)); break
-        root.after(max(4000, dur_ms), loop_bgm)
+        bgm_proc.update(timer=root.after(max(4000, dur_ms), loop_bgm))
     bgm_proc.update(active=True)
     loop_bgm()
 
