@@ -14,74 +14,55 @@ def sfx(kind="boing"):
     notes = [(600, 0.06), (900, 0.08)] if kind == "boing" else ([(440, 0.12), (330, 0.12), (220, 0.25)] if kind == "err" else [(523, 0.08), (659, 0.08), (784, 0.08), (1046, 0.24)])
     for f, d in notes:
         for i in range(int(sr * d)):
-            t = i / sr
-            env = max(0.0, 1.0 - (i / (sr * d)) * 0.7)
-            v = math.sin(2 * math.pi * f * t) * env * 0.4
-            s.append(int(max(-32767, min(32767, v * 32767))))
+            t, env = i / sr, max(0.0, 1.0 - (i / (sr * d)) * 0.7)
+            s.append(int(max(-32767, min(32767, math.sin(2 * math.pi * f * t) * env * 13000))))
     with wave.open(p, "w") as wf:
-        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr)
-        wf.writeframes(struct.pack(f"<{len(s)}h", *s))
+        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(struct.pack(f"<{len(s)}h", *s))
     for pl in ("paplay", "aplay"):
         if subprocess.call(["which", pl], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
-            subprocess.Popen([pl, p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            break
+            subprocess.Popen([pl, p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); break
 
 def check_update():
     try:
         req = urllib.request.Request(REPO_VER, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=5) as r:
-            latest = r.read().decode("utf-8").strip()
+        latest = urllib.request.urlopen(req, timeout=5).read().decode("utf-8").strip()
         if latest and latest != VERSION:
-            if messagebox.askyesno("Update Available", f"New version v{latest} found on Karlplays70/unhinged-wizard!\n(Current: v{VERSION})\n\nInstall now?"):
+            if messagebox.askyesno("Update Available", f"Version v{latest} is live! Install now?"):
                 urllib.request.urlretrieve(REPO_DEB, "/tmp/uw_latest.deb")
                 subprocess.Popen(["x-terminal-emulator", "-e", "bash", "-c", "sudo apt install -y /tmp/uw_latest.deb && sleep 1 && unhinged-wizard &"])
                 root.destroy()
-        else:
-            messagebox.showinfo("Up to Date", f"You are running the latest version (v{VERSION})!")
-    except Exception as e:
-        messagebox.showerror("Update Error", f"Could not reach GitHub:\n{e}")
+        else: messagebox.showinfo("Up to Date", f"Running latest version v{VERSION}!")
+    except Exception as e: messagebox.showerror("Update Error", f"GitHub error:\n{e}")
 
-root = tk.Tk()
-root.resizable(False, False)
-
+root = tk.Tk(); root.resizable(False, False)
 def launch_game():
     open(INSTALLED_FLAG, "w").write("1")
-    for w in root.winfo_children():
-        w.destroy()
-    root.title(f"⚡ NEON CYBER-DODGE (v{VERSION})")
-    root.geometry("540x715")
-    root.configure(bg="#090D16")
-    top_bar = tk.Frame(root, bg="#0F172A", height=34)
-    top_bar.pack(fill="x")
-    tk.Label(top_bar, text=f"⚡ NEON CYBER-DODGE v{VERSION}", font=("Monospace", 10, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=10)
-    tk.Button(top_bar, text="🔄 Updates", font=("Sans", 8, "bold"), bg="#1D4ED8", fg="white", relief="flat", command=check_update).pack(side="right", padx=6, pady=4)
-    hs_file, xp_file = os.path.expanduser("~/.cyber_dodge_hs"), os.path.expanduser("~/.cyber_dodge_xp")
-    hs_box = dict(val=int(open(hs_file).read().strip()) if os.path.exists(hs_file) else 0)
-    saved_xp = int(open(xp_file).read().strip()) if os.path.exists(xp_file) else 0
-    st = dict(x=270, vx=0, score=0, lives=3, emp=3, xp=saved_xp, laser_t=0, laser_x=270, alive=True, tick=0)
-    hazards, orbs = list(), list()
-    cv = tk.Canvas(root, width=540, height=680, bg="#090D16", highlightthickness=0)
-    cv.pack()
-    def add_xp(amt):
-        old_l = 1 + (st.get("xp") // 250)
-        nxp = st.get("xp") + amt
-        st.update(xp=nxp)
-        open(xp_file, "w").write(str(nxp))
-        if (1 + (nxp // 250)) > old_l:
-            sfx("win"); st.update(emp=min(4, st.get("emp") + 1))
+    for w in root.winfo_children(): w.destroy()
+    root.title(f"⚡ NEON CYBER-DODGE (v{VERSION})"); root.geometry("540x715"); root.configure(bg="#090D16")
+    top = tk.Frame(root, bg="#0F172A", height=34); top.pack(fill="x")
+    tk.Label(top, text=f"⚡ NEON CYBER-DODGE v{VERSION}", font=("Monospace", 10, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=10)
+    tk.Button(top, text="🔄 Updates", font=("Sans", 8, "bold"), bg="#1D4ED8", fg="white", relief="flat", command=check_update).pack(side="right", padx=6, pady=4)
+    hs_f, xp_f = os.path.expanduser("~/.cyber_dodge_hs"), os.path.expanduser("~/.cyber_dodge_xp")
+    hs = dict(v=int(open(hs_f).read().strip()) if os.path.exists(hs_f) else 0)
+    st = dict(x=270, vx=0, score=0, lives=3, emp=3, xp=int(open(xp_f).read().strip()) if os.path.exists(xp_f) else 0, lt=0, lx=270, alive=True, tick=0)
+    haz, orbs = list(), list()
+    cv = tk.Canvas(root, width=540, height=680, bg="#090D16", highlightthickness=0); cv.pack()
+    def add_xp(a):
+        ol, nxp = 1 + (st.get("xp") // 250), st.get("xp") + a
+        st.update(xp=nxp); open(xp_f, "w").write(str(nxp))
+        if (1 + (nxp // 250)) > ol: sfx("win"); st.update(emp=min(4, st.get("emp") + 1))
     def kd(e):
         k, spd = e.keysym.lower(), min(13, 8 + (st.get("xp") // 500))
         if k in ("left", "a"): st.update(vx=-spd)
         elif k in ("right", "d"): st.update(vx=spd)
         elif k == "space" and st.get("alive") and st.get("emp") > 0:
             sfx("boing"); lx = st.get("x")
-            hits = [h for h in hazards if (h.get("x") - 18) <= lx <= (h.get("x") + h.get("w") + 18)]
-            hazards[:] = [h for h in hazards if h not in hits]
-            st.update(emp=st.get("emp") - 1, laser_t=8, laser_x=lx, score=st.get("score") + len(hits) * 25)
+            hits = [h for h in haz if (h.get("x") - 18) <= lx <= (h.get("x") + h.get("w") + 18)]
+            haz[:] = [h for h in haz if h not in hits]
+            st.update(emp=st.get("emp") - 1, lt=8, lx=lx, score=st.get("score") + len(hits) * 25)
             if hits: add_xp(len(hits) * 40)
         elif k == "r" and not st.get("alive"):
-            hazards.clear(); orbs.clear()
-            st.update(x=270, vx=0, score=0, lives=3, emp=3, laser_t=0, alive=True, tick=0)
+            haz.clear(); orbs.clear(); st.update(x=270, vx=0, score=0, lives=3, emp=3, lt=0, alive=True, tick=0)
     def ku(e):
         k = e.keysym.lower()
         if (k in ("left", "a") and st.get("vx") < 0) or (k in ("right", "d") and st.get("vx") > 0): st.update(vx=0)
@@ -94,41 +75,36 @@ def launch_game():
             st.update(tick=t, x=px)
             if t % 15 == 0: st.update(score=st.get("score") + 5); add_xp(5)
             if t % max(7, 20 - (st.get("score") // 250)) == 0:
-                w = random.randint(36, 95)
-                hazards.append(dict(x=random.randint(20, 520 - w), y=-25, w=w, spd=random.uniform(5.5, 9.5) + st.get("score") / 600.0))
+                w = random.randint(36, 95); haz.append(dict(x=random.randint(20, 520 - w), y=-25, w=w, spd=random.uniform(5.5, 9.5) + st.get("score") / 600.0))
             if t % 120 == 0: orbs.append(dict(x=random.randint(30, 510), y=-20, spd=4.8))
             kh = list()
-            for h in hazards:
+            for h in haz:
                 ny = h.get("y") + h.get("spd"); h.update(y=ny); hx, hw = h.get("x"), h.get("w")
                 cv.create_rectangle(hx, ny, hx + hw, ny + 18, fill="#EF4444", outline="#FCA5A5", width=2)
                 if (hx - 14) < px < (hx + hw + 14) and 592 < ny < 632:
                     sfx("err"); nl = st.get("lives") - 1; st.update(lives=nl)
                     if nl <= 0:
                         st.update(alive=False)
-                        if st.get("score") > hs_box.get("val"): hs_box.update(val=st.get("score")); open(hs_file, "w").write(str(st.get("score")))
+                        if st.get("score") > hs.get("v"): hs.update(v=st.get("score")); open(hs_f, "w").write(str(st.get("score")))
                 elif ny < 700: kh.append(h)
-            hazards[:] = kh
+            haz[:] = kh
             ko = list()
             for o in orbs:
                 ny = o.get("y") + o.get("spd"); o.update(y=ny); ox = o.get("x")
                 cv.create_oval(ox-11, ny-11, ox+11, ny+11, fill="#FACC15", outline="white", width=2)
-                if abs(ox - px) < 26 and 592 < ny < 635:
-                    sfx("win"); st.update(emp=min(4, st.get("emp") + 1), score=st.get("score") + 50); add_xp(60)
+                if abs(ox - px) < 26 and 592 < ny < 635: sfx("win"); st.update(emp=min(4, st.get("emp") + 1), score=st.get("score") + 50); add_xp(60)
                 elif ny < 700: ko.append(o)
             orbs[:] = ko
-            if st.get("laser_t") > 0:
-                lx = st.get("laser_x")
-                cv.create_rectangle(lx - 10, 0, lx + 10, 600, fill="#0284C7", outline="")
-                cv.create_rectangle(lx - 4, 0, lx + 4, 600, fill="#E0F2FE", outline="")
-                st.update(laser_t=st.get("laser_t") - 1)
-            cv.create_polygon(px, 596, px - 18, 632, px, 624, px + 18, 632, fill="#38BDF8", outline="white", width=2)
-        lvl, xp_in = 1 + (st.get("xp") // 250), st.get("xp") % 250
+            if st.get("lt") > 0:
+                lx = st.get("lx"); cv.create_rectangle(lx-10, 0, lx+10, 600, fill="#0284C7", outline=""); cv.create_rectangle(lx-4, 0, lx+4, 600, fill="#E0F2FE", outline=""); st.update(lt=st.get("lt") - 1)
+            cv.create_polygon(px, 596, px-18, 632, px, 624, px+18, 632, fill="#38BDF8", outline="white", width=2)
+        lvl, xpi = 1 + (st.get("xp") // 250), st.get("xp") % 250
         cv.create_text(16, 20, text=f"SCORE: {st.get('score')}", fill="white", font=("Monospace", 12, "bold"), anchor="w")
-        cv.create_text(270, 20, text=f"BEST: {hs_box.get('val')}", fill="#FACC15", font=("Monospace", 12, "bold"))
+        cv.create_text(270, 20, text=f"BEST: {hs.get('v')}", fill="#FACC15", font=("Monospace", 12, "bold"))
         cv.create_text(524, 20, text=f"❤️ {st.get('lives')}  ⚡ {st.get('emp')}", fill="#4ADE80", font=("Monospace", 12, "bold"), anchor="e")
         cv.create_rectangle(16, 36, 524, 48, fill="#1E293B", outline="#334155")
-        cv.create_rectangle(16, 36, 16 + int(508 * (xp_in / 250.0)), 48, fill="#A855F7", outline="")
-        cv.create_text(270, 42, text=f"LVL {lvl}  •  XP: {xp_in} / 250  (Total: {st.get('xp')})", fill="white", font=("Sans", 8, "bold"))
+        cv.create_rectangle(16, 36, 16 + int(508 * (xpi / 250.0)), 48, fill="#A855F7", outline="")
+        cv.create_text(270, 42, text=f"LVL {lvl}  •  XP: {xpi} / 250  (Total: {st.get('xp')})", fill="white", font=("Sans", 8, "bold"))
         cv.create_text(270, 664, text="A / D or Arrows: Move   •   SPACE: Fire Laser", fill="#64748B", font=("Sans", 9))
         if not st.get("alive"):
             cv.create_rectangle(70, 230, 470, 430, fill="#0F172A", outline="#EF4444", width=3)
@@ -138,9 +114,8 @@ def launch_game():
         root.after(22, loop)
     loop()
 def start_wizard():
-    root.title(f"Setup - HyperTurboGame_2026_Setup.exe (v{VERSION})")
-    root.geometry("640x450"); root.configure(bg="#ECE9D8")
-    st_box = dict(step=0)
+    root.title(f"Setup - HyperTurboGame_2026_Setup.exe (v{VERSION})"); root.geometry("640x450"); root.configure(bg="#ECE9D8")
+    sb = dict(step=0)
     side = tk.Canvas(root, width=170, height=394, bg="#1E3A8A", highlightthickness=0); side.place(x=0, y=0)
     side.create_oval(-35, 225, 195, 445, fill="#2563EB", outline="")
     side.create_text(85, 52, text="SETUP\nWIZARD", font=("Sans", 18, "bold"), fill="white", justify="center")
@@ -153,12 +128,11 @@ def start_wizard():
     next_b = tk.Button(bar, text="Next >", width=10, font=("Sans", 9, "bold")); next_b.place(x=428, y=12)
     canc_b = tk.Button(bar, text="Cancel", width=10, font=("Sans", 9)); canc_b.place(x=528, y=12)
     canc_b.bind("<Enter>", lambda e: (sfx("boing"), canc_b.place(x=random.randint(15, 528), y=12)))
-
     def draw():
         for w in body.winfo_children(): w.destroy()
-        s = st_box.get("step")
-        next_b.config(state="normal", text="Next >", width=10, command=lambda: (st_box.update(step=s+1), draw()))
-        back_b.config(state="normal" if s > 0 else "disabled", command=lambda: (st_box.update(step=max(0, s-1)), draw()))
+        s = sb.get("step")
+        next_b.config(state="normal", text="Next >", width=10, command=lambda: (sb.update(step=s+1), draw()))
+        back_b.config(state="normal" if s > 0 else "disabled", command=lambda: (sb.update(step=max(0, s-1)), draw()))
         if s == 0:
             tk.Label(body, text="Welcome to HyperTurboGame 2026\nUnhinged Setup Wizard", font=("Sans", 14, "bold"), bg="#ECE9D8", fg="#111111", justify="left", anchor="w").pack(fill="x", pady=(10, 14))
             tk.Label(body, text="Complete this one-time installation wizard to unlock\nNeon Cyber-Dodge!\n\nOnce installed, this wizard self-destructs permanently.\nClick Next to begin.", font=("Sans", 10), bg="#ECE9D8", fg="#222222", justify="left", anchor="w").pack(fill="x", pady=6)
@@ -171,9 +145,9 @@ def start_wizard():
             tk.Checkbutton(body, text="I agree and surrender my Saturday evening", variable=ag, command=lambda: next_b.config(state="normal" if ag.get() else "disabled"), bg="#ECE9D8", font=("Sans", 9, "bold")).pack(anchor="w", pady=6)
         elif s == 2:
             tk.Label(body, text="Select 'Optional' Bloatware Components", font=("Sans", 13, "bold"), bg="#ECE9D8", fg="#111111", anchor="w").pack(fill="x", pady=(6, 4))
-            for label in ("Ask Jeeves IE6 Toolbar (Mandatory)", "BonziBuddy Purple Gorilla Companion", "Replace Linux Kernel with Windows Vista", "Mine Dogecoin on your CPU Fan"):
+            for lbl in ("Ask Jeeves IE6 Toolbar (Mandatory)", "BonziBuddy Purple Gorilla Companion", "Replace Linux Kernel with Windows Vista", "Mine Dogecoin on your CPU Fan"):
                 v = tk.BooleanVar(value=True)
-                tk.Checkbutton(body, text=label, variable=v, command=lambda var=v: (sfx("err"), root.after(260, lambda: var.set(True))), bg="#ECE9D8", font=("Sans", 9)).pack(anchor="w", pady=5)
+                tk.Checkbutton(body, text=lbl, variable=v, command=lambda var=v: (sfx("err"), root.after(260, lambda: var.set(True))), bg="#ECE9D8", font=("Sans", 9)).pack(anchor="w", pady=5)
         elif s == 3:
             tk.Label(body, text="Installing & Scheduling Wizard Self-Destruct...", font=("Sans", 12, "bold"), bg="#ECE9D8", fg="#111111", anchor="w").pack(fill="x", pady=(8, 8))
             st = tk.Label(body, text="Initializing...", font=("Monospace", 9), bg="#ECE9D8", fg="#1E3A8A", anchor="w"); st.pack(fill="x", pady=(4, 12))
