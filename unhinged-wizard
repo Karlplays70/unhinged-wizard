@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.0.8"
+VERSION = "2.0.9"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -24,7 +24,7 @@ def load_prof(u=None):
         try:
             d = json.load(open(uf)); d.update(last_seen=int(time.time())); json.dump(d, open(uf, "w")); return d
         except Exception: pass
-    d = dict(user=u, pw="1234", coins=150, xp=0, best=0, god=False, rainbow=False, gold_ship=False, magnet=False, start_lasers=3, theme="CYBER", sens=1.0, last_seen=int(time.time()), friends=list(), requests=list(), notifs=list(), sfx_on=True, music_on=True)
+    d = dict(user=u, pw="1234", coins=150, xp=0, best=0, god=False, rainbow=False, gold_ship=False, magnet=False, start_lasers=3, theme="CYBER", sens=1.0, last_seen=int(time.time()), friends=list(), requests=list(), notifs=list(), sfx_on=True, music_on=True, track="ANTHEM1")
     json.dump(d, open(uf, "w")); open(CUR_F, "w").write(u); return d
 
 def push_notif(target_user, text):
@@ -111,7 +111,7 @@ def check_update():
 
     root.after(250, step1_dl)
 
-bgm_proc = dict(p=None)
+bgm_proc = dict(p=None, active=False)
 
 def stop_bgm():
     pr = bgm_proc.get("p")
@@ -120,31 +120,58 @@ def stop_bgm():
         except Exception: pass
         bgm_proc.update(p=None)
 
+def render_anthem(track_id, wav_path):
+    sr = 22050
+    s = []
+    # 3 distinct full-structure anthems (Intro -> Verse -> Build -> Stadium Chorus)
+    if track_id == "ANTHEM2":
+        prog_verse  = ((146.83, 293.66, 349.23, 440.00), (116.54, 233.08, 293.66, 349.23), (130.81, 261.63, 329.63, 392.00), (110.00, 220.00, 277.18, 329.63))
+        prog_chorus = ((146.83, 293.66, 369.99, 440.00), (98.00,  196.00, 246.94, 293.66), (110.00, 220.00, 277.18, 329.63), (146.83, 293.66, 369.99, 587.33))
+        tempo = 0.22
+    elif track_id == "ANTHEM3":
+        prog_verse  = ((130.81, 261.63, 329.63, 392.00), (87.31,  174.61, 220.00, 261.63), (110.00, 220.00, 261.63, 329.63), (98.00,  196.00, 246.94, 293.66))
+        prog_chorus = ((174.61, 349.23, 440.00, 523.25), (130.81, 261.63, 329.63, 392.00), (98.00,  196.00, 246.94, 392.00), (130.81, 261.63, 329.63, 523.25))
+        tempo = 0.26
+    else:
+        prog_verse  = ((130.81, 261.63, 329.63, 392.00), (98.00,  196.00, 246.94, 293.66), (110.00, 220.00, 261.63, 329.63), (87.31,  174.61, 220.00, 261.63))
+        prog_chorus = ((130.81, 261.63, 329.63, 523.25), (98.00,  246.94, 293.66, 392.00), (110.00, 261.63, 329.63, 440.00), (87.31,  220.00, 261.63, 349.23))
+        tempo = 0.24
+
+    sections = (("INTRO", prog_verse, 0.55, False), ("VERSE", prog_verse, 0.80, True), ("CHORUS", prog_chorus, 1.05, True), ("OUTRO", prog_chorus, 0.90, True))
+    step_samples = int(sr * tempo)
+    for sec_name, prog, gain, drums in sections:
+        for bar_i, (bass, n1, n2, n3) in enumerate(prog):
+            melody = (n1, n2, n3, n2, n3, n3*1.25 if sec_name=="CHORUS" else n2, n3, n1*2)
+            for beat, m_freq in enumerate(melody):
+                for i in range(step_samples):
+                    tt = i / sr
+                    env = max(0.0, 1.0 - (i / step_samples) * 0.55)
+                    # Rich Brass/Pad Chord + Lead Anthem Horn + Sub Bass
+                    pad = (math.sin(2*math.pi*n1*tt) + math.sin(2*math.pi*n2*tt) + math.sin(2*math.pi*n3*tt)) * 0.11
+                    lead = (math.sin(2*math.pi*m_freq*tt) + 0.35*math.sin(2*math.pi*(m_freq*2)*tt)) * env * (0.24 if sec_name=="CHORUS" else 0.16)
+                    b_sub = math.sin(2*math.pi*bass*(tt + beat*tempo)) * (0.26 if beat % 2 == 0 else 0.14)
+                    perc = 0.0
+                    if drums and i < int(sr * 0.07):
+                        if beat % 2 == 0: perc = math.sin(2*math.pi*(110 - 70*(i/(sr*0.07)))*tt) * 0.32
+                        else: perc = random.uniform(-0.18, 0.18) * (1.0 - i/(sr*0.07))
+                    val = (pad + lead + b_sub + perc) * gain
+                    s.append(int(max(-32767, min(32767, val * 15000))))
+    with wave.open(wav_path, "w") as wf:
+        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(struct.pack(f"<{len(s)}h", *s))
+    return int((len(s) / sr) * 1000)
+
 def play_bgm():
     stop_bgm()
     if not prof.get("music_on", True): return
-    wav = "/tmp/uw_menu_bgm.wav"
-    if not os.path.exists(wav):
-        sr, s = 22050, []
-        # 8-second chill cyber-synthwave arpeggio + warm bassline loop
-        chords = ((110.0, 220.0, 261.63, 329.63), (87.31, 174.61, 220.0, 261.63), (130.81, 261.63, 329.63, 392.00), (98.00, 196.00, 246.94, 293.66))
-        for bass, n1, n2, n3 in chords:
-            arp = (n1, n2, n3, n2, n1, n3, n2, n3)
-            for idx, freq in enumerate(arp):
-                for i in range(int(sr * 0.25)):
-                    tt = i / sr
-                    env = max(0.0, 1.0 - (i / (sr * 0.25)) * 0.65)
-                    b_wave = math.sin(2 * math.pi * bass * (tt + idx * 0.25)) * 0.22
-                    a_wave = math.sin(2 * math.pi * freq * tt) * env * 0.16
-                    s.append(int(max(-32767, min(32767, (b_wave + a_wave) * 14000))))
-        with wave.open(wav, "w") as wf:
-            wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(struct.pack(f"<{len(s)}h", *s))
+    tid = prof.get("track", "ANTHEM1")
+    wav = f"/tmp/uw_{tid}.wav"
+    dur_ms = render_anthem(tid, wav) if not os.path.exists(wav) else int((os.path.getsize(wav) / 44100.0) * 1000)
     def loop_bgm():
-        if not prof.get("music_on", True) or bgm_proc.get("active") is False: return
+        if not prof.get("music_on", True) or not bgm_proc.get("active"): return
         for pl in ("paplay", "aplay"):
             if subprocess.call(["which", pl], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
                 bgm_proc.update(p=subprocess.Popen([pl, wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)); break
-        root.after(8000, loop_bgm)
+        root.after(max(4000, dur_ms), loop_bgm)
     bgm_proc.update(active=True)
     loop_bgm()
 
@@ -214,7 +241,10 @@ def show_main_menu():
         sv = tk.BooleanVar(value=prof.get("sfx_on", True))
         tk.Checkbutton(w, text="🔊 Enable Synthesized Sound Effects", variable=sv, command=lambda: (prof.update(sfx_on=sv.get()), save_prof(prof)), bg="#0F172A", fg="white", selectcolor="#1E293B", font=("Sans", 10)).pack(pady=3)
         mv = tk.BooleanVar(value=prof.get("music_on", True))
-        tk.Checkbutton(w, text="🎵 Enable Main Menu Synthwave Music", variable=mv, command=lambda: (prof.update(music_on=mv.get()), save_prof(prof), play_bgm() if mv.get() else (bgm_proc.update(active=False), stop_bgm())), bg="#0F172A", fg="white", selectcolor="#1E293B", font=("Sans", 10)).pack(pady=3)
+        tk.Checkbutton(w, text="🎵 Enable Full Menu Anthems", variable=mv, command=lambda: (prof.update(music_on=mv.get()), save_prof(prof), play_bgm() if mv.get() else (bgm_proc.update(active=False), stop_bgm())), bg="#0F172A", fg="white", selectcolor="#1E293B", font=("Sans", 10)).pack(pady=3)
+        af = tk.Frame(w, bg="#0F172A"); af.pack(pady=2)
+        for ak, al in (("ANTHEM1", "🏆 Baltic Stadium"), ("ANTHEM2", "⚡ Tallinn Overdrive"), ("ANTHEM3", "🌌 Northern Finale")):
+            tk.Button(af, text=al, bg="#1E293B", fg="#FACC15", font=("Sans", 8, "bold"), relief="flat", padx=6, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=3)
 
         tk.Label(w, text="🌌 Arena Background Theme:", fg="#94A3B8", bg="#0F172A", font=("Sans", 9, "bold")).pack(pady=(8, 2))
         tf = tk.Frame(w, bg="#0F172A"); tf.pack()
