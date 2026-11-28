@@ -534,7 +534,7 @@ def show_main_menu():
         vis, seen = [], set()
         for m in msgs:
             if "[MOD_CLEAR" in m:
-                cid = m.split("[MOD_CLEAR", 1)
+                cid = m.split("[MOD_CLEAR", 1)[-1]
                 if cid not in seen: seen.add(cid); vis.clear()
                 continue
             if "[REPORT]" in m: continue
