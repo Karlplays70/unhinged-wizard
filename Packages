@@ -40,3 +40,17 @@ Section: games
 Priority: optional
 Description: Neon Cyber-Dodge v2.3.1 (Complete Changelog & Rebuilt Arcade)
 
+Package: unhinged-wizard
+Version: 2.3.2
+Architecture: all
+Maintainer: Karlplays70 <karl@tallinn.local>
+Depends: python3, python3-tk, curl, espeak
+Filename: ./unhinged-wizard_2.3.2_all.deb
+Size: 18302
+MD5sum: 9e451e5b74a86e91e1b909ef96a7742a
+SHA1: 94880cf9568910bed77fcb67edd132ade64c9a77
+SHA256: fcdbefbe6c5c3d2e0750923cb33d2c1fda0e271d4dbe7dc134da87612122244e
+Section: games
+Priority: optional
+Description: Neon Cyber-Dodge v2.3.2 (Fixed Arcade Render Loop)
+
