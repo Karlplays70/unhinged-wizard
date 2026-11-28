@@ -5,9 +5,9 @@ Maintainer: Karlplays70 <karl@tallinn.local>
 Depends: python3, python3-tk, curl, espeak
 Filename: ./unhinged-wizard.deb
 Size: 18154
-MD5sum: 90d4db9139580d303f2752828d3d8faa
-SHA1: 8626bd7d36a647fc738e2deaeec14545359c1acf
-SHA256: 13d93d9b0af02ab0fc76574bfe88c934159a0e02c2a64fc0933d3d6be209067b
+MD5sum: bdbeb89fd1540c2fc3381bc1a0618da0
+SHA1: ce3bcb9f3fa57a9d46c1269b01051f9393637fac
+SHA256: 38daa9a5552d6af17157647b5a8c945942fb4232df517b8053c3de5a13ce5249
 Section: games
 Priority: optional
 Description: Neon Cyber-Dodge v2.2.3 (Send Friend Requests to Any Registered User)
