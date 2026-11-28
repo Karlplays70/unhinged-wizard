@@ -3,144 +3,95 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>🌐 NEON CYBER-DODGE: WEB MAX EDITION</title>
+<title>⚡ NEON CYBER-DODGE — Mobile Lite</title>
 <style>
-  body { margin:0; background:#050811; color:#E2E8F0; font-family:monospace; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
-  .bar { width:100%; max-width:580px; background:#0F172A; padding:6px 10px; box-sizing:border-box; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; border:1px solid #1E293B; }
-  button { background:#1E293B; color:white; border:none; padding:6px 9px; font-family:monospace; font-weight:bold; cursor:pointer; border-radius:4px; }
+  body { margin:0; background:#090D16; color:#E2E8F0; font-family:monospace; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+  .bar { width:100%; max-width:540px; background:#0F172A; padding:6px 8px; box-sizing:border-box; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; border:1px solid #1E293B; }
+  button { background:#1E293B; color:white; border:none; padding:6px 8px; font-family:monospace; font-weight:bold; cursor:pointer; border-radius:4px; }
   .act { background:#7C3AED; } .lck { background:#0B1120; color:#475569; cursor:not-allowed; }
-  canvas { width:100%; max-width:580px; height:auto; border:1px solid #38BDF8; background:#050811; display:block; touch-action:none; cursor:crosshair; }
-  .tpad { width:100%; max-width:580px; display:flex; gap:6px; padding:8px; box-sizing:border-box; background:#0F172A; border:1px solid #1E293B; }
+  canvas { width:100%; max-width:540px; height:auto; border:1px solid #1E293B; background:#090D16; display:block; touch-action:none; cursor:crosshair; }
+  .tpad { width:100%; max-width:540px; display:flex; gap:6px; padding:8px; box-sizing:border-box; background:#0F172A; border:1px solid #1E293B; }
   .tpad button { flex:1; padding:16px 0; font-size:14px; touch-action:none; user-select:none; }
 </style>
 </head>
 <body>
-<div class="bar"><span style="color:#FACC15;font-weight:bold;">🌐 CYBER-DODGE: MAX WEB EDITION</span><div><button onclick="toggleBgm()" id="mbtn">🎵Synth:OFF</button></div></div>
-<div class="bar" style="background:#1E293B;"><div><button class="act" onclick="setMode('CLASSIC',this)">⚡Classic</button> <button onclick="setMode('RUSH',this)">🔥Rush</button> <button class="lck" onclick="alert('Locked on Web! Download Linux/Windows Desktop version to unlock.')">🔒Hard</button> <button class="lck" onclick="alert('Locked on Web! Download Desktop version to unlock.')">🔒Mirror</button> <button class="lck" onclick="alert('Locked on Web! Download Desktop version to unlock.')">🔒Chaos</button></div><span style="color:#4ADE80;font-size:11px;">MAX GOD STATS!</span></div>
-<canvas id="cv" width="580" height="520"></canvas>
-<div class="tpad"><button ontouchstart="keys['ArrowLeft']=true" ontouchend="keys['ArrowLeft']=false" onmousedown="keys['ArrowLeft']=true" onmouseup="keys['ArrowLeft']=false">◀ LEFT</button><button style="background:#0284C7;" onclick="fireLaser()">⚡ LASER</button><button style="background:#9333EA;" onclick="triggerSlow()">⏳ SLOW-MO</button><button ontouchstart="keys['ArrowRight']=true" ontouchend="keys['ArrowRight']=false" onmousedown="keys['ArrowRight']=true" onmouseup="keys['ArrowRight']=false">RIGHT ▶</button></div>
+<div class="bar"><span style="color:#38BDF8;font-weight:bold;">⚡ CYBER-DODGE MOBILE</span><div><button onclick="buyLaser()" style="background:#D97706;">+1⚡(50)</button> <button onclick="toggleMute()" id="mutebtn">🔊</button> <button onclick="togglePad()" id="padbtn">🎮</button> <button onclick="togglePause()" id="pausebtn" style="background:#2563EB;">⏸️</button></div></div>
+<div class="bar" style="background:#1E293B;"><div><button class="act" onclick="setMode('CLASSIC',this)">⚡Classic</button> <button onclick="setMode('RUSH',this)">🔥Rush</button> <button class="lck" onclick="alert('Desktop only!')">🔒Hard</button> <button class="lck" onclick="alert('Desktop only!')">🔒Mirror</button> <button class="lck" onclick="alert('Desktop only!')">🔒Chaos</button></div><span id="tux" style="color:#38BDF8;font-size:11px;">🐧 Lite 60FPS</span></div>
+<canvas id="cv" width="540" height="500"></canvas>
+<div class="tpad" id="tpad"><button ontouchstart="keys['ArrowLeft']=true" ontouchend="keys['ArrowLeft']=false" onmousedown="keys['ArrowLeft']=true" onmouseup="keys['ArrowLeft']=false">◀ LEFT</button><button style="background:#0284C7;" onclick="fireLaser()">⚡ LASER</button><button style="background:#D97706;" onclick="shoot()">🔥 SHOOT</button><button ontouchstart="keys['ArrowRight']=true" ontouchend="keys['ArrowRight']=false" onmousedown="keys['ArrowRight']=true" onmouseup="keys['ArrowRight']=false">RIGHT ▶</button></div>
 <script>
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-let ac = null, bgm = null, mOn = false;
-function tone(f, d, t='sine', v=0.09) {
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), tux = document.getElementById('tux');
+let ac = null, muted = false, paused = false, showPad = true;
+function buzz(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } catch(e){} }
+function tone(f, d, t='sine', v=0.08) {
+  if (muted) return;
   if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
   const o = ac.createOscillator(), g = ac.createGain(); o.type = t; o.frequency.value = f;
   g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
   o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
 }
-function toggleBgm() {
-  mOn = !mOn; document.getElementById('mbtn').textContent = mOn ? '🎵Synth:ON' : '🎵Synth:OFF';
-  if (bgm) { clearInterval(bgm); bgm = null; }
-  if (mOn) { const n = [329.6, 392.0, 493.9, 659.3, 493.9, 392.0]; let i = 0; bgm = setInterval(() => { if(mOn) tone(n[i++ % n.length], 0.14, 'triangle', 0.08); }, 150); }
+function toggleMute() { muted = !muted; document.getElementById('mutebtn').textContent = muted ? '🔇' : '🔊'; }
+function togglePad() { showPad = !showPad; document.getElementById('tpad').style.display = showPad ? 'flex' : 'none'; }
+function togglePause(force) {
+  if (!st.alive) return;
+  paused = (typeof force === 'boolean') ? force : !paused;
+  document.getElementById('pausebtn').textContent = paused ? '▶️' : '⏸️';
 }
-let st = { mode:'CLASSIC', x:290, score:0, combo:10, coins:999999, lives:999, emp:999, slow:0, lt:0, lx:290, ly:0, tick:0 };
-let haz=[], bul=[], drops=[]; const keys = {};
-function shoot() { bul.push({x:st.x-14,y:445},{x:st.x,y:440},{x:st.x+14,y:445}); tone(980,0.04,'sine',0.04); }
-function triggerSlow() { st.slow = 240; tone(440,0.25,'triangle'); }
-window.addEventListener('keydown', e => { keys[e.code]=true; if(e.code==='Space'){e.preventDefault();fireLaser();} if(e.code==='KeyT')triggerSlow(); if(e.code==='KeyW'||e.code==='ArrowUp')shoot(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && st.alive) togglePause(true); });
+let st = { mode:'CLASSIC', x:270, score:0, combo:1, coins:+(localStorage.ncd_coins||150), lives:3, emp:3, lt:0, lx:270, ly:0, alive:true, tick:0 };
+let haz=[], bul=[], orbs=[]; const keys = {};
+function shoot() { if(st.alive && !paused && bul.length < 16){ bul.push({x:st.x-10,y:430},{x:st.x+10,y:430}); tone(950,0.04,'sine',0.04); } }
+window.addEventListener('keydown', e => { keys[e.code]=true; if(e.code==='Space'){e.preventDefault();fireLaser();} if(e.code==='KeyP'||e.code==='Escape')togglePause(); if(e.code==='KeyM')toggleMute(); if(e.code==='KeyW'||e.code==='ArrowUp')shoot(); if(e.code==='KeyB')buyLaser(); if(e.code==='KeyR'&&!st.alive)setMode(st.mode); });
 window.addEventListener('keyup', e => { keys[e.code]=false; });
-function pointerAct(clientX) {
-  const r = cv.getBoundingClientRect(), tx = ((clientX - r.left)/r.width)*580;
-  st.x = Math.max(24, Math.min(556, tx)); shoot();
+function pointerAct(cx) {
+  if (!st.alive) { setMode(st.mode); return; }
+  if (paused) { togglePause(false); return; }
+  const r = cv.getBoundingClientRect(); st.x = Math.max(24, Math.min(516, ((cx - r.left)/r.width)*540)); shoot();
 }
 cv.addEventListener('mousedown', e => { if(e.button===2) fireLaser(); else pointerAct(e.clientX); });
 cv.addEventListener('contextmenu', e => { e.preventDefault(); fireLaser(); });
 cv.addEventListener('touchstart', e => { e.preventDefault(); if(e.touches.length) pointerAct(e.touches.clientX); }, {passive:false});
 cv.addEventListener('touchmove', e => { e.preventDefault(); if(e.touches.length) pointerAct(e.touches.clientX); }, {passive:false});
+function buyLaser() { if(!paused && st.coins>=50){ st.coins-=50; st.emp++; localStorage.ncd_coins=st.coins; tux.textContent='🐧 +1 Laser!'; tone(880,0.1); } else tone(180,0.2,'sawtooth'); }
 function setMode(m, btn) {
   if(btn){ document.querySelectorAll('.bar button').forEach(b=>b.classList.remove('act')); btn.classList.add('act'); }
-  haz=[]; bul=[]; drops=[]; Object.assign(st, { mode:m, x:290, score:0, combo:10, lives:999, emp:999, slow:0, lt:0, tick:0 });
+  paused = false; document.getElementById('pausebtn').textContent = '⏸️';
+  haz=[]; bul=[]; orbs=[]; Object.assign(st, { mode:m, x:270, score:0, combo:1, lives:3, emp:m==='RUSH'?999:3, lt:0, alive:true, tick:0 }); tux.textContent='🐧 Lite 60FPS';
 }
 function fireLaser() {
-  tone(720, 0.12, 'square'); let lx = st.x, hits = 0;
-  haz = haz.filter(h => { if (lx >= h.x-25 && lx <= h.x+h.w+25) { hits++; return false; } return true; });
-  st.lt = 9; st.lx = lx; st.ly = 0;
-  if (hits) { st.combo += hits; st.score += hits*100*st.combo; st.coins += hits*50; }
+  if (!st.alive || paused || st.emp <= 0) return;
+  tone(720, 0.12, 'square'); buzz(30); let lx = st.x, stopY = 0, hits = 0;
+  haz.forEach(h => { if (h.wall && lx >= h.x-8 && lx <= h.x+h.w+8) stopY = Math.max(stopY, h.y+20); });
+  haz = haz.filter(h => { if (!h.wall && h.y >= stopY && lx >= h.x-20 && lx <= h.x+h.w+20) { hits++; return false; } return true; });
+  if (st.mode !== 'RUSH') st.emp--;
+  st.lt = 7; st.lx = lx; st.ly = stopY;
+  if (hits) { st.combo += hits; st.score += hits*30*st.combo; st.coins += hits*10; localStorage.ncd_coins=st.coins; tux.textContent=`🐧 x${st.combo}!`; }
 }
 function loop() {
-  ctx.fillStyle = st.slow > 0 ? '#0B132B' : '#050811'; ctx.fillRect(0,0,580,520);
-  st.tick++; if(st.slow>0) st.slow--;
-  let spdMult = st.slow > 0 ? 0.25 : 0.55;
-  if (keys['ArrowLeft'] || keys['KeyA']) st.x -= 11;
-  if (keys['ArrowRight'] || keys['KeyD']) st.x += 11;
-  st.x = Math.max(24, Math.min(556, st.x));
-  if (st.tick % 9 === 0) shoot();
-  let rate = st.mode==='RUSH' ? 14 : 26;
-  if (st.tick % rate === 0) { let w = 55; haz.push({x:20+Math.random()*(540-w), y:-25, w, spd:3.2}); }
-  if (st.tick % 65 === 0) drops.push({x:30+Math.random()*520, y:-20});
-  bul = bul.filter(b => { b.y -= 17; let hit = false; haz = haz.filter(h => { if (b.x>=h.x-4 && b.x<=h.x+h.w+4 && b.y>=h.y && b.y<=h.y+22) { hit=true; st.score+=50; st.coins+=25; return false; } return true; }); if (!hit && b.y > 0) { ctx.fillStyle='#FACC15'; ctx.fillRect(b.x-2, b.y, 4, 14); return true; } return false; });
-  haz = haz.filter(h => { h.y += h.spd * spdMult; ctx.fillStyle = '#EF4444'; ctx.fillRect(h.x, h.y, h.w, 20); if (st.x > h.x-14 && st.x < h.x+h.w+14 && h.y > 440 && h.y < 480) { tone(600,0.08); st.score+=25; return false; } return h.y < 540; });
-  drops = drops.filter(d => { d.y += 3.5 * spdMult; d.x += (st.x - d.x)*0.08; ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.arc(d.x, d.y, 12, 0, Math.PI*2); ctx.fill(); if (Math.abs(d.x-st.x)<32 && d.y>435 && d.y<490) { st.coins+=100; st.score+=100; tone(880,0.1); return false; } return d.y < 540; });
-  if (st.lt > 0) { ctx.fillStyle='#0284C7'; ctx.fillRect(st.lx-14, 0, 28, 445); ctx.fillStyle='#E0F2FE'; ctx.fillRect(st.lx-5, 0, 10, 445); st.lt--; }
-  ctx.fillStyle = ['#F43F5E','#FACC15','#4ADE80','#38BDF8'][st.tick%4];
-  ctx.beginPath(); ctx.moveTo(st.x, 442); ctx.lineTo(st.x-18, 478); ctx.lineTo(st.x, 469); ctx.lineTo(st.x+18, 478); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle='#FACC15'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(st.x, 462, 26, 0, Math.PI*2); ctx.stroke();
+  ctx.fillStyle='#090D16'; ctx.fillRect(0,0,540,500);
+  if (st.alive && !paused) {
+    st.tick++;
+    if (keys['ArrowLeft'] || keys['KeyA']) st.x -= 8;
+    if (keys['ArrowRight'] || keys['KeyD']) st.x += 8;
+    st.x = Math.max(24, Math.min(516, st.x));
+    let rate = st.mode==='RUSH' ? 10 : 21;
+    if (st.tick % rate === 0 && haz.length < 18) { let wall = (st.tick % (rate*4) === 0), w = wall ? 90 : 50; haz.push({x:20+Math.random()*(500-w), y:-25, w, spd:4.5+st.score/1100, wall}); }
+    if (st.tick % 95 === 0 && orbs.length < 4) orbs.push({x:30+Math.random()*480, y:-20});
+    bul = bul.filter(b => { b.y -= 14; let hit = false; haz = haz.filter(h => { if (b.x>=h.x && b.x<=h.x+h.w && b.y>=h.y && b.y<=h.y+20) { hit=true; if(!h.wall){ st.score+=20; st.coins+=5; localStorage.ncd_coins=st.coins; return false; } } return true; }); return !hit && b.y > 0; });
+    haz = haz.filter(h => { h.y += h.spd; if (st.x > h.x-14 && st.x < h.x+h.w+14 && h.y > 425 && h.y < 465) { tone(150,0.2,'sawtooth'); buzz(60); st.lives--; st.combo=1; tux.textContent='🐧 Ouch!'; if(st.lives<=0) st.alive=false; return false; } return h.y < 520; });
+    orbs = orbs.filter(o => { o.y += 4.2; if (Math.abs(o.x-st.x)<26 && o.y>425 && o.y<470) { st.coins+=25; st.score+=50; localStorage.ncd_coins=st.coins; tone(880,0.1); return false; } return o.y < 520; });
+    if (st.lt > 0) st.lt--;
+  }
+  ctx.fillStyle='#38BDF8'; bul.forEach(b => ctx.fillRect(b.x-2, b.y, 4, 12));
+  haz.forEach(h => { ctx.fillStyle = h.wall ? '#64748B' : '#EF4444'; ctx.fillRect(h.x, h.y, h.w, 20); });
+  ctx.fillStyle='#FACC15'; orbs.forEach(o => { ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI*2); ctx.fill(); });
+  if (st.lt > 0) { ctx.fillStyle='#0284C7'; ctx.fillRect(st.lx-11, st.ly, 22, 430-st.ly); ctx.fillStyle='#E0F2FE'; ctx.fillRect(st.lx-4, st.ly, 8, 430-st.ly); }
+  ctx.fillStyle='#38BDF8'; ctx.beginPath(); ctx.moveTo(st.x, 426); ctx.lineTo(st.x-18, 462); ctx.lineTo(st.x, 453); ctx.lineTo(st.x+18, 462); ctx.closePath(); ctx.fill();
   ctx.fillStyle='white'; ctx.font='bold 13px monospace'; ctx.fillText(`SCORE:${st.score} (x${st.combo})`, 12, 24);
-  ctx.fillStyle='#FACC15'; ctx.fillText(`🪙${st.coins.toLocaleString()}`, 245, 24);
-  ctx.fillStyle='#4ADE80'; ctx.fillText(`❤️∞ ⚡∞ ⏳MAX`, 415, 24);
-  requestAnimationFrame(loop);
-}
-loop();
-</script></body></html>
-<script>
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-let ac = null, bgm = null, mOn = false;
-function tone(f, d, t='sine', v=0.09) {
-  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-  const o = ac.createOscillator(), g = ac.createGain(); o.type = t; o.frequency.value = f;
-  g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
-  o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
-}
-function toggleBgm() {
-  mOn = !mOn; document.getElementById('mbtn').textContent = mOn ? '🎵Synth:ON' : '🎵Synth:OFF';
-  if (bgm) { clearInterval(bgm); bgm = null; }
-  if (mOn) { const n = [329.6, 392.0, 493.9, 659.3, 493.9, 392.0]; let i = 0; bgm = setInterval(() => { if(mOn) tone(n[i++ % n.length], 0.14, 'triangle', 0.08); }, 150); }
-}
-let st = { mode:'CLASSIC', x:290, score:0, combo:10, coins:999999, lives:999, emp:999, slow:0, lt:0, lx:290, ly:0, tick:0 };
-let haz=[], bul=[], drops=[]; const keys = {};
-function shoot() { bul.push({x:st.x-14,y:445},{x:st.x,y:440},{x:st.x+14,y:445}); tone(980,0.04,'sine',0.04); }
-function triggerSlow() { st.slow = 240; tone(440,0.25,'triangle'); }
-window.addEventListener('keydown', e => { keys[e.code]=true; if(e.code==='Space'){e.preventDefault();fireLaser();} if(e.code==='KeyT')triggerSlow(); if(e.code==='KeyW'||e.code==='ArrowUp')shoot(); });
-window.addEventListener('keyup', e => { keys[e.code]=false; });
-function pointerAct(clientX) {
-  const r = cv.getBoundingClientRect(), tx = ((clientX - r.left)/r.width)*580;
-  st.x = Math.max(24, Math.min(556, tx)); shoot();
-}
-cv.addEventListener('mousedown', e => { if(e.button===2) fireLaser(); else pointerAct(e.clientX); });
-cv.addEventListener('contextmenu', e => { e.preventDefault(); fireLaser(); });
-cv.addEventListener('touchstart', e => { e.preventDefault(); if(e.touches.length) pointerAct(e.touches.clientX); }, {passive:false});
-cv.addEventListener('touchmove', e => { e.preventDefault(); if(e.touches.length) pointerAct(e.touches.clientX); }, {passive:false});
-function setMode(m, btn) {
-  if(btn){ document.querySelectorAll('.bar button').forEach(b=>b.classList.remove('act')); btn.classList.add('act'); }
-  haz=[]; bul=[]; drops=[]; Object.assign(st, { mode:m, x:290, score:0, combo:10, lives:999, emp:999, slow:0, lt:0, tick:0 });
-}
-function fireLaser() {
-  tone(720, 0.12, 'square'); let lx = st.x, hits = 0;
-  haz = haz.filter(h => { if (lx >= h.x-25 && lx <= h.x+h.w+25) { hits++; return false; } return true; });
-  st.lt = 9; st.lx = lx; st.ly = 0;
-  if (hits) { st.combo += hits; st.score += hits*100*st.combo; st.coins += hits*50; }
-}
-function loop() {
-  ctx.fillStyle = st.slow > 0 ? '#0B132B' : '#050811'; ctx.fillRect(0,0,580,520);
-  st.tick++; if(st.slow>0) st.slow--;
-  let spdMult = st.slow > 0 ? 0.25 : 0.55;
-  if (keys['ArrowLeft'] || keys['KeyA']) st.x -= 11;
-  if (keys['ArrowRight'] || keys['KeyD']) st.x += 11;
-  st.x = Math.max(24, Math.min(556, st.x));
-  if (st.tick % 9 === 0) shoot();
-  let rate = st.mode==='RUSH' ? 14 : 26;
-  if (st.tick % rate === 0) { let w = 55; haz.push({x:20+Math.random()*(540-w), y:-25, w, spd:3.2}); }
-  if (st.tick % 65 === 0) drops.push({x:30+Math.random()*520, y:-20});
-  bul = bul.filter(b => { b.y -= 17; let hit = false; haz = haz.filter(h => { if (b.x>=h.x-4 && b.x<=h.x+h.w+4 && b.y>=h.y && b.y<=h.y+22) { hit=true; st.score+=50; st.coins+=25; return false; } return true; }); if (!hit && b.y > 0) { ctx.fillStyle='#FACC15'; ctx.fillRect(b.x-2, b.y, 4, 14); return true; } return false; });
-  haz = haz.filter(h => { h.y += h.spd * spdMult; ctx.fillStyle = '#EF4444'; ctx.fillRect(h.x, h.y, h.w, 20); if (st.x > h.x-14 && st.x < h.x+h.w+14 && h.y > 440 && h.y < 480) { tone(600,0.08); st.score+=25; return false; } return h.y < 540; });
-  drops = drops.filter(d => { d.y += 3.5 * spdMult; d.x += (st.x - d.x)*0.08; ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.arc(d.x, d.y, 12, 0, Math.PI*2); ctx.fill(); if (Math.abs(d.x-st.x)<32 && d.y>435 && d.y<490) { st.coins+=100; st.score+=100; tone(880,0.1); return false; } return d.y < 540; });
-  if (st.lt > 0) { ctx.fillStyle='#0284C7'; ctx.fillRect(st.lx-14, 0, 28, 445); ctx.fillStyle='#E0F2FE'; ctx.fillRect(st.lx-5, 0, 10, 445); st.lt--; }
-  ctx.fillStyle = ['#F43F5E','#FACC15','#4ADE80','#38BDF8'][st.tick%4];
-  ctx.beginPath(); ctx.moveTo(st.x, 442); ctx.lineTo(st.x-18, 478); ctx.lineTo(st.x, 469); ctx.lineTo(st.x+18, 478); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle='#FACC15'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(st.x, 462, 26, 0, Math.PI*2); ctx.stroke();
-  ctx.fillStyle='white'; ctx.font='bold 13px monospace'; ctx.fillText(`SCORE:${st.score} (x${st.combo})`, 12, 24);
-  ctx.fillStyle='#FACC15'; ctx.fillText(`🪙${st.coins.toLocaleString()}`, 245, 24);
-  ctx.fillStyle='#4ADE80'; ctx.fillText(`❤️∞ ⚡∞ ⏳MAX`, 415, 24);
+  ctx.fillStyle='#FACC15'; ctx.fillText(`🪙${st.coins}`, 235, 24);
+  ctx.fillStyle='#4ADE80'; ctx.fillText(`❤️${st.lives} ⚡${st.mode==='RUSH'?'∞':st.emp}`, 405, 24);
+  if (paused) { ctx.fillStyle='rgba(15,23,42,0.88)'; ctx.fillRect(90, 170, 360, 150); ctx.strokeStyle='#38BDF8'; ctx.strokeRect(90, 170, 360, 150); ctx.fillStyle='#38BDF8'; ctx.font='bold 24px monospace'; ctx.fillText('PAUSED', 225, 225); ctx.fillStyle='white'; ctx.font='13px monospace'; ctx.fillText('Tap Screen or ▶️ to Resume', 170, 275); }
+  if (!st.alive) { ctx.fillStyle='#0F172A'; ctx.fillRect(85, 165, 370, 165); ctx.strokeStyle='#EF4444'; ctx.strokeRect(85, 165, 370, 165); ctx.fillStyle='#EF4444'; ctx.font='bold 23px monospace'; ctx.fillText('SYSTEM OVERLOAD', 165, 220); ctx.fillStyle='#38BDF8'; ctx.font='bold 13px monospace'; ctx.fillText('Tap Screen or Press R to Restart', 145, 280); }
   requestAnimationFrame(loop);
 }
 loop();
