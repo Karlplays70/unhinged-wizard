@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>⚡ NEON CYBER-DODGE v2.3.5 — Web Edition</title>
+<style>
+  body { margin:0; background:#090D16; color:#E2E8F0; font-family:monospace; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; }
+  .bar { width:580px; background:#0F172A; padding:8px 12px; box-sizing:border-box; display:flex; justify-content:space-between; align-items:center; border:1px solid #1E293B; }
+  button { background:#1E293B; color:white; border:none; padding:5px 9px; font-family:monospace; font-weight:bold; cursor:pointer; border-radius:3px; }
+  button:hover { background:#2563EB; } .act { background:#7C3AED; }
+  canvas { border:1px solid #1E293B; background:#090D16; display:block; }
+  #wiz { position:fixed; inset:0; background:rgba(9,13,22,0.95); display:flex; align-items:center; justify-content:center; z-index:10; }
+  .wbox { width:460px; background:#ECE9D8; color:#111; border:3px solid #1E3A8A; font-family:sans-serif; }
+  .wtop { background:#1E3A8A; color:white; padding:10px 14px; font-weight:bold; } .wbody { padding:18px; }
+</style>
+</head>
+<body>
+<div id="wiz"><div class="wbox">
+  <div class="wtop">Setup - HyperTurboGame_2026_Setup.exe (Web v2.3.5)</div>
+  <div class="wbody"><h3>Welcome to Neon Cyber-Dodge!</h3>
+    <p>Complete this 1-click 2004 Setup Wizard to unlock the full Web Arcade!</p>
+    <label><input type="checkbox" checked disabled> Install BonziBuddy &amp; Ask Jeeves Toolbar (Mandatory)</label><br><br>
+    <button style="background:#16A34A;padding:8px 16px;" onclick="finishWiz()">Finish &amp; Delete Wizard</button>
+    <button style="background:#DC2626;padding:8px 14px;position:relative;" onmouseover="this.style.left=(Math.random()*140-70)+'px'">Cancel</button>
+  </div>
+</div></div>
+<div class="bar"><span style="color:#38BDF8;font-weight:bold;">⚡ NEON CYBER-DODGE v2.3.5</span>
+  <div><button onclick="buyLaser()" style="background:#D97706;">🛒 +1⚡ (50🪙)</button>
+  <button onclick="buyGod()" id="gbtn" style="background:#9333EA;">👑 ∞ (50k)</button>
+  <button onclick="toggleBgm()" id="mbtn">🎵 Synth: OFF</button></div></div>
+<div class="bar" style="background:#1E293B;"><div>
+  <button class="act" onclick="setMode('CLASSIC',this)">⚡Classic</button><button onclick="setMode('HARDCORE',this)">💀Hard</button>
+  <button onclick="setMode('RUSH',this)">🔥Rush</button><button onclick="setMode('MIRROR',this)">🪞Mirror</button>
+  <button onclick="setMode('CHAOS',this)">🌪️Chaos</button><button onclick="setMode('ZEN',this)">🧘Zen</button>
+</div><span style="font-size:11px;color:#94A3B8;">🐧 Tux Co-Pilot Ready</span></div>
+<canvas id="cv" width="580" height="640"></canvas>
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let ac = null, bgmTimer = null, musicOn = false;
+function tone(f, d, type='sine', v=0.12) {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+  o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+}
+function finishWiz() { document.getElementById('wiz').style.display='none'; tone(523,0.1); setTimeout(()=>tone(784,0.2),100); }
+function toggleBgm() {
+  musicOn = !musicOn; document.getElementById('mbtn').textContent = musicOn ? '🎵 Synth: ON' : '🎵 Synth: OFF';
+  if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+  if (musicOn) { const notes = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6]; let i = 0; bgmTimer = setInterval(() => { if(musicOn) tone(notes[i++ % notes.length], 0.16, 'triangle', 0.08); }, 180); }
+}
+let st = { mode:'CLASSIC', x:290, score:0, combo:1, wave:1, coins:+(localStorage.ncd_coins||150), xp:+(localStorage.ncd_xp||0), god:localStorage.ncd_god==='1', lives:3, emp:3, shield:0, lt:0, lx:290, ly:0, cd:0, alive:true, tick:0 };
+if (st.god) { st.lives = 999; st.emp = 999; document.getElementById('gbtn').textContent='👑 INF OWNED'; }
+let haz=[], bul=[], drops=[], boss={active:false, x:290, vx:3, hp:0, max:120};
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') { e.preventDefault(); fireLaser(); } if (e.code === 'KeyB') buyLaser(); if (e.code === 'KeyR' && !st.alive) setMode(st.mode); });
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+function save() { localStorage.ncd_coins = st.coins; localStorage.ncd_xp = st.xp; if(st.god) localStorage.ncd_god='1'; }
+function buyLaser() { if(st.coins>=50){ st.coins-=50; st.emp++; save(); tone(880,0.1); } else tone(180,0.2,'sawtooth'); }
+function buyGod() { if(!st.god && st.coins>=50000){ st.coins-=50000; st.god=true; st.lives=999; st.emp=999; save(); document.getElementById('gbtn').textContent='👑 INF OWNED'; tone(1046,0.25); } else tone(180,0.2,'sawtooth'); }
+function setMode(m, btn) {
+  if(btn){ document.querySelectorAll('.bar button').forEach(b=>b.classList.remove('act')); btn.classList.add('act'); }
+  haz=[]; bul=[]; drops=[]; boss.active=false;
+  Object.assign(st, { mode:m, x:290, score:0, combo:1, wave:1, lives:m==='HARDCORE'?1:(m==='ZEN'||st.god?999:3), emp:m==='RUSH'||st.god?999:3, shield:0, lt:0, alive:true, tick:0 });
+}
+function fireLaser() {
+  if (!st.alive || st.emp <= 0) return;
+  tone(720, 0.12, 'square'); let lx = st.x, stopY = 0, hits = 0;
+  haz.forEach(h => { if (h.wall && lx >= h.x-8 && lx <= h.x+h.w+8) stopY = Math.max(stopY, h.y+20); });
+  if (boss.active && Math.abs(lx - boss.x) <= 80 && stopY === 0) { stopY = 120; boss.hp -= 35; }
+  haz = haz.filter(h => { if (!h.wall && h.y >= stopY && lx >= h.x-20 && lx <= h.x+h.w+20) { hits++; return false; } return true; });
+  if (!(st.mode==='RUSH' || st.god)) st.emp--;
+  st.lt = 8; st.lx = lx; st.ly = stopY;
+  if (hits) { st.combo += hits; st.score += hits*30*st.combo; st.coins += hits*12; st.xp += hits*35; save(); }
+}
+function hitPlayer() {
+  if (st.mode==='ZEN' || st.god) return;
+  if (st.shield > 0) { st.shield = 0; tone(500,0.1); return; }
+  tone(150,0.25,'sawtooth'); st.lives--; st.combo = 1; if (st.lives <= 0) st.alive = false;
+}
+function loop() {
+  ctx.fillStyle = '#090D16'; ctx.fillRect(0, 0, 580, 640);
+  ctx.strokeStyle = '#111827'; for(let gx=0; gx<580; gx+=45){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,640); ctx.stroke(); }
+  if (st.alive) {
+    st.tick++; if(st.cd>0) st.cd--;
+    let ds = st.mode==='MIRROR' ? -1 : 1;
+    if (keys['ArrowLeft'] || keys['KeyA']) st.x -= 8 * ds;
+    if (keys['ArrowRight'] || keys['KeyD']) st.x += 8 * ds;
+    if (st.mode==='CHAOS' && st.tick%20===0) st.x += (Math.random()*28-14);
+    st.x = Math.max(24, Math.min(556, st.x));
+    if ((keys['ArrowUp'] || keys['KeyW'] || keys['KeyZ']) && st.cd===0) { bul.push({x:st.x-11,y:560},{x:st.x+11,y:560}); st.cd = 7; tone(950,0.04,'sine',0.04); }
+    if (st.tick % 600 === 0 && !boss.active) boss = {active:true, x:290, vx:3+st.wave*0.4, hp:120+st.wave*50, max:120+st.wave*50};
+    let rate = st.mode==='RUSH' ? 7 : 18;
+    if (st.tick % rate === 0 && !boss.active) { let wall = (st.tick % (rate*4) === 0), w = wall ? 105 : 55; haz.push({x:20+Math.random()*(540-w), y:-25, w, hp:wall?999:1, spd:5+st.score/900, wall}); }
+    if (st.tick % 110 === 0) drops.push({x:30+Math.random()*520, y:-20, kind:Math.random()<0.7?'COIN':'SHIELD'});
+    bul = bul.filter(b => {
+      b.y -= 14; let hit = false;
+      if (boss.active && Math.abs(b.x-boss.x)<80 && b.y<120) { boss.hp -= 6; hit = true; }
+      haz.forEach(h => { if (b.x>=h.x && b.x<=h.x+h.w && b.y>=h.y && b.y<=h.y+20) { hit=true; if(!h.wall){ h.hp--; if(h.hp<=0){ st.score+=20; st.coins+=8; st.xp+=20; save(); } } } });
+      haz = haz.filter(h => h.hp > 0);
+      if (!hit && b.y > 0) { ctx.fillStyle='#38BDF8'; ctx.fillRect(b.x-2, b.y, 4, 12); return true; }
+      return false;
+    });
+    if (boss.active) {
+      boss.x += boss.vx; if (boss.x<90 || boss.x>490) boss.vx *= -1;
+      ctx.fillStyle='#7E22CE'; ctx.fillRect(boss.x-80, 75, 160, 45); ctx.fillStyle='#F43F5E'; ctx.fillRect(boss.x-60, 62, 120*(boss.hp/boss.max), 7);
+      if (boss.hp <= 0) { boss.active=false; st.wave++; st.emp++; st.coins+=500; st.score+=500; save(); tone(1046,0.3); }
+    }
+    haz = haz.filter(h => { h.y += h.spd; ctx.fillStyle = h.wall ? '#64748B' : '#EF4444'; ctx.fillRect(h.x, h.y, h.w, 20); if (st.x > h.x-14 && st.x < h.x+h.w+14 && h.y > 555 && h.y < 595) { hitPlayer(); return false; } return h.y < 660; });
+    drops = drops.filter(d => { d.y += 4.5; ctx.fillStyle = d.kind==='COIN' ? '#FACC15' : '#38BDF8'; ctx.beginPath(); ctx.arc(d.x, d.y, 11, 0, Math.PI*2); ctx.fill(); if (Math.abs(d.x-st.x)<26 && d.y>555 && d.y<600) { if(d.kind==='COIN'){ st.coins+=25; st.xp+=50; save(); } else st.shield=1; tone(880,0.1); return false; } return d.y < 660; });
+    if (st.lt > 0) { ctx.fillStyle='#0284C7'; ctx.fillRect(st.lx-11, st.ly, 22, 560-st.ly); ctx.fillStyle='#E0F2FE'; ctx.fillRect(st.lx-4, st.ly, 8, 560-st.ly); st.lt--; }
+    ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.moveTo(st.x, 558); ctx.lineTo(st.x-18, 594); ctx.lineTo(st.x, 585); ctx.lineTo(st.x+18, 594); ctx.closePath(); ctx.fill();
+    if (st.shield>0) { ctx.strokeStyle='#38BDF8'; ctx.beginPath(); ctx.arc(st.x, 578, 25, 0, Math.PI*2); ctx.stroke(); }
+  }
+  ctx.fillStyle='white'; ctx.font='bold 13px monospace'; ctx.fillText(`SCORE: ${st.score} (x${st.combo})`, 14, 24);
+  ctx.fillStyle='#FACC15'; ctx.fillText(`🪙 ${st.coins} | WAVE ${st.wave}`, 225, 24);
+  ctx.fillStyle='#4ADE80'; ctx.fillText(`❤️ ${st.mode==='ZEN'||st.god?'∞':st.lives} ⚡ ${st.mode==='RUSH'||st.god?'∞':st.emp}`, 455, 24);
+  if (!st.alive) { ctx.fillStyle='#0F172A'; ctx.fillRect(90, 220, 400, 180); ctx.strokeStyle='#EF4444'; ctx.strokeRect(90, 220, 400, 180); ctx.fillStyle='#EF4444'; ctx.font='bold 24px monospace'; ctx.fillText('SYSTEM OVERLOAD', 180, 275); ctx.fillStyle='#38BDF8'; ctx.font='bold 15px monospace'; ctx.fillText('Press R to Play Again', 195, 340); }
+  requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>
