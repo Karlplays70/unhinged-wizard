@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.2.3"
+VERSION = "2.3.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -669,14 +669,25 @@ def show_main_menu():
 def launch_game():
     bgm_proc.update(active=False); stop_bgm()
     for w in root.winfo_children(): w.destroy()
-    root.title(f"⚡ NEON CYBER-DODGE v{VERSION}"); root.geometry("560x745"); root.configure(bg="#090D16")
+    root.title(f"⚡ NEON CYBER-DODGE v{VERSION} — Arcade"); root.geometry("580x760"); root.configure(bg="#090D16")
     top = tk.Frame(root, bg="#0F172A", height=36); top.pack(fill="x")
     tk.Button(top, text="🏠 Menu", font=("Sans", 8, "bold"), bg="#334155", fg="white", relief="flat", command=show_main_menu).pack(side="left", padx=6, pady=4)
     tk.Label(top, text=f"👤 {prof.get('user')}", font=("Monospace", 9, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=6)
+
     mbar = tk.Frame(root, bg="#1E293B", height=34); mbar.pack(fill="x")
-    st = dict(mode="CLASSIC", x=280, vx=0, score=0, combo=1, lives=999 if prof.get("god") else 3, emp=999 if prof.get("god") else prof.get("start_lasers", 3), lt=0, lx=280, ly=0, alive=True, tick=0, banner="")
-    haz, orbs = list(), list()
-    def set_banner(msg): st.update(banner=msg); root.after(2600, lambda: st.update(banner=""))
+    st = dict(
+        mode="CLASSIC", x=290, vx=0, score=0, combo=1, wave=1,
+        lives=999 if prof.get("god") else 3, emp=999 if prof.get("god") else prof.get("start_lasers", 3),
+        shield=0, rapid_t=0, lt=0, lx=290, ly=0, cd=0, fire_held=False, shake=0, alive=True, tick=0, banner=""
+    )
+    haz, bullets, e_shots, drops, parts = list(), list(), list(), list(), list()
+    boss = dict(active=False, x=290, vx=3.2, hp=0, max_hp=100, w=150)
+
+    def set_banner(msg): st.update(banner=msg); root.after(2400, lambda: st.update(banner=""))
+    def boom(bx, by, col, n=12):
+        for _ in range(n):
+            parts.append(dict(x=bx, y=by, vx=random.uniform(-5, 5), vy=random.uniform(-5, 5), life=random.randint(10, 20), col=col))
+
     def buy_god():
         if prof.get("god"): return
         if prof.get("coins") >= 50000: prof.update(coins=prof.get("coins")-50000, god=True); save_prof(prof); st.update(lives=999, emp=999); god_btn.config(text="👑 INF OWNED", bg="#16A34A"); sfx("win")
@@ -684,97 +695,100 @@ def launch_game():
     def buy_laser():
         if prof.get("coins") >= 50: prof.update(coins=prof.get("coins")-50); save_prof(prof); st.update(emp=st.get("emp")+1); sfx("win")
         else: sfx("err")
+
     def set_mode(m):
-        haz.clear(); orbs.clear()
-        st.update(mode=m, x=280, vx=0, score=0, combo=1, lives=1 if m=="HARDCORE" else (999 if (m=="ZEN" or prof.get("god")) else 3), emp=999 if (m=="RUSH" or prof.get("god")) else 3, lt=0, alive=True, tick=0)
+        haz.clear(); bullets.clear(); e_shots.clear(); drops.clear(); parts.clear(); boss.update(active=False)
+        st.update(mode=m, x=290, vx=0, score=0, combo=1, wave=1, lives=1 if m=="HARDCORE" else (999 if (m=="ZEN" or prof.get("god")) else 3), emp=999 if (m=="RUSH" or prof.get("god")) else prof.get("start_lasers", 3), shield=0, rapid_t=0, lt=0, shake=0, alive=True, tick=0)
         for bm, b in mbtns.items(): b.config(bg="#7C3AED" if bm==m else "#0F172A")
+
     mbtns = dict()
     for mk, ml in (("CLASSIC", "⚡ Classic"), ("HARDCORE", "💀 Hard"), ("RUSH", "🔥 Rush"), ("MIRROR", "🪞 Mirror"), ("CHAOS", "🌪️ Chaos"), ("ZEN", "🧘 Zen")):
         b = tk.Button(mbar, text=ml, font=("Sans", 7, "bold"), bg="#7C3AED" if mk=="CLASSIC" else "#0F172A", fg="white", relief="flat", padx=4, command=lambda k=mk: set_mode(k)); b.pack(side="left", padx=2, pady=4); mbtns.update({mk: b})
+
     god_btn = tk.Button(mbar, text="👑 INF OWNED" if prof.get("god") else "👑 ∞❤️⚡ (50k)", font=("Sans", 8, "bold"), bg="#16A34A" if prof.get("god") else "#9333EA", fg="white", relief="flat", padx=5, command=buy_god); god_btn.pack(side="right", padx=3, pady=4)
     tk.Button(mbar, text="🛒 +1⚡ (50)", font=("Sans", 8, "bold"), bg="#D97706", fg="white", relief="flat", padx=5, command=buy_laser).pack(side="right", padx=3, pady=4)
-    bg_map = dict(CYBER="#090D16", CRIMSON="#1C090D", MATRIX="#06170E"); cv = tk.Canvas(root, width=560, height=675, bg=bg_map.get(prof.get("theme", "CYBER"), "#090D16"), highlightthickness=0); cv.pack()
+
+    bg_map = dict(CYBER="#090D16", CRIMSON="#1C090D", MATRIX="#06170E")
+    cv = tk.Canvas(root, width=580, height=690, bg=bg_map.get(prof.get("theme", "CYBER"), "#090D16"), highlightthickness=0); cv.pack()
 
     def add_xp(a):
         ol, nxp = 1 + (prof.get("xp") // 250), prof.get("xp") + (a * (2 if st.get("mode")=="HARDCORE" else 1))
         prof.update(xp=nxp); save_prof(prof)
-        if (1 + (nxp // 250)) > ol: sfx("win"); st.update(emp=st.get("emp")+1); prof.update(coins=prof.get("coins")+50); save_prof(prof)
+        if (1 + (nxp // 250)) > ol: sfx("win"); st.update(emp=st.get("emp")+1); prof.update(coins=prof.get("coins")+50); save_prof(prof); set_banner("⬆️ LEVEL UP! +1 LASER & +50 COINS!")
     root.bind("<Control-Alt-k>", lambda e: (prof.update(rainbow=True, coins=prof.get("coins")+10000), save_prof(prof), sfx("win"), set_banner("🌈 SECRET: RAINBOW SHIP + 10,000 COINS!")))
     root.bind("<Control-Shift-G>", lambda e: (st.update(emp=st.get("emp")+5), add_xp(2500), sfx("win"), set_banner("⚡ SECRET: +5 LASERS & +2,500 XP!")))
     root.bind("<F9>", lambda e: (prof.update(coins=prof.get("coins")+5000), save_prof(prof), st.update(lives=st.get("lives")+2), sfx("win"), set_banner("📦 SECRET CRATE: +5,000 COINS & +2 HP!")))
     root.bind("<Control-Shift-O>", lambda e: open_owner_studio()); root.bind("<Control-Shift-o>", lambda e: open_owner_studio())
+    def fire_laser():
+        if not (st.get("alive") and st.get("emp") > 0): return
+        sfx("boing"); lx = st.get("x")
+        blockers = [h.get("y")+20 for h in haz if h.get("wall") and (h.get("x")-8) <= lx <= (h.get("x")+h.get("w")+8)]
+        ly_stop = max(blockers) if blockers else (125 if boss.get("active") and (boss.get("x")-boss.get("w")//2) <= lx <= (boss.get("x")+boss.get("w")//2) else 0)
+        hits = [h for h in haz if (not h.get("wall")) and (h.get("y")>=ly_stop) and (h.get("x")-20) <= lx <= (h.get("x")+h.get("w")+20)]
+        for h in hits: boom(h.get("x")+h.get("w")/2, h.get("y"), "#FCA5A5", 10)
+        haz[:] = [h for h in haz if h not in hits]
+        if boss.get("active") and ly_stop == 125: boss.update(hp=boss.get("hp") - 35); boom(lx, 120, "#38BDF8", 14)
+        used = 0 if (st.get("mode")=="RUSH" or prof.get("god")) else 1
+        c = st.get("combo") + len(hits) if hits else st.get("combo")
+        st.update(emp=st.get("emp")-used, lt=9, lx=lx, ly=ly_stop, shake=5, combo=c, score=st.get("score")+len(hits)*30*c)
+        if hits: add_xp(len(hits)*35); prof.update(coins=prof.get("coins")+len(hits)*12); save_prof(prof)
     def kd(e):
         k, spd = e.keysym.lower(), min(18, (8 + (prof.get("xp") // 500)) * prof.get("sens", 1.0))
         d_sign = -1 if st.get("mode") == "MIRROR" else 1
         if k in ("left", "a"): st.update(vx=-spd * d_sign)
         elif k in ("right", "d"): st.update(vx=spd * d_sign)
+        elif k in ("j", "z", "up", "w"): st.update(fire_held=True)
+        elif k == "space": fire_laser()
         elif k == "b": buy_laser()
         elif k == "u": buy_god()
-        elif k == "space" and st.get("alive") and st.get("emp") > 0:
-            sfx("boing"); lx = st.get("x")
-            blockers = [h.get("y")+20 for h in haz if h.get("wall") and (h.get("x")-8) <= lx <= (h.get("x")+h.get("w")+8)]
-            ly_stop = max(blockers) if blockers else 0
-            hits = [h for h in haz if (not h.get("wall")) and (h.get("y")>=ly_stop) and (h.get("x")-20) <= lx <= (h.get("x")+h.get("w")+20)]
-            haz[:] = [h for h in haz if h not in hits]
-            used = 0 if (st.get("mode")=="RUSH" or prof.get("god")) else 1
-            c = st.get("combo") + len(hits) if hits else 1
-            st.update(emp=st.get("emp")-used, lt=8, lx=lx, ly=ly_stop, combo=c, score=st.get("score")+len(hits)*25*c*(2 if st.get("mode")=="HARDCORE" else 1))
-            if hits: add_xp(len(hits)*35); prof.update(coins=prof.get("coins")+len(hits)*10); save_prof(prof)
         elif k == "r" and not st.get("alive"): set_mode(st.get("mode"))
     def ku(e):
         k = e.keysym.lower()
         if (k in ("left", "a") and st.get("vx") < 0) or (k in ("right", "d") and st.get("vx") > 0): st.update(vx=0)
+        elif k in ("j", "z", "up", "w"): st.update(fire_held=False)
     root.bind("<KeyPress>", kd); root.bind("<KeyRelease>", ku)
-    def loop():
-        if not cv.winfo_exists(): return
-        cv.delete("all")
-        for gx in range(0, 560, 45): cv.create_line(gx, 0, gx, 675, fill="#111827")
-        m = st.get("mode")
-        if st.get("alive"):
-            t, px = st.get("tick")+1, max(24, min(536, st.get("x")+st.get("vx"))); st.update(tick=t, x=px)
-            if t % 15 == 0: st.update(score=st.get("score")+(10 if m=="HARDCORE" else 5)); add_xp(5)
-            rate = 5 if m=="RUSH" else max(6, (14 if m=="HARDCORE" else 19)-(st.get("score")//280))
-            if t % rate == 0:
-                ib = (t % (rate*9) == 0); iw = (not ib) and (t % (rate*4) == 0)
-                w = random.randint(110, 165) if ib else (random.randint(85, 130) if iw else random.randint(36, 85))
-                haz.append(dict(x=random.randint(16, 544-w), y=-28, w=w, spd=(random.uniform(7.0, 11.5) if m=="HARDCORE" else random.uniform(5.2, 8.8))+st.get("score")/650.0, boss=ib, wall=iw))
-            if t % (55 if m=="CHAOS" else 110) == 0: orbs.append(dict(x=random.randint(30, 530), y=-20, spd=4.8))
-            if m == "CHAOS" and t % 20 == 0: st.update(x=max(24, min(536, st.get("x") + random.randint(-14, 14))))
-            kh = list()
-            for h in haz:
-                ny = h.get("y")+h.get("spd"); h.update(y=ny); hx, hw = h.get("x"), h.get("w")
-                cv.create_rectangle(hx, ny, hx+hw, ny+(24 if h.get("boss") else 20 if h.get("wall") else 18), fill="#64748B" if h.get("wall") else ("#A855F7" if h.get("boss") else "#EF4444"), outline="#CBD5E1" if h.get("wall") else "white", width=3 if h.get("wall") else 2)
-                if (hx-14) < px < (hx+hw+14) and 590 < ny < 630 and m != "ZEN" and not prof.get("god"):
-                    sfx("err"); nl = st.get("lives")-1; st.update(lives=nl, combo=1)
-                    if nl <= 0:
-                        st.update(alive=False)
-                        if st.get("score") > prof.get("best"): prof.update(best=st.get("score")); save_prof(prof)
-                elif ny < 695: kh.append(h)
-            haz[:] = kh; ko = list()
-            for o in orbs:
-                ny = o.get("y")+o.get("spd"); ox = o.get("x") + ((px - o.get("x")) * 0.08 if prof.get("magnet") else 0); o.update(y=ny, x=ox)
-                cv.create_oval(ox-11, ny-11, ox+11, ny+11, fill="#FACC15", outline="white", width=2)
-                if abs(ox-px) < 26 and 590 < ny < 632: sfx("win"); st.update(emp=st.get("emp")+1, score=st.get("score")+50); add_xp(60); prof.update(coins=prof.get("coins")+(38 if prof.get("gold_ship") else 25)); save_prof(prof)
-                elif ny < 695: ko.append(o)
-            orbs[:] = ko
+    def hit_player():
+        if st.get("mode") == "ZEN" or prof.get("god"): return
+        if st.get("shield") > 0: st.update(shield=0, shake=6); sfx("boing"); set_banner("🛡️ SHIELD ABSORBED HIT!"); return
+        sfx("err"); nl = st.get("lives") - 1; st.update(lives=nl, combo=1, shake=10); boom(st.get("x"), 615, "#EF4444", 18)
+        if nl <= 0:
+            st.update(alive=False)
+            if st.get("score") > prof.get("best"): prof.update(best=st.get("score")); save_prof(prof)
+            kd_list = list()
+            for d in drops:
+                ny = d.get("y") + 4.8; dx = d.get("x") + ((px - d.get("x"))*0.09 if prof.get("magnet") else 0); d.update(y=ny, x=dx); dk = d.get("kind")
+                cv.create_oval(dx-12+ox_s, ny-12, dx+12+ox_s, ny+12, fill="#FACC15" if dk=="COIN" else ("#38BDF8" if dk=="SHIELD" else "#A855F7"), outline="white", width=2)
+                cv.create_text(dx+ox_s, ny, text="🪙" if dk=="COIN" else ("🛡️" if dk=="SHIELD" else "⚡"), font=("Sans", 9))
+                if abs(dx - px) < 28 and 595 < ny < 640:
+                    sfx("win")
+                    if dk == "COIN": prof.update(coins=prof.get("coins")+(38 if prof.get("gold_ship") else 25)); save_prof(prof); add_xp(50)
+                    elif dk == "SHIELD": st.update(shield=1); set_banner("🛡️ PLASMA SHIELD EQUIPPED!")
+                    else: st.update(rapid_t=240); set_banner("⚡ RAPID CANNONS OVERDRIVE!")
+                elif ny < 710: kd_list.append(d)
+            drops[:] = kd_list
             if st.get("lt") > 0:
                 lx, ly = st.get("lx"), st.get("ly", 0)
-                cv.create_rectangle(lx-11, ly, lx+11, 595, fill=random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#A855F7")) if prof.get("rainbow") else "#0284C7", outline="")
-                cv.create_rectangle(lx-4, ly, lx+4, 595, fill="#E0F2FE", outline=""); st.update(lt=st.get("lt")-1)
-            cv.create_polygon(px, 594, px-18, 630, px, 622, px+18, 630, fill=random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#C084FC")) if prof.get("rainbow") else ("#FACC15" if prof.get("gold_ship") else "#38BDF8"), outline="white", width=2)
+                cv.create_rectangle(lx-12+ox_s, ly, lx+12+ox_s, 600, fill=random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#A855F7")) if prof.get("rainbow") else "#0284C7", outline="")
+                cv.create_rectangle(lx-4+ox_s, ly, lx+4+ox_s, 600, fill="#E0F2FE", outline=""); st.update(lt=st.get("lt")-1)
+            scol = random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#C084FC")) if prof.get("rainbow") else ("#FACC15" if prof.get("gold_ship") else "#38BDF8")
+            cv.create_polygon(px+ox_s, 598, px-19+ox_s, 636, px+ox_s, 627, px+19+ox_s, 636, fill=scol, outline="white", width=2)
+            if st.get("shield") > 0: cv.create_oval(px-26+ox_s, 590, px+26+ox_s, 644, outline="#38BDF8", width=2)
+        kp = list()
+        for pt in parts:
+            pt.update(x=pt.get("x")+pt.get("vx"), y=pt.get("y")+pt.get("vy"), life=pt.get("life")-1)
+            if pt.get("life") > 0: kp.append(pt); cv.create_oval(pt.get("x")-2, pt.get("y")-2, pt.get("x")+2, pt.get("y")+2, fill=pt.get("col"), outline="")
+        parts[:] = kp
         lvl, xpi = 1 + (prof.get("xp") // 250), prof.get("xp") % 250
         cv.create_text(16, 20, text=f"SCORE: {st.get('score')} (x{st.get('combo')})", fill="white", font=("Monospace", 11, "bold"), anchor="w")
-        cv.create_text(280, 20, text=f"🪙 {prof.get('coins'):,}  |  BEST: {prof.get('best')}", fill="#FACC15", font=("Monospace", 11, "bold"))
-        cv.create_text(544, 20, text=f"❤️ {'∞' if (m=='ZEN' or prof.get('god')) else st.get('lives')}  ⚡ {'∞' if (m=='RUSH' or prof.get('god')) else st.get('emp')}", fill="#4ADE80", font=("Monospace", 11, "bold"), anchor="e")
-        cv.create_rectangle(16, 36, 544, 48, fill="#1E293B", outline="#334155"); cv.create_rectangle(16, 36, 16+int(528*(xpi/250.0)), 48, fill="#A855F7", outline="")
-        cv.create_text(280, 42, text=f"[{m}]  LVL {lvl}  •  XP: {xpi}/250  (Total: {prof.get('xp')})", fill="white", font=("Sans", 8, "bold"))
-        tux_mood = "🐧🔥 MEGA COMBO!" if st.get("combo") >= 4 else ("🐧⚡ NICE SHOT!" if st.get("lt") > 0 else "🐧 Co-Pilot Ready")
-        cv.create_text(280, 60, text=tux_mood, fill="#38BDF8", font=("Sans", 8, "bold"))
-        if st.get("banner"): cv.create_text(280, 75, text=st.get("banner"), fill="#FACC15", font=("Sans", 11, "bold"))
-        cv.create_text(280, 660, text="A/D or Arrows: Move  •  SPACE: Fire Laser  •  B: +1 Laser  •  U: God Unlock", fill="#64748B", font=("Sans", 8))
+        cv.create_text(290, 20, text=f"🪙 {prof.get('coins'):,}  |  WAVE {st.get('wave')}", fill="#FACC15", font=("Monospace", 11, "bold"))
+        cv.create_text(564, 20, text=f"❤️ {'∞' if (m=='ZEN' or prof.get('god')) else st.get('lives')}  ⚡ {'∞' if (m=='RUSH' or prof.get('god')) else st.get('emp')}", fill="#4ADE80", font=("Monospace", 11, "bold"), anchor="e")
+        cv.create_rectangle(16, 36, 564, 48, fill="#1E293B", outline="#334155"); cv.create_rectangle(16, 36, 16+int(548*(xpi/250.0)), 48, fill="#A855F7", outline="")
+        cv.create_text(290, 42, text=f"[{m}]  LVL {lvl}  •  XP: {xpi}/250  (Total: {prof.get('xp')})", fill="white", font=("Sans", 8, "bold"))
+        if st.get("banner"): cv.create_text(290, 82, text=st.get("banner"), fill="#FACC15", font=("Sans", 11, "bold"))
+        cv.create_text(290, 675, text="A/D: Move  •  W/Up/Z: Rapid Cannons  •  SPACE: Hyper-Laser  •  B: +1 Laser", fill="#64748B", font=("Sans", 8))
         if not st.get("alive"):
-            cv.create_rectangle(75, 225, 485, 425, fill="#0F172A", outline="#EF4444", width=3); cv.create_text(280, 270, text="SYSTEM OVERLOAD", fill="#EF4444", font=("Monospace", 22, "bold"))
-            cv.create_text(280, 320, text=f"Score: {st.get('score')}  |  LVL {lvl}  |  🪙 {prof.get('coins'):,}", fill="white", font=("Sans", 11)); cv.create_text(280, 375, text="Press  R  to Play Again", fill="#38BDF8", font=("Sans", 13, "bold"))
+            cv.create_rectangle(85, 230, 495, 430, fill="#0F172A", outline="#EF4444", width=3); cv.create_text(290, 275, text="SYSTEM OVERLOAD", fill="#EF4444", font=("Monospace", 22, "bold"))
+            cv.create_text(290, 325, text=f"Score: {st.get('score')}  |  Wave {st.get('wave')}  |  🪙 {prof.get('coins'):,}", fill="white", font=("Sans", 11)); cv.create_text(290, 380, text="Press  R  to Play Again", fill="#38BDF8", font=("Sans", 13, "bold"))
         root.after(22, loop)
     loop()
 
