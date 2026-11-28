@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.0.7"
+VERSION = "2.0.8"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -68,13 +68,48 @@ def check_update():
     try:
         req = urllib.request.Request(REPO_VER, headers={"User-Agent": "Mozilla/5.0"})
         latest = urllib.request.urlopen(req, timeout=5).read().decode("utf-8").strip()
-        if latest and tuple(map(int, latest.split("."))) > tuple(map(int, VERSION.split("."))):
-            if messagebox.askyesno("Update Available", f"Version v{latest} is live! Install now?"):
-                urllib.request.urlretrieve(REPO_DEB, "/tmp/uw_latest.deb")
-                subprocess.Popen(["x-terminal-emulator", "-e", "bash", "-c", "sudo apt install -y /tmp/uw_latest.deb && sleep 1 && unhinged-wizard &"])
-                root.destroy()
-        else: messagebox.showinfo("Up to Date", f"Running latest version v{VERSION}!")
-    except Exception as e: messagebox.showerror("Update Error", f"GitHub error:\n{e}")
+        if not (latest and tuple(map(int, latest.split("."))) > tuple(map(int, VERSION.split(".")))):
+            messagebox.showinfo("Up to Date", f"Running latest version v{VERSION}!"); return
+        if not messagebox.askyesno("Update Available", f"Version v{latest} is live on Karlplays70/unhinged-wizard!\n(Current: v{VERSION})\n\nInstall update now?"):
+            return
+    except Exception as e:
+        messagebox.showerror("Update Error", f"GitHub error:\n{e}"); return
+
+    # Keep the game window open and show a live In-App Updating Screen!
+    bgm_proc.update(active=False); stop_bgm()
+    for w in root.winfo_children(): w.destroy()
+    root.title(f"🔄 Updating to v{latest}...")
+    root.geometry("540x320"); root.configure(bg="#090D16")
+    box = tk.Frame(root, bg="#0F172A", padx=24, pady=24)
+    box.place(relx=0.5, rely=0.5, anchor="center")
+    tk.Label(box, text=f"🔄 UPDATING TO v{latest}", font=("Monospace", 15, "bold"), fg="#38BDF8", bg="#0F172A").pack(pady=(0, 8))
+    st_lbl = tk.Label(box, text="Downloading package from Karlplays70/unhinged-wizard...", font=("Sans", 10), fg="#CBD5E1", bg="#0F172A")
+    st_lbl.pack(pady=(0, 14))
+    pb = tk.Canvas(box, width=380, height=18, bg="#1E293B", highlightthickness=1, highlightbackground="#334155")
+    pb.pack(pady=6)
+    rf = pb.create_rectangle(2, 2, 40, 16, fill="#38BDF8", outline="")
+
+    def step1_dl():
+        try:
+            pb.coords(rf, 2, 2, 160, 16); root.update()
+            urllib.request.urlretrieve(REPO_DEB, "/tmp/uw_latest.deb")
+            pb.coords(rf, 2, 2, 260, 16)
+            st_lbl.config(text="Installing update (enter password in system prompt)...", fg="#FACC15")
+            root.after(200, step2_inst)
+        except Exception as e:
+            messagebox.showerror("Download Failed", str(e)); show_main_menu()
+
+    def step2_inst():
+        res = subprocess.run(["pkexec", "apt", "install", "-y", "/tmp/uw_latest.deb"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if res.returncode == 0:
+            pb.coords(rf, 2, 2, 378, 16)
+            st_lbl.config(text=f"✅ Updated to v{latest}! Relaunching...", fg="#4ADE80")
+            sfx("win")
+            root.after(900, lambda: (subprocess.Popen(["/usr/local/bin/unhinged-wizard"]), root.destroy()))
+        else:
+            messagebox.showerror("Install Cancelled", "Update was cancelled or failed."); show_main_menu()
+
+    root.after(250, step1_dl)
 
 bgm_proc = dict(p=None)
 

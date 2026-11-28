@@ -1,14 +1,14 @@
 Package: unhinged-wizard
-Version: 2.0.7
+Version: 2.0.8
 Architecture: all
 Maintainer: Karlplays70 <karl@tallinn.local>
 Depends: python3, python3-tk, curl
 Filename: ./unhinged-wizard.deb
-Size: 13822
-MD5sum: d1596a7ab6f103373c557e34d76f9475
-SHA1: d22fe5b4618a7210ef924916bdf163ab6be755e0
-SHA256: 649fdaee0cc3328b8966f2812a9f2cf77f7c64271fa77dec7840576eda1c894b
+Size: 14286
+MD5sum: 0a7d2b30a3fd9e82902f3a1565612605
+SHA1: 6ef0bfedcb55df7de615ccbe8370eebb86e77c96
+SHA256: 38e1f68a1f19e8886757abc4c951b9167ffc3c9fdec463b73082884e3cbb46c1
 Section: games
 Priority: optional
-Description: Neon Cyber-Dodge v2.0.7 (Main Menu Synthwave Music)
+Description: Neon Cyber-Dodge v2.0.8 (In-App Updating Screen & Menu Music)
 
