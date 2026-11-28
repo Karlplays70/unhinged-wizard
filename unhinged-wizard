@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.1.4"
+VERSION = "2.2.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -156,6 +156,28 @@ def render_anthem(track_id, wav_path):
         prog_verse  = ((164.81, 329.63, 415.30, 493.88), (196.00, 392.00, 493.88, 587.33), (220.00, 440.00, 554.37, 659.25), (246.94, 493.88, 622.25, 739.99))
         prog_chorus = ((329.63, 659.25, 830.61, 987.77), (293.66, 587.33, 739.99, 880.00), (261.63, 523.25, 659.25, 783.99), (329.63, 659.25, 987.77, 1318.51))
         tempo = 0.075
+    elif track_id == "SPEED500":
+        prog_verse  = ((130.81, 261.63, 329.63, 523.25), (146.83, 293.66, 369.99, 587.33), (164.81, 329.63, 415.30, 659.25), (196.00, 392.00, 493.88, 783.99))
+        prog_chorus = ((261.63, 523.25, 659.25, 1046.50), (246.94, 493.88, 622.25, 987.77), (220.00, 440.00, 554.37, 880.00), (261.63, 523.25, 783.99, 1318.51))
+        tempo = 0.045
+    elif track_id in ("EE", "LV", "LT"):
+        # Authentic Baltic National Anthem Melodies (Estonia, Latvia, Lithuania)
+        melodies = dict(
+            EE=((329.63,0.45),(329.63,0.45),(392.00,0.65),(329.63,0.35),(293.66,0.45),(261.63,0.45),(293.66,0.65),(329.63,0.35),(349.23,0.45),(349.23,0.45),(440.00,0.65),(349.23,0.35),(329.63,0.45),(293.66,0.45),(329.63,0.90),(392.00,0.45),(392.00,0.45),(440.00,0.65),(392.00,0.35),(349.23,0.45),(329.63,0.45),(293.66,0.90),(329.63,0.45),(349.23,0.45),(392.00,0.65),(440.00,0.35),(392.00,0.45),(349.23,0.45),(329.63,1.10)),
+            LV=((392.00,0.55),(329.63,0.45),(392.00,0.55),(523.25,0.85),(493.88,0.45),(440.00,0.55),(392.00,0.85),(349.23,0.55),(329.63,0.45),(349.23,0.55),(440.00,0.85),(392.00,0.45),(349.23,0.55),(329.63,0.95),(392.00,0.55),(440.00,0.45),(493.88,0.55),(523.25,0.85),(440.00,0.45),(392.00,0.55),(349.23,0.85),(329.63,0.55),(392.00,0.45),(440.00,0.55),(392.00,0.65),(349.23,0.35),(329.63,0.45),(293.66,0.45),(261.63,1.15)),
+            LT=((261.63,0.55),(329.63,0.45),(392.00,0.65),(392.00,0.45),(440.00,0.55),(392.00,0.45),(349.23,0.55),(329.63,0.85),(293.66,0.55),(329.63,0.45),(349.23,0.65),(349.23,0.45),(392.00,0.55),(349.23,0.45),(329.63,0.55),(293.66,0.85),(329.63,0.55),(392.00,0.45),(523.25,0.65),(493.88,0.45),(440.00,0.55),(392.00,0.45),(349.23,0.55),(329.63,0.85),(349.23,0.55),(392.00,0.45),(440.00,0.55),(392.00,0.45),(349.23,0.45),(293.66,0.45),(261.63,1.15))
+        )
+        for freq, dur in melodies.get(track_id):
+            n_samp = int(sr * dur)
+            for i in range(n_samp):
+                tt = i / sr
+                env = min(1.0, i / (sr * 0.04)) * max(0.0, 1.0 - (i / n_samp) * 0.35)
+                horn = math.sin(2*math.pi*freq*tt) + 0.45*math.sin(2*math.pi*freq*2*tt) + 0.2*math.sin(2*math.pi*freq*3*tt)
+                bass = math.sin(2*math.pi*(freq*0.5)*tt) * 0.55
+                s.append(int(max(-32767, min(32767, (horn*0.42 + bass*0.35) * env * 15000))))
+        with wave.open(wav_path, "w") as wf:
+            wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(struct.pack(f"<{len(s)}h", *s))
+        return int((len(s) / sr) * 1000)
     else:
         prog_verse  = ((130.81, 261.63, 329.63, 392.00), (98.00,  196.00, 246.94, 293.66), (110.00, 220.00, 261.63, 329.63), (87.31,  174.61, 220.00, 261.63))
         prog_chorus = ((130.81, 261.63, 329.63, 523.25), (98.00,  246.94, 293.66, 392.00), (110.00, 261.63, 329.63, 440.00), (87.31,  220.00, 261.63, 349.23))
@@ -298,6 +320,12 @@ def show_main_menu():
         af3 = tk.Frame(w, bg="#0F172A"); af3.pack(pady=2)
         for ak, al in (("SPEED1", "⚡ 240 BPM Tallinn"), ("SPEED2", "🔥 260 BPM Laser"), ("SPEED3", "💀 300 BPM Warp")):
             tk.Button(af3, text=al, bg="#881337", fg="#FFE4E6", font=("Sans", 8, "bold"), relief="flat", padx=6, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=3)
+        af3b = tk.Frame(w, bg="#0F172A"); af3b.pack(pady=2)
+        tk.Button(af3b, text="💥 500 BPM EXTRATONE", bg="#BE123C", fg="#FACC15", font=("Sans", 8, "bold"), relief="flat", padx=10, pady=3, command=lambda: (prof.update(track="SPEED500", music_on=True), save_prof(prof), play_bgm())).pack()
+        tk.Label(w, text="🇪🇪 🇱🇻 🇱🇹 BALTIC NATIONAL ANTHEMS:", fg="#38BDF8", bg="#0F172A", font=("Sans", 8, "bold")).pack(pady=(6, 2))
+        af4 = tk.Frame(w, bg="#0F172A"); af4.pack(pady=2)
+        for ak, al in (("EE", "🇪🇪 Estonia"), ("LV", "🇱🇻 Latvia"), ("LT", "🇱🇹 Lithuania")):
+            tk.Button(af4, text=al, bg="#1E3A8A", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=4)
 
         tk.Label(w, text="🌌 Arena Background Theme:", fg="#94A3B8", bg="#0F172A", font=("Sans", 9, "bold")).pack(pady=(8, 2))
         tf = tk.Frame(w, bg="#0F172A"); tf.pack()
@@ -392,6 +420,21 @@ def show_main_menu():
     lyr_bar = tk.Label(root, text="", font=("Monospace", 9, "bold"), fg="#F43F5E", bg="#020617", pady=3)
     lyr_bar.pack(fill="x")
     lyrics_bank = dict(
+        EE=(
+            "🇪🇪 Mu isamaa, mu õnn ja rõõm, kui kaunis oled sa!",
+            "🇪🇪 Ei leia mina iial teal see suure, laia ilma peal,",
+            "🇪🇪 Mis mul nii armas oleks ka, kui sa, mu isamaa!"
+        ),
+        LV=(
+            "🇱🇻 Dievs, svētī Latviju, mūs' dārgo tēviju,",
+            "🇱🇻 Svētī jel Latviju, ak, svētī jel to!",
+            "🇱🇻 Kur latvju meitas zied, kur latvju dēli dzied!"
+        ),
+        LT=(
+            "🇱🇹 Lietuva, Tėvyne mūsų, tu didvyrių žeme,",
+            "🇱🇹 Iš praeities tavo sūnūs te stiprybę semia!",
+            "🇱🇹 Tegul saulė Lietuvoj tamsumas prašalina!"
+        ),
         SPEED1=(
             "🎤 Midnight lights across Tallinn bay, engines roaring, fade away!",
             "🎤 Dodge the crimson, dodge the steel, feel the rush behind the wheel!",
@@ -406,6 +449,11 @@ def show_main_menu():
             "🎤 Three hundred beats, the reactor glows — breaking through where no one goes!",
             "🎤 Rainbow trails across the sky, watch the meteors fly right by!",
             "🎤 Karlplays70 on the throne — cyber legend stands alone!"
+        ),
+        SPEED500=(
+            "⚡ FIVE HUNDRED BEATS PER MINUTE — HYPERDRIVE IGNITION!",
+            "⚡ TALLINN TO RIGA TO VILNIUS IN A FLASH OF NEON LIGHT!",
+            "⚡ ZERO GRAVITY — PURE BALTIC EXTRATONE SUPREMACY!"
         )
     )
     l_idx = dict(i=0)
@@ -597,8 +645,8 @@ def launch_game():
         st.update(mode=m, x=280, vx=0, score=0, combo=1, lives=1 if m=="HARDCORE" else (999 if (m=="ZEN" or prof.get("god")) else 3), emp=999 if (m=="RUSH" or prof.get("god")) else 3, lt=0, alive=True, tick=0)
         for bm, b in mbtns.items(): b.config(bg="#7C3AED" if bm==m else "#0F172A")
     mbtns = dict()
-    for mk, ml in (("CLASSIC", "⚡ Classic"), ("HARDCORE", "💀 Hardcore"), ("RUSH", "🔥 Rush"), ("ZEN", "🧘 Zen")):
-        b = tk.Button(mbar, text=ml, font=("Sans", 8, "bold"), bg="#7C3AED" if mk=="CLASSIC" else "#0F172A", fg="white", relief="flat", padx=7, command=lambda k=mk: set_mode(k)); b.pack(side="left", padx=3, pady=4); mbtns.update({mk: b})
+    for mk, ml in (("CLASSIC", "⚡ Classic"), ("HARDCORE", "💀 Hard"), ("RUSH", "🔥 Rush"), ("MIRROR", "🪞 Mirror"), ("CHAOS", "🌪️ Chaos"), ("ZEN", "🧘 Zen")):
+        b = tk.Button(mbar, text=ml, font=("Sans", 7, "bold"), bg="#7C3AED" if mk=="CLASSIC" else "#0F172A", fg="white", relief="flat", padx=4, command=lambda k=mk: set_mode(k)); b.pack(side="left", padx=2, pady=4); mbtns.update({mk: b})
     god_btn = tk.Button(mbar, text="👑 INF OWNED" if prof.get("god") else "👑 ∞❤️⚡ (50k)", font=("Sans", 8, "bold"), bg="#16A34A" if prof.get("god") else "#9333EA", fg="white", relief="flat", padx=5, command=buy_god); god_btn.pack(side="right", padx=3, pady=4)
     tk.Button(mbar, text="🛒 +1⚡ (50)", font=("Sans", 8, "bold"), bg="#D97706", fg="white", relief="flat", padx=5, command=buy_laser).pack(side="right", padx=3, pady=4)
     bg_map = dict(CYBER="#090D16", CRIMSON="#1C090D", MATRIX="#06170E"); cv = tk.Canvas(root, width=560, height=675, bg=bg_map.get(prof.get("theme", "CYBER"), "#090D16"), highlightthickness=0); cv.pack()
@@ -613,8 +661,9 @@ def launch_game():
     root.bind("<Control-Shift-O>", lambda e: open_owner_studio()); root.bind("<Control-Shift-o>", lambda e: open_owner_studio())
     def kd(e):
         k, spd = e.keysym.lower(), min(18, (8 + (prof.get("xp") // 500)) * prof.get("sens", 1.0))
-        if k in ("left", "a"): st.update(vx=-spd)
-        elif k in ("right", "d"): st.update(vx=spd)
+        d_sign = -1 if st.get("mode") == "MIRROR" else 1
+        if k in ("left", "a"): st.update(vx=-spd * d_sign)
+        elif k in ("right", "d"): st.update(vx=spd * d_sign)
         elif k == "b": buy_laser()
         elif k == "u": buy_god()
         elif k == "space" and st.get("alive") and st.get("emp") > 0:
@@ -645,7 +694,8 @@ def launch_game():
                 ib = (t % (rate*9) == 0); iw = (not ib) and (t % (rate*4) == 0)
                 w = random.randint(110, 165) if ib else (random.randint(85, 130) if iw else random.randint(36, 85))
                 haz.append(dict(x=random.randint(16, 544-w), y=-28, w=w, spd=(random.uniform(7.0, 11.5) if m=="HARDCORE" else random.uniform(5.2, 8.8))+st.get("score")/650.0, boss=ib, wall=iw))
-            if t % 110 == 0: orbs.append(dict(x=random.randint(30, 530), y=-20, spd=4.8))
+            if t % (55 if m=="CHAOS" else 110) == 0: orbs.append(dict(x=random.randint(30, 530), y=-20, spd=4.8))
+            if m == "CHAOS" and t % 20 == 0: st.update(x=max(24, min(536, st.get("x") + random.randint(-14, 14))))
             kh = list()
             for h in haz:
                 ny = h.get("y")+h.get("spd"); h.update(y=ny); hx, hw = h.get("x"), h.get("w")
