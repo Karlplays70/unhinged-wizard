@@ -26,3 +26,17 @@ Section: games
 Priority: optional
 Description: Neon Cyber-Dodge v2.3.0 (Rapid Cannons, Boss Battles & Power-Ups)
 
+Package: unhinged-wizard
+Version: 2.3.1
+Architecture: all
+Maintainer: Karlplays70 <karl@tallinn.local>
+Depends: python3, python3-tk, curl, espeak
+Filename: ./unhinged-wizard_2.3.1_all.deb
+Size: 18218
+MD5sum: 0b8d1c7c7ccb9540d6d8407413644a21
+SHA1: 2535a61d778044dfd8944c2ed5e0d3de72a3456e
+SHA256: 798c803d9712051479e64dfee17c2788f3fa8eab9d42d3ea6a3d2499fbbd2a8d
+Section: games
+Priority: optional
+Description: Neon Cyber-Dodge v2.3.1 (Complete Changelog & Rebuilt Arcade)
+
