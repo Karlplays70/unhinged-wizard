@@ -749,13 +749,13 @@ def show_main_menu():
         global_muted = set()
         visible = []
         for m in msgs:
-            if m == "[MOD_CLEAR]":
+            if "[MOD_CLEAR]" in m:
                 visible.clear(); continue
-            if m.startswith("[MOD_MUTE:"):
-                global_muted.add(m[10:-1].lower()); continue
-            if m.startswith("[MOD_UNMUTE:"):
-                global_muted.discard(m[12:-1].lower()); continue
-            if m.startswith("[REPORT]"):
+            if "[MOD_MUTE:" in m:
+                global_muted.add(m.split("[MOD_MUTE:",1)[1].split("]",1)[0].lower()); continue
+            if "[MOD_UNMUTE:" in m:
+                global_muted.discard(m.split("[MOD_UNMUTE:",1)[1].split("]",1)[0].lower()); continue
+            if "[REPORT]" in m:
                 continue
             visible.append(m)
         local_blocked = {x.lower() for x in prof.get("blocked", [])} | global_muted
