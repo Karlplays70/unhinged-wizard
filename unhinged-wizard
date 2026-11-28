@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.0.9"
+VERSION = "2.1.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -66,7 +66,7 @@ def send_net(msg):
 
 def check_update():
     try:
-        req = urllib.request.Request(REPO_VER, headers={"User-Agent": "Mozilla/5.0"})
+        req = urllib.request.Request(f"{REPO_VER}?cb={int(time.time())}", headers={"User-Agent": "Mozilla/5.0"})
         latest = urllib.request.urlopen(req, timeout=5).read().decode("utf-8").strip()
         if not (latest and tuple(map(int, latest.split("."))) > tuple(map(int, VERSION.split(".")))):
             messagebox.showinfo("Up to Date", f"Running latest version v{VERSION}!"); return
@@ -132,6 +132,18 @@ def render_anthem(track_id, wav_path):
         prog_verse  = ((130.81, 261.63, 329.63, 392.00), (87.31,  174.61, 220.00, 261.63), (110.00, 220.00, 261.63, 329.63), (98.00,  196.00, 246.94, 293.66))
         prog_chorus = ((174.61, 349.23, 440.00, 523.25), (130.81, 261.63, 329.63, 392.00), (98.00,  196.00, 246.94, 392.00), (130.81, 261.63, 329.63, 523.25))
         tempo = 0.26
+    elif track_id == "ANTHEM4":
+        prog_verse  = ((164.81, 329.63, 392.00, 493.88), (130.81, 261.63, 329.63, 392.00), (146.83, 293.66, 369.99, 440.00), (123.47, 246.94, 329.63, 392.00))
+        prog_chorus = ((196.00, 392.00, 493.88, 587.33), (146.83, 293.66, 369.99, 440.00), (164.81, 329.63, 392.00, 493.88), (196.00, 392.00, 493.88, 783.99))
+        tempo = 0.25
+    elif track_id == "ANTHEM5":
+        prog_verse  = ((110.00, 220.00, 261.63, 329.63), (87.31,  174.61, 220.00, 261.63), (130.81, 261.63, 329.63, 392.00), (98.00,  196.00, 246.94, 392.00))
+        prog_chorus = ((110.00, 220.00, 277.18, 329.63), (146.83, 293.66, 369.99, 440.00), (164.81, 329.63, 415.30, 493.88), (220.00, 440.00, 554.37, 659.25))
+        tempo = 0.19
+    elif track_id == "ANTHEM6":
+        prog_verse  = ((174.61, 349.23, 440.00, 523.25), (146.83, 293.66, 349.23, 440.00), (116.54, 233.08, 293.66, 349.23), (130.81, 261.63, 329.63, 392.00))
+        prog_chorus = ((174.61, 349.23, 440.00, 698.46), (130.81, 261.63, 329.63, 523.25), (146.83, 293.66, 349.23, 587.33), (174.61, 349.23, 440.00, 698.46))
+        tempo = 0.23
     else:
         prog_verse  = ((130.81, 261.63, 329.63, 392.00), (98.00,  196.00, 246.94, 293.66), (110.00, 220.00, 261.63, 329.63), (87.31,  174.61, 220.00, 261.63))
         prog_chorus = ((130.81, 261.63, 329.63, 523.25), (98.00,  246.94, 293.66, 392.00), (110.00, 261.63, 329.63, 440.00), (87.31,  220.00, 261.63, 349.23))
@@ -236,15 +248,18 @@ def show_main_menu():
         box.config(state="disabled")
 
     def open_settings():
-        w = tk.Toplevel(root); w.title("⚙️ Settings"); w.geometry("420x440"); w.configure(bg="#0F172A")
+        w = tk.Toplevel(root); w.title("⚙️ Settings"); w.geometry("440x485"); w.configure(bg="#0F172A")
         tk.Label(w, text="⚙️ GAME & ACCOUNT SETTINGS", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0F172A").pack(pady=10)
         sv = tk.BooleanVar(value=prof.get("sfx_on", True))
         tk.Checkbutton(w, text="🔊 Enable Synthesized Sound Effects", variable=sv, command=lambda: (prof.update(sfx_on=sv.get()), save_prof(prof)), bg="#0F172A", fg="white", selectcolor="#1E293B", font=("Sans", 10)).pack(pady=3)
         mv = tk.BooleanVar(value=prof.get("music_on", True))
         tk.Checkbutton(w, text="🎵 Enable Full Menu Anthems", variable=mv, command=lambda: (prof.update(music_on=mv.get()), save_prof(prof), play_bgm() if mv.get() else (bgm_proc.update(active=False), stop_bgm())), bg="#0F172A", fg="white", selectcolor="#1E293B", font=("Sans", 10)).pack(pady=3)
-        af = tk.Frame(w, bg="#0F172A"); af.pack(pady=2)
+        af1 = tk.Frame(w, bg="#0F172A"); af1.pack(pady=2)
         for ak, al in (("ANTHEM1", "🏆 Baltic Stadium"), ("ANTHEM2", "⚡ Tallinn Overdrive"), ("ANTHEM3", "🌌 Northern Finale")):
-            tk.Button(af, text=al, bg="#1E293B", fg="#FACC15", font=("Sans", 8, "bold"), relief="flat", padx=6, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=3)
+            tk.Button(af1, text=al, bg="#1E293B", fg="#FACC15", font=("Sans", 8, "bold"), relief="flat", padx=6, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=3)
+        af2 = tk.Frame(w, bg="#0F172A"); af2.pack(pady=2)
+        for ak, al in (("ANTHEM4", "👑 Cyber-Tsar"), ("ANTHEM5", "🚀 Hyperion March"), ("ANTHEM6", "🔥 Emerald Dawn")):
+            tk.Button(af2, text=al, bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=6, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=3)
 
         tk.Label(w, text="🌌 Arena Background Theme:", fg="#94A3B8", bg="#0F172A", font=("Sans", 9, "bold")).pack(pady=(8, 2))
         tf = tk.Frame(w, bg="#0F172A"); tf.pack()
@@ -322,7 +337,7 @@ def show_main_menu():
     h_btn.pack(side="right", padx=(4, 12), pady=7)
     def silent_ver_badge():
         try:
-            latest = urllib.request.urlopen(urllib.request.Request(REPO_VER, headers={"User-Agent": "Mozilla/5.0"}), timeout=3).read().decode("utf-8").strip()
+            latest = urllib.request.urlopen(urllib.request.Request(f"{REPO_VER}?cb={int(time.time())}", headers={"User-Agent": "Mozilla/5.0"}), timeout=3).read().decode("utf-8").strip()
             if latest and tuple(map(int, latest.split("."))) > tuple(map(int, VERSION.split("."))) and h_btn.winfo_exists():
                 h_btn.config(text="☰ !", fg="#FACC15")
                 h_menu.add_separator()
