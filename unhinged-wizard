@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -115,21 +115,38 @@ def show_main_menu():
     lvl = 1 + (prof.get("xp") // 250)
     tk.Label(left, text=f"👤 {prof.get('user')}", font=("Sans", 13, "bold"), fg="white", bg="#0F172A").pack(pady=(12, 2))
     tk.Label(left, text=f"LVL {lvl}  •  🪙 {prof.get('coins'):,}  •  🏆 {prof.get('best')}", font=("Sans", 9, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=(0, 10))
-    def switch_acc():
-        u = simpledialog.askstring("Account Login / Register", "Enter Username:")
+    def find_user_file(name):
+        for f in os.listdir(USERS_DIR):
+            if f.endswith(".json") and f[:-5].lower() == name.lower():
+                return os.path.join(USERS_DIR, f), f[:-5]
+        return None, None
+
+    def do_login():
+        u = simpledialog.askstring("Account Login", "Enter existing username:")
+        if not u or not u.strip(): return
+        uf, real_u = find_user_file(u.strip())
+        if not uf:
+            sfx("err"); messagebox.showerror("Not Found", f"No account named '{u.strip()}' exists!"); return
+        pw = simpledialog.askstring("Password", f"Enter password for {real_u}:", show="*") or ""
+        existing = json.load(open(uf))
+        if existing.get("pw", "") != pw:
+            sfx("err"); messagebox.showerror("Wrong Password", "Incorrect password!"); return
+        prof.clear(); prof.update(existing); save_prof(prof); send_net(f"🟢 {real_u} logged in!"); show_main_menu()
+
+    def do_register():
+        u = simpledialog.askstring("Register New Account", "Choose a unique username:")
         if not u or not u.strip(): return
         u = u.strip()
-        pw = simpledialog.askstring("Account Password", f"Enter Password for {u}:", show="*") or ""
-        uf = user_path(u)
-        if os.path.exists(uf):
-            existing = json.load(open(uf))
-            if existing.get("pw") and existing.get("pw") != pw:
-                sfx("err"); messagebox.showerror("Login Failed", f"Wrong password for {u}!"); return
-            prof.clear(); prof.update(existing)
-        else:
-            prof.clear(); prof.update(load_prof(u)); prof.update(pw=pw)
-        save_prof(prof); send_net(f"🟢 {u} is now online!"); show_main_menu()
-    tk.Button(left, text="🔑 Login / Create Account", bg="#2563EB", fg="white", font=("Sans", 9, "bold"), relief="flat", pady=5, command=switch_acc).pack(fill="x", padx=14, pady=3)
+        uf, _ = find_user_file(u)
+        if uf or u.startswith("_"):
+            sfx("err"); messagebox.showerror("Username Taken", f"The username '{u}' is already taken! Pick another."); return
+        pw = simpledialog.askstring("Create Password", f"Set password for {u}:", show="*")
+        if pw is None: return
+        prof.clear(); prof.update(load_prof(u)); prof.update(pw=pw); save_prof(prof); send_net(f"✨ New player {u} registered!"); show_main_menu()
+
+    ab = tk.Frame(left, bg="#0F172A"); ab.pack(fill="x", padx=14, pady=3)
+    tk.Button(ab, text="🔑 Login", bg="#2563EB", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=do_login).pack(side="left", fill="x", expand=True, padx=(0,2))
+    tk.Button(ab, text="✨ Register", bg="#7C3AED", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=do_register).pack(side="right", fill="x", expand=True, padx=(2,0))
     tk.Button(left, text="▶ PLAY ARCADE", bg="#16A34A", fg="white", font=("Sans", 12, "bold"), relief="flat", pady=10, command=launch_game).pack(fill="x", padx=14, pady=12)
 
     # Friends List
@@ -143,15 +160,27 @@ def show_main_menu():
             online = (int(time.time()) - fd.get("last_seen", 0)) < 300
             flb.insert(tk.END, f"{'🟢' if online else '⚫'} {fr} (LVL {1+(fd.get('xp',0)//250)})")
     def add_friend():
-        reg = [f[:-5] for f in os.listdir(USERS_DIR) if f.endswith(".json") and f[:-5] != prof.get("user")]
-        hint = f"Registered users on PC: {', '.join(reg)}" if reg else "No other accounts registered yet! Create one via Login/Register."
-        fn = simpledialog.askstring("Add Active Friend", f"{hint}\n\nEnter exact username to add:")
+        now = int(time.time())
+        active_list, all_list = list(), list()
+        for f in os.listdir(USERS_DIR):
+            if f.endswith(".json") and f[:-5].lower() != prof.get("user", "").lower():
+                fd = json.load(open(os.path.join(USERS_DIR, f)))
+                uname = fd.get("user", f[:-5])
+                is_on = (now - fd.get("last_seen", 0)) < 300
+                all_list.append(f"{'🟢' if is_on else '⚫'} {uname}")
+                if is_on: active_list.append(uname)
+        if not active_list:
+            sfx("err")
+            info = f"All registered users: {', '.join(all_list)}" if all_list else "No other users registered in ~/.cyber_dodge_users/ yet."
+            messagebox.showinfo("No Active Users", f"No other players are currently online (🟢)!\n\n{info}\n\nTip: Register or log into another account to make them active.")
+            return
+        fn = simpledialog.askstring("Add Active Friend", f"Currently Active Players (🟢):\n{', '.join(active_list)}\n\nEnter exact active username to add:")
         if not fn or not fn.strip(): return
-        fn = fn.strip()
-        if not os.path.exists(user_path(fn)) or fn == prof.get("user"):
-            sfx("err"); messagebox.showerror("User Not Found", f"Account '{fn}' does not exist in ~/.cyber_dodge_users/!"); return
-        if fn not in prof.get("friends"):
-            prof.get("friends").append(fn); save_prof(prof); send_net(f"🤝 {prof.get('user')} friended {fn}!"); show_main_menu()
+        match = next((u for u in active_list if u.lower() == fn.strip().lower()), None)
+        if not match:
+            sfx("err"); messagebox.showerror("Not Active", f"'{fn.strip()}' is either offline or does not exist!"); return
+        if match not in prof.get("friends"):
+            prof.get("friends").append(match); save_prof(prof); send_net(f"🤝 {prof.get('user')} added active friend {match}!"); show_main_menu()
     tk.Button(left, text="➕ Add Friend", bg="#334155", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=add_friend).pack(fill="x", padx=14, pady=4)
 
     # Online Global Chat
