@@ -82,3 +82,17 @@ Section: games
 Priority: optional
 Description: Neon Cyber-Dodge v2.3.4 (Complete Arcade Game & BSOD Error Handler)
 
+Package: unhinged-wizard
+Version: 2.3.5
+Architecture: all
+Maintainer: Karlplays70 <karl@tallinn.local>
+Depends: python3, python3-tk, curl, espeak
+Filename: ./unhinged-wizard_2.3.5_all.deb
+Size: 19474
+MD5sum: ece8900ea63a0b11550f11d8a7f857d0
+SHA1: a014965a8d3e7d021a27a3d3d177639ddecdb486
+SHA256: a6bec6999dd1fed8b481444039ec2cb527a7e94eea6634d2a427c14a32947d7d
+Section: games
+Priority: optional
+Description: Neon Cyber-Dodge v2.3.5 (Global fmt_n & Complete Arcade Loop)
+

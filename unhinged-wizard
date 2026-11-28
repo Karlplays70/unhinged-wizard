@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.3.4"
+VERSION = "2.3.5"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -35,6 +35,8 @@ def push_notif(target_user, text):
         td["notifs"] = td["notifs"][-30:]
         json.dump(td, open(tf, "w"))
         if target_user == prof.get("user"): prof.update(notifs=td["notifs"])
+
+def fmt_n(n): return f"{n/1e12:.1f}T" if n>=1e12 else (f"{n/1e9:.1f}B" if n>=1e9 else (f"{n/1e6:.1f}M" if n>=1e6 else f"{n:,}"))
 
 def save_prof(d):
     d.update(last_seen=int(time.time()))
