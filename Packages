@@ -1,14 +1,14 @@
 Package: unhinged-wizard
-Version: 2.1.0
+Version: 2.1.1
 Architecture: all
 Maintainer: Karlplays70 <karl@tallinn.local>
 Depends: python3, python3-tk, curl
 Filename: ./unhinged-wizard.deb
-Size: 15182
-MD5sum: 4be049bcf9e848c98f50929f9786080c
-SHA1: 2d9e9621ec5c3de6dcf3d4aa447cd4add3db9bf1
-SHA256: de67837fa7f5b17fd93d801338e9fe4738527d368c10129c9a72f1caedf59f66
+Size: 15180
+MD5sum: e47e9d2df54a67bc15a689c88eee4be0
+SHA1: 6721c0b7153e0f6c2ed632f30843406dea35204a
+SHA256: 6c0efaeee456f9b25e377bb7f054fc74f58b7aae3e79e900f1322d8638cd7131
 Section: games
 Priority: optional
-Description: Neon Cyber-Dodge v2.1.0 (6 Full Multi-Section Anthems)
+Description: Neon Cyber-Dodge v2.1.1 (DJ Anthem Mashup Mode)
 
