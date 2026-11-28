@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import re
 import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
