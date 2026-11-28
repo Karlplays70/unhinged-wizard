@@ -3,7 +3,7 @@ Version: 2.2.3
 Architecture: all
 Maintainer: Karlplays70 <karl@tallinn.local>
 Depends: python3, python3-tk, curl, espeak
-Filename: ./unhinged-wizard.deb
+Filename: ./unhinged-wizard_2.2.3_all.deb
 Size: 18154
 MD5sum: bdbeb89fd1540c2fc3381bc1a0618da0
 SHA1: ce3bcb9f3fa57a9d46c1269b01051f9393637fac
