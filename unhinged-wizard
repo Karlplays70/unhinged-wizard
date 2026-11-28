@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 import tkinter as tk
 from tkinter import messagebox, simpledialog
-import os, json, time, math, wave, struct, subprocess, urllib.request, random
+import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.1.2"
+VERSION = "2.1.3"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -204,6 +204,15 @@ def play_bgm():
     bgm_proc.update(active=True)
     loop_bgm()
 
+def hard_kill_audio(*_):
+    bgm_proc.update(active=False)
+    stop_bgm()
+    subprocess.call(["pkill", "-9", "-f", "/tmp/uw_"], stderr=subprocess.DEVNULL)
+    subprocess.call(["pkill", "-9", "-x", "espeak"], stderr=subprocess.DEVNULL)
+
+atexit.register(hard_kill_audio)
+signal.signal(signal.SIGTERM, lambda *_: (hard_kill_audio(), os._exit(0)))
+
 root = tk.Tk(); root.resizable(False, False)
 
 def open_owner_studio():
@@ -247,7 +256,15 @@ def show_main_menu():
         box = tk.Text(w, bg="#020617", fg="#E2E8F0", font=("Monospace", 9), relief="flat", wrap="word")
         box.pack(fill="both", expand=True, padx=14, pady=(0, 14))
         box.insert("1.0",
-            "v2.0.3 (Latest)\n"
+            "v2.1.3 (Latest)\n"
+            "  • Updated Changelog & fixed music staying on after closing\n\n"
+            "v2.1.2\n"
+            "  • Added 240-300 BPM Vocal Speedcore tracks + live Karaoke Lyrics\n\n"
+            "v2.1.0 - v2.1.1\n"
+            "  • 6 Full Stadium Anthems + DJ Mashup stacking mode\n\n"
+            "v2.0.5 - v2.0.9\n"
+            "  • Coin Shop, Arena Themes, Sensitivity & In-App Updater\n\n"
+            "v2.0.3 - v2.0.4\n"
             "  • Added real Friend Request notifications (🔔 top bar)\n"
             "  • Added ☰ Hamburger Menu (Changelog, Settings, Info, Updates)\n"
             "  • Sound effects toggle in Settings\n\n"
@@ -698,5 +715,5 @@ def start_wizard():
 
 if os.path.exists(FLAG): show_main_menu()
 else: start_wizard()
-root.protocol("WM_DELETE_WINDOW", lambda: (bgm_proc.update(active=False), stop_bgm(), root.destroy()))
+root.protocol("WM_DELETE_WINDOW", lambda: (hard_kill_audio(), root.destroy()))
 root.mainloop()
