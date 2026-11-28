@@ -4,10 +4,10 @@ Architecture: all
 Maintainer: Karlplays70 <karl@tallinn.local>
 Depends: python3, python3-tk, curl
 Filename: ./unhinged-wizard.deb
-Size: 12182
-MD5sum: 51f6d9d1ea95e76896bf906061ff9dbc
-SHA1: 6ae7d9a82415b519b383e1438ba2c1c3bb18bfd5
-SHA256: 16471d05c059ae90400e35241468ab49f4e76ca58f6f53ae5d4663cf2ddca6e2
+Size: 12180
+MD5sum: ad839b1fb1bba0bf4a6300eff73c6719
+SHA1: e927dd26050f472de47080d591e8286aef8f1ad2
+SHA256: ad4d8a3923f4f284778395ee52be7023901dd4889e62648c7510ff877c0c2a2e
 Section: games
 Priority: optional
 Description: Neon Cyber-Dodge v2.0.4 (Full Notification History & Subtle ! Badge)
