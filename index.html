@@ -95,3 +95,75 @@ function loop() {
 }
 loop();
 </script></body></html>
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let ac = null, bgmTimer = null, musicOn = false;
+function tone(f, d, type='sine', v=0.1) {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+  o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+}
+function toggleBgm() {
+  musicOn = !musicOn; document.getElementById('mbtn').textContent = musicOn ? '🎵 Synth: ON' : '🎵 Synth: OFF';
+  if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+  if (musicOn) { const n = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6]; let i = 0; bgmTimer = setInterval(() => { if(musicOn) tone(n[i++ % n.length], 0.16, 'triangle', 0.08); }, 180); }
+}
+let st = { mode:'CLASSIC', x:290, score:0, combo:1, coins:+(localStorage.ncd_coins||150), god:localStorage.ncd_god==='1', lives:3, emp:3, shield:0, lt:0, lx:290, ly:0, cd:0, alive:true, tick:0 };
+if (st.god) { st.lives = 999; st.emp = 999; document.getElementById('gbtn').textContent='👑 INF OWNED'; }
+let haz=[], bul=[], drops=[]; const keys = {};
+window.addEventListener('keydown', e => { keys[e.code]=true; if(e.code==='Space'){e.preventDefault();fireLaser();} if(e.code==='KeyB')buyLaser(); if(e.code==='KeyR'&&!st.alive)setMode(st.mode); });
+window.addEventListener('keyup', e => { keys[e.code]=false; });
+cv.addEventListener('touchmove', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); const tx = ((e.touches[0].clientX - r.left)/r.width)*580; st.x = Math.max(24, Math.min(556, st.mode==='MIRROR'?580-tx:tx)); keys['KeyW']=true; }, {passive:false});
+cv.addEventListener('touchend', () => { keys['KeyW']=false; });
+cv.addEventListener('touchstart', () => { if(!st.alive) setMode(st.mode); }, {passive:true});
+function save() { localStorage.ncd_coins = st.coins; if(st.god) localStorage.ncd_god='1'; }
+function buyLaser() { if(st.coins>=50){ st.coins-=50; st.emp++; save(); tone(880,0.1); } else tone(180,0.2,'sawtooth'); }
+function buyGod() { if(!st.god && st.coins>=50000){ st.coins-=50000; st.god=true; st.lives=999; st.emp=999; save(); document.getElementById('gbtn').textContent='👑 INF OWNED'; tone(1046,0.25); } }
+function setMode(m, btn) {
+  if(btn){ document.querySelectorAll('.bar button').forEach(b=>b.classList.remove('act')); btn.classList.add('act'); }
+  haz=[]; bul=[]; drops=[];
+  Object.assign(st, { mode:m, x:290, score:0, combo:1, lives:m==='HARDCORE'?1:(m==='ZEN'||st.god?999:3), emp:m==='RUSH'||st.god?999:3, shield:0, lt:0, alive:true, tick:0 });
+}
+function fireLaser() {
+  if (!st.alive || st.emp <= 0) return;
+  tone(720, 0.12, 'square'); let lx = st.x, stopY = 0, hits = 0;
+  haz.forEach(h => { if (h.wall && lx >= h.x-8 && lx <= h.x+h.w+8) stopY = Math.max(stopY, h.y+20); });
+  haz = haz.filter(h => { if (!h.wall && h.y >= stopY && lx >= h.x-20 && lx <= h.x+h.w+20) { hits++; return false; } return true; });
+  if (!(st.mode==='RUSH' || st.god)) st.emp--;
+  st.lt = 8; st.lx = lx; st.ly = stopY;
+  if (hits) { st.combo += hits; st.score += hits*30*st.combo; st.coins += hits*12; save(); }
+}
+function hitPlayer() {
+  if (st.mode==='ZEN' || st.god) return;
+  if (st.shield > 0) { st.shield = 0; tone(500,0.1); return; }
+  tone(150,0.25,'sawtooth'); st.lives--; st.combo = 1; if (st.lives <= 0) st.alive = false;
+}
+function loop() {
+  ctx.fillStyle='#090D16'; ctx.fillRect(0,0,580,540);
+  if (st.alive) {
+    st.tick++; if(st.cd>0) st.cd--;
+    let ds = st.mode==='MIRROR' ? -1 : 1;
+    if (keys['ArrowLeft'] || keys['KeyA']) st.x -= 8 * ds;
+    if (keys['ArrowRight'] || keys['KeyD']) st.x += 8 * ds;
+    if (st.mode==='CHAOS' && st.tick%20===0) st.x += (Math.random()*28-14);
+    st.x = Math.max(24, Math.min(556, st.x));
+    if ((keys['ArrowUp'] || keys['KeyW'] || keys['KeyZ']) && st.cd===0) { bul.push({x:st.x-11,y:465},{x:st.x+11,y:465}); st.cd = 7; tone(950,0.04,'sine',0.04); }
+    let rate = st.mode==='RUSH' ? 7 : 18;
+    if (st.tick % rate === 0) { let wall = (st.tick % (rate*4) === 0), w = wall ? 105 : 55; haz.push({x:20+Math.random()*(540-w), y:-25, w, hp:wall?999:1, spd:4.8+st.score/900, wall}); }
+    if (st.tick % 110 === 0) drops.push({x:30+Math.random()*520, y:-20, kind:Math.random()<0.7?'COIN':'SHIELD'});
+    bul = bul.filter(b => { b.y -= 14; let hit = false; haz.forEach(h => { if (b.x>=h.x && b.x<=h.x+h.w && b.y>=h.y && b.y<=h.y+20) { hit=true; if(!h.wall){ h.hp--; if(h.hp<=0){ st.score+=20; st.coins+=8; save(); } } } }); haz = haz.filter(h => h.hp > 0); if (!hit && b.y > 0) { ctx.fillStyle='#38BDF8'; ctx.fillRect(b.x-2, b.y, 4, 12); return true; } return false; });
+    haz = haz.filter(h => { h.y += h.spd; ctx.fillStyle = h.wall ? '#64748B' : '#EF4444'; ctx.fillRect(h.x, h.y, h.w, 20); if (st.x > h.x-14 && st.x < h.x+h.w+14 && h.y > 460 && h.y < 500) { hitPlayer(); return false; } return h.y < 560; });
+    drops = drops.filter(d => { d.y += 4.5; ctx.fillStyle = d.kind==='COIN' ? '#FACC15' : '#38BDF8'; ctx.beginPath(); ctx.arc(d.x, d.y, 11, 0, Math.PI*2); ctx.fill(); if (Math.abs(d.x-st.x)<26 && d.y>460 && d.y<505) { if(d.kind==='COIN'){ st.coins+=25; save(); } else st.shield=1; tone(880,0.1); return false; } return d.y < 560; });
+    if (st.lt > 0) { ctx.fillStyle='#0284C7'; ctx.fillRect(st.lx-11, st.ly, 22, 465-st.ly); ctx.fillStyle='#E0F2FE'; ctx.fillRect(st.lx-4, st.ly, 8, 465-st.ly); st.lt--; }
+    ctx.fillStyle='#38BDF8'; ctx.beginPath(); ctx.moveTo(st.x, 462); ctx.lineTo(st.x-18, 498); ctx.lineTo(st.x, 489); ctx.lineTo(st.x+18, 498); ctx.closePath(); ctx.fill();
+    if (st.shield>0) { ctx.strokeStyle='#38BDF8'; ctx.beginPath(); ctx.arc(st.x, 482, 25, 0, Math.PI*2); ctx.stroke(); }
+  }
+  ctx.fillStyle='white'; ctx.font='bold 13px monospace'; ctx.fillText(`SCORE: ${st.score} (x${st.combo})`, 14, 24);
+  ctx.fillStyle='#FACC15'; ctx.fillText(`🪙 ${st.coins}`, 255, 24);
+  ctx.fillStyle='#4ADE80'; ctx.fillText(`❤️ ${st.mode==='ZEN'||st.god?'∞':st.lives} ⚡ ${st.mode==='RUSH'||st.god?'∞':st.emp}`, 445, 24);
+  if (!st.alive) { ctx.fillStyle='#0F172A'; ctx.fillRect(90, 180, 400, 170); ctx.strokeStyle='#EF4444'; ctx.strokeRect(90, 180, 400, 170); ctx.fillStyle='#EF4444'; ctx.font='bold 24px monospace'; ctx.fillText('SYSTEM OVERLOAD', 180, 235); ctx.fillStyle='#38BDF8'; ctx.font='bold 14px monospace'; ctx.fillText('Press R or Tap Screen to Restart', 155, 295); }
+  requestAnimationFrame(loop);
+}
+loop();
+</script></body></html>
