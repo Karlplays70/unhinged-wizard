@@ -681,7 +681,7 @@ def show_main_menu():
     root.bind("<Control-Shift-k>", unlock_owner_btn)
     tk.Label(right, text="Rules: Be respectful • No spam/links • Commands: /block <user>, /report, /rules", font=("Sans", 8), fg="#94A3B8", bg="#0F172A").pack(anchor="w", padx=12, pady=(0, 3))
 
-    chat_box = tk.Text(right, bg="#020617", fg="#E2E8F0", font=("Monospace", 9), relief="flat", state="disabled", wrap="word")
+    chat_box = tk.Text(right, height=14, bg="#020617", fg="#E2E8F0", font=("Monospace", 9), relief="flat", state="disabled", wrap="word")
     chat_box.pack(fill="both", expand=True, padx=12, pady=4)
     cbar = tk.Frame(right, bg="#0F172A"); cbar.pack(fill="x", padx=12, pady=(4, 10))
     centry = tk.Entry(cbar, bg="#1E293B", fg="white", font=("Sans", 10), relief="flat"); centry.pack(side="left", fill="x", expand=True, ipady=4, padx=(0, 6))
