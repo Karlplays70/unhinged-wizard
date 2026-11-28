@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.0.2"
+VERSION = "2.0.3"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -24,7 +24,7 @@ def load_prof(u=None):
         try:
             d = json.load(open(uf)); d.update(last_seen=int(time.time())); json.dump(d, open(uf, "w")); return d
         except Exception: pass
-    d = dict(user=u, pw="1234", coins=150, xp=0, best=0, god=False, rainbow=False, last_seen=int(time.time()), friends=list())
+    d = dict(user=u, pw="1234", coins=150, xp=0, best=0, god=False, rainbow=False, last_seen=int(time.time()), friends=list(), requests=list(), sfx_on=True)
     json.dump(d, open(uf, "w")); open(CUR_F, "w").write(u); return d
 
 def save_prof(d):
@@ -35,6 +35,7 @@ def save_prof(d):
 prof = load_prof()
 
 def sfx(kind="boing"):
+    if not prof.get("sfx_on", True): return
     p, sr, s = "/tmp/uw_fx.wav", 22050, []
     notes = [(680, 0.05), (980, 0.07)] if kind == "boing" else ([(440, 0.12), (330, 0.12), (220, 0.25)] if kind == "err" else [(523, 0.08), (659, 0.08), (784, 0.08), (1046, 0.24)])
     for f, d in notes:
@@ -102,10 +103,94 @@ def show_main_menu():
     root.bind("<Control-Shift-O>", lambda e: open_owner_studio())
     root.bind("<Control-Shift-o>", lambda e: open_owner_studio())
 
+    def open_changelog():
+        w = tk.Toplevel(root); w.title("📜 Changelog"); w.geometry("460x360"); w.configure(bg="#0F172A")
+        tk.Label(w, text="📜 NEON CYBER-DODGE CHANGELOG", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0F172A").pack(pady=10)
+        box = tk.Text(w, bg="#020617", fg="#E2E8F0", font=("Monospace", 9), relief="flat", wrap="word")
+        box.pack(fill="both", expand=True, padx=14, pady=(0, 14))
+        box.insert("1.0",
+            "v2.0.3 (Latest)\n"
+            "  • Added real Friend Request notifications (🔔 top bar)\n"
+            "  • Added ☰ Hamburger Menu (Changelog, Settings, Info, Updates)\n"
+            "  • Sound effects toggle in Settings\n\n"
+            "v2.0.2\n"
+            "  • Enforced unique usernames (case-insensitive)\n"
+            "  • Active-only (🟢) player verification for Friend Requests\n\n"
+            "v2.0.1\n"
+            "  • Local user database in ~/.cyber_dodge_users/\n"
+            "  • Timestamped Global Online Chat\n\n"
+            "v2.0.0\n"
+            "  • Main Menu, Accounts, Friends & Owner Studio\n\n"
+            "v1.0.8 - v1.0.9\n"
+            "  • Laser-blocking Steel Walls & 50k Coin God Unlock"
+        )
+        box.config(state="disabled")
+
+    def open_settings():
+        w = tk.Toplevel(root); w.title("⚙️ Settings"); w.geometry("380x270"); w.configure(bg="#0F172A")
+        tk.Label(w, text="⚙️ GAME SETTINGS", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0F172A").pack(pady=12)
+        sv = tk.BooleanVar(value=prof.get("sfx_on", True))
+        def tog_sfx():
+            prof.update(sfx_on=sv.get()); save_prof(prof)
+        tk.Checkbutton(w, text="🔊 Enable Synthesized Sound Effects", variable=sv, command=tog_sfx, bg="#0F172A", fg="white", selectcolor="#1E293B", font=("Sans", 10)).pack(pady=8)
+        tk.Button(w, text="🧹 Clear Local Chat Log", bg="#334155", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, pady=5, command=lambda: (os.path.exists(LOCAL_CHAT) and os.remove(LOCAL_CHAT), show_main_menu(), w.destroy())).pack(pady=6)
+        tk.Button(w, text="🧙 Replay Setup Wizard", bg="#7C3AED", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, pady=5, command=lambda: (w.destroy(), os.path.exists(FLAG) and os.remove(FLAG), start_wizard())).pack(pady=6)
+
+    def open_info():
+        messagebox.showinfo("ℹ️ Information",
+            f"Neon Cyber-Dodge v{VERSION}\n"
+            "Created by Karlplays70 (Tallinn, Estonia)\n\n"
+            "Controls:\n"
+            "  • A / D or Arrows: Move Ship\n"
+            "  • SPACE: Fire Neon Laser (blocked by Steel Walls)\n"
+            "  • B: Buy +1 Laser (50 Coins)  |  U: God Unlock (50k Coins)\n\n"
+            "Accounts stored in: ~/.cyber_dodge_users/")
+
+    def open_notifs():
+        latest_me = load_prof(prof.get("user"))
+        prof.clear(); prof.update(latest_me)
+        reqs = list(prof.get("requests", []))
+        if not reqs:
+            messagebox.showinfo("🔔 Notifications", "No pending friend requests right now!"); return
+        w = tk.Toplevel(root); w.title("🔔 Friend Requests"); w.geometry("380x280"); w.configure(bg="#0F172A")
+        tk.Label(w, text="🔔 INCOMING FRIEND REQUESTS", font=("Monospace", 11, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=10)
+        for sender in reqs:
+            row = tk.Frame(w, bg="#1E293B"); row.pack(fill="x", padx=14, pady=4)
+            tk.Label(row, text=f"👤 {sender}", font=("Sans", 10, "bold"), fg="white", bg="#1E293B").pack(side="left", padx=10, pady=6)
+            def acc(s=sender):
+                if s in prof.get("requests", []): prof.get("requests").remove(s)
+                if s not in prof.get("friends", []): prof.get("friends").append(s)
+                save_prof(prof)
+                sf = user_path(s)
+                if os.path.exists(sf):
+                    sd = json.load(open(sf))
+                    if prof.get("user") not in sd.get("friends", []): sd.setdefault("friends", []).append(prof.get("user"))
+                    json.dump(sd, open(sf, "w"))
+                sfx("win"); send_net(f"🤝 {prof.get('user')} accepted {s}'s friend request!"); w.destroy(); show_main_menu()
+            def dec(s=sender):
+                if s in prof.get("requests", []): prof.get("requests").remove(s)
+                save_prof(prof); w.destroy(); show_main_menu()
+            tk.Button(row, text="✔ Accept", bg="#16A34A", fg="white", font=("Sans", 8, "bold"), relief="flat", command=acc).pack(side="right", padx=4, pady=4)
+            tk.Button(row, text="✖", bg="#DC2626", fg="white", font=("Sans", 8, "bold"), relief="flat", command=dec).pack(side="right", padx=2, pady=4)
+
     top = tk.Frame(root, bg="#0F172A", height=44); top.pack(fill="x")
     tk.Label(top, text=f"⚡ NEON CYBER-DODGE v{VERSION}", font=("Monospace", 13, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=14, pady=8)
-    tk.Button(top, text="🔄 Updates", font=("Sans", 8, "bold"), bg="#1D4ED8", fg="white", relief="flat", command=check_update).pack(side="right", padx=10, pady=8)
-    tk.Button(top, text="🧙 Replay Wizard", font=("Sans", 8), bg="#334155", fg="white", relief="flat", command=lambda: (os.path.exists(FLAG) and os.remove(FLAG), start_wizard())).pack(side="right", padx=4, pady=8)
+
+    # Hamburger Menu Button (contains Changelog, Settings, Information, Updates)
+    h_btn = tk.Menubutton(top, text="☰", font=("Sans", 13, "bold"), bg="#1E293B", fg="white", relief="flat", padx=10)
+    h_menu = tk.Menu(h_btn, tearoff=0, bg="#1E293B", fg="white", activebackground="#2563EB")
+    h_menu.add_command(label="📜 Changelog", command=open_changelog)
+    h_menu.add_command(label="⚙️ Settings", command=open_settings)
+    h_menu.add_command(label="ℹ️ Information", command=open_info)
+    h_menu.add_separator()
+    h_menu.add_command(label="🔄 Check Updates", command=check_update)
+    h_btn.config(menu=h_menu)
+    h_btn.pack(side="right", padx=(4, 12), pady=7)
+
+    # Visible Notification Bell Button on Top Bar
+    rcount = len(prof.get("requests", []))
+    notif_btn = tk.Button(top, text=f"🔔 {rcount}", font=("Sans", 9, "bold"), bg="#D97706" if rcount > 0 else "#1E293B", fg="white", relief="flat", padx=10, pady=4, command=open_notifs)
+    notif_btn.pack(side="right", padx=4, pady=7)
 
     body = tk.Frame(root, bg="#090D16"); body.pack(fill="both", expand=True, padx=14, pady=10)
     left = tk.Frame(body, width=250, bg="#0F172A"); left.pack(side="left", fill="y", padx=(0, 10)); left.pack_propagate(False)
@@ -179,8 +264,15 @@ def show_main_menu():
         match = next((u for u in active_list if u.lower() == fn.strip().lower()), None)
         if not match:
             sfx("err"); messagebox.showerror("Not Active", f"'{fn.strip()}' is either offline or does not exist!"); return
-        if match not in prof.get("friends"):
-            prof.get("friends").append(match); save_prof(prof); send_net(f"🤝 {prof.get('user')} added active friend {match}!"); show_main_menu()
+        if match in prof.get("friends", []):
+            messagebox.showinfo("Already Friends", f"You and {match} are already friends!"); return
+        tf = user_path(match)
+        td = json.load(open(tf))
+        if prof.get("user") not in td.get("requests", []):
+            td.setdefault("requests", []).append(prof.get("user"))
+            json.dump(td, open(tf, "w"))
+        sfx("win"); send_net(f"📨 {prof.get('user')} sent a friend request to {match}!")
+        messagebox.showinfo("Request Sent", f"Friend request sent to {match}!\nThey will see a 🔔 notification in their top bar.")
     tk.Button(left, text="➕ Add Friend", bg="#334155", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=add_friend).pack(fill="x", padx=14, pady=4)
 
     # Online Global Chat
@@ -212,6 +304,16 @@ def show_main_menu():
         chat_box.config(state="normal"); chat_box.delete("1.0", tk.END)
         for m in msgs[-35:]: chat_box.insert(tk.END, m + "\n")
         chat_box.see(tk.END); chat_box.config(state="disabled")
+        try:
+            uf = user_path(prof.get("user"))
+            if os.path.exists(uf) and notif_btn.winfo_exists():
+                fresh = json.load(open(uf))
+                prev_n = len(prof.get("requests", []))
+                new_reqs = fresh.get("requests", [])
+                prof.update(requests=new_reqs, friends=fresh.get("friends", prof.get("friends", [])))
+                notif_btn.config(text=f"🔔 {len(new_reqs)}", bg="#D97706" if len(new_reqs) > 0 else "#1E293B")
+                if len(new_reqs) > prev_n: sfx("win")
+        except Exception: pass
         if not once: root.after(3500, poll_chat)
     poll_chat()
 
