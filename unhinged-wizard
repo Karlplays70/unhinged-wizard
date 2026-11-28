@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.4.1"
+VERSION = "2.4.2"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -648,18 +648,77 @@ def show_main_menu():
         messagebox.showinfo("Request Sent", f"Friend request sent to {match}!\nThey will see a ! notification in their top bar.")
     tk.Button(left, text="+ Add Friend", bg="#334155", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=add_friend).pack(fill="x", padx=14, pady=4)
 
-    # Online Global Chat
-    tk.Label(right, text="🌐 GLOBAL ONLINE CHAT", font=("Sans", 11, "bold"), fg="#38BDF8", bg="#0F172A").pack(anchor="w", padx=12, pady=(10, 4))
+    # Online Global Chat + Moderation Suite
+    BAD_WORDS = ("fuck", "shit", "bitch", "asshole", "bastard", "cunt", "dick", "pussy", "nigger", "nigga", "faggot", "retard", "slut", "whore", "kys", "kill yourself", "http://", "https://", "discord.gg")
+    def censor_chat(s):
+        out = s[:180]
+        for w in BAD_WORDS:
+            out = re.sub(re.escape(w), "*" * len(w), out, flags=re.IGNORECASE)
+        return out
+
+    chat_state = {"last_t": 0.0, "last_msg": ""}
+    hdr_c = tk.Frame(right, bg="#0F172A"); hdr_c.pack(fill="x", padx=12, pady=(10, 2))
+    tk.Label(hdr_c, text="🌐 GLOBAL ONLINE CHAT", font=("Sans", 11, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left")
+    def report_dialog():
+        u = simpledialog.askstring("Report Player", "Enter username to report for rule violations:")
+        if not u or not u.strip(): return
+        rsn = simpledialog.askstring("Reason", f"Why are you reporting {u.strip()}?") or "Inappropriate chat"
+        send_net(f"[REPORT] {prof.get('user')} reported {u.strip()}: {censor_chat(rsn)}")
+        messagebox.showinfo("Report Logged", f"Report against {u.strip()} submitted!\nTip: Type /block {u.strip()} to hide their messages immediately.")
+    tk.Button(hdr_c, text="Report", bg="#7F1D1D", fg="#FCA5A5", font=("Sans", 8, "bold"), relief="flat", padx=8, command=report_dialog).pack(side="right")
+    tk.Label(right, text="Rules: Be respectful • No spam/links • Commands: /block <user>, /report, /rules", font=("Sans", 8), fg="#94A3B8", bg="#0F172A").pack(anchor="w", padx=12, pady=(0, 3))
+
     chat_box = tk.Text(right, bg="#020617", fg="#E2E8F0", font=("Monospace", 9), relief="flat", state="disabled", wrap="word")
     chat_box.pack(fill="both", expand=True, padx=12, pady=4)
     cbar = tk.Frame(right, bg="#0F172A"); cbar.pack(fill="x", padx=12, pady=(4, 10))
     centry = tk.Entry(cbar, bg="#1E293B", fg="white", font=("Sans", 10), relief="flat"); centry.pack(side="left", fill="x", expand=True, ipady=4, padx=(0, 6))
+
+    def sys_note(msg):
+        chat_box.config(state="normal"); chat_box.insert(tk.END, f"[MOD] {msg}\n"); chat_box.see(tk.END); chat_box.config(state="disabled")
+
     def post_chat(e=None):
         txt = centry.get().strip()
-        if txt:
-            centry.delete(0, tk.END)
-            send_net(f"[{prof.get('user')}]: {txt}")
-            poll_chat(once=True)
+        if not txt: return
+        centry.delete(0, tk.END)
+        me = prof.get("user", "Pilot")
+        is_mod = me.lower() in ("karlplays70", "karl", "admin")
+        if txt.startswith("/"):
+            parts = txt.split()
+            cmd = parts[0].lower()
+            if cmd == "/rules":
+                sys_note("Rules: 1) No hate/harassment 2) No spam/scam links 3) Have fun! Use /block <user> anytime.")
+            elif cmd == "/block" and len(parts) > 1:
+                blk = prof.setdefault("blocked", [])
+                target = parts[1]
+                if target.lower() not in [x.lower() for x in blk]:
+                    blk.append(target); save_prof(prof)
+                sys_note(f"Blocked {target}. Their messages are now hidden.")
+            elif cmd == "/unblock" and len(parts) > 1:
+                blk = [x for x in prof.get("blocked", []) if x.lower() != parts[1].lower()]
+                prof["blocked"] = blk; save_prof(prof)
+                sys_note(f"Unblocked {parts[1]}.")
+            elif cmd == "/report":
+                report_dialog()
+            elif cmd == "/mute" and len(parts) > 1 and is_mod:
+                send_net(f"[MOD_MUTE:{parts[1]}]"); poll_chat(once=True)
+            elif cmd == "/unmute" and len(parts) > 1 and is_mod:
+                send_net(f"[MOD_UNMUTE:{parts[1]}]"); poll_chat(once=True)
+            elif cmd == "/clear" and is_mod:
+                send_net("[MOD_CLEAR]"); open(LOCAL_CHAT, "w").close(); poll_chat(once=True)
+            else:
+                sys_note("Commands: /rules • /block <user> • /unblock <user> • /report")
+            return
+        now = time.time()
+        if now - chat_state["last_t"] < 2.5:
+            sys_note("Slow down! Please wait 2.5s between messages."); return
+        clean = censor_chat(txt)
+        if clean.lower() == chat_state["last_msg"].lower():
+            sys_note("Spam filter: Do not repeat the exact same message."); return
+        chat_state["last_t"] = now; chat_state["last_msg"] = clean
+        tag = "[DEV] " if is_mod else ""
+        send_net(f"{tag}[{me}]: {clean}")
+        poll_chat(once=True)
+
     centry.bind("<Return>", post_chat)
     tk.Button(cbar, text="Send", bg="#2563EB", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, command=post_chat).pack(side="right")
 
@@ -674,8 +733,24 @@ def show_main_menu():
                     m = json.loads(line).get("message", "")
                     if m and m not in msgs: msgs.append(m)
         except Exception: pass
+        global_muted = set()
+        visible = []
+        for m in msgs:
+            if m == "[MOD_CLEAR]":
+                visible.clear(); continue
+            if m.startswith("[MOD_MUTE:"):
+                global_muted.add(m[10:-1].lower()); continue
+            if m.startswith("[MOD_UNMUTE:"):
+                global_muted.discard(m[12:-1].lower()); continue
+            if m.startswith("[REPORT]"):
+                continue
+            visible.append(m)
+        local_blocked = {x.lower() for x in prof.get("blocked", [])} | global_muted
         chat_box.config(state="normal"); chat_box.delete("1.0", tk.END)
-        for m in msgs[-35:]: chat_box.insert(tk.END, m + "\n")
+        for m in visible[-35:]:
+            sender = m.split("]:", 1)[0].split("[")[-1].lower() if "]:" in m else ""
+            if sender and sender in local_blocked: continue
+            chat_box.insert(tk.END, censor_chat(m) + "\n")
         chat_box.see(tk.END); chat_box.config(state="disabled")
         try:
             uf = user_path(prof.get("user"))
