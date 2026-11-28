@@ -3,23 +3,34 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
 CHAT_TOPIC = "karlplays70_neon_cyber_dodge_v2_global"
 CHAT_HOST = ".".join(("ntfy", "sh"))
 FLAG = os.path.expanduser("~/.cyber_dodge_installed")
-DATA_F = os.path.expanduser("~/.cyber_dodge_profile.json")
+USERS_DIR = os.path.expanduser("~/.cyber_dodge_users")
+os.makedirs(USERS_DIR, exist_ok=True)
+CUR_F = os.path.join(USERS_DIR, "_current.txt")
 
-def load_prof():
-    if os.path.exists(DATA_F):
-        try: return json.load(open(DATA_F))
+def user_path(u): return os.path.join(USERS_DIR, f"{u}.json")
+
+def load_prof(u=None):
+    if u is None:
+        u = open(CUR_F).read().strip() if os.path.exists(CUR_F) else "Karlplays70"
+    uf = user_path(u)
+    if os.path.exists(uf):
+        try:
+            d = json.load(open(uf)); d.update(last_seen=int(time.time())); json.dump(d, open(uf, "w")); return d
         except Exception: pass
-    return dict(user="Guest", pw="", coins=150, xp=0, best=0, god=False, rainbow=False, friends=list(("Architect_Bot", "TallinnRunner")))
+    d = dict(user=u, pw="1234", coins=150, xp=0, best=0, god=False, rainbow=False, last_seen=int(time.time()), friends=list())
+    json.dump(d, open(uf, "w")); open(CUR_F, "w").write(u); return d
 
 def save_prof(d):
-    json.dump(d, open(DATA_F, "w"))
+    d.update(last_seen=int(time.time()))
+    json.dump(d, open(user_path(d.get("user", "Guest")), "w"))
+    open(CUR_F, "w").write(d.get("user", "Guest"))
 
 prof = load_prof()
 
@@ -36,11 +47,12 @@ def sfx(kind="boing"):
         if subprocess.call(["which", pl], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
             subprocess.Popen([pl, p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); break
 
+LOCAL_CHAT = os.path.join(USERS_DIR, "_chat_history.log")
 def send_net(msg):
-    try:
-        req = urllib.request.Request(f"https://{CHAT_HOST}/{CHAT_TOPIC}", data=msg.encode("utf-8"), headers={"User-Agent": "Mozilla/5.0"})
-        urllib.request.urlopen(req, timeout=4)
-    except Exception: pass
+    stamp = time.strftime("%H:%M")
+    line = f"[{stamp}] {msg}"
+    open(LOCAL_CHAT, "a").write(line + "\n")
+    subprocess.Popen(["curl", "-s", "-d", line, f"https://{CHAT_HOST}/{CHAT_TOPIC}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 def check_update():
     try:
@@ -105,9 +117,18 @@ def show_main_menu():
     tk.Label(left, text=f"LVL {lvl}  •  🪙 {prof.get('coins'):,}  •  🏆 {prof.get('best')}", font=("Sans", 9, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=(0, 10))
     def switch_acc():
         u = simpledialog.askstring("Account Login / Register", "Enter Username:")
-        if not u: return
+        if not u or not u.strip(): return
+        u = u.strip()
         pw = simpledialog.askstring("Account Password", f"Enter Password for {u}:", show="*") or ""
-        prof.update(user=u.strip(), pw=pw); save_prof(prof); send_net(f"🟢 {u.strip()} logged in!"); show_main_menu()
+        uf = user_path(u)
+        if os.path.exists(uf):
+            existing = json.load(open(uf))
+            if existing.get("pw") and existing.get("pw") != pw:
+                sfx("err"); messagebox.showerror("Login Failed", f"Wrong password for {u}!"); return
+            prof.clear(); prof.update(existing)
+        else:
+            prof.clear(); prof.update(load_prof(u)); prof.update(pw=pw)
+        save_prof(prof); send_net(f"🟢 {u} is now online!"); show_main_menu()
     tk.Button(left, text="🔑 Login / Create Account", bg="#2563EB", fg="white", font=("Sans", 9, "bold"), relief="flat", pady=5, command=switch_acc).pack(fill="x", padx=14, pady=3)
     tk.Button(left, text="▶ PLAY ARCADE", bg="#16A34A", fg="white", font=("Sans", 12, "bold"), relief="flat", pady=10, command=launch_game).pack(fill="x", padx=14, pady=12)
 
@@ -115,11 +136,22 @@ def show_main_menu():
     tk.Label(left, text="👥 FRIENDS LIST", font=("Sans", 10, "bold"), fg="#94A3B8", bg="#0F172A").pack(anchor="w", padx=14, pady=(6, 2))
     flb = tk.Listbox(left, bg="#1E293B", fg="#4ADE80", font=("Monospace", 9), relief="flat", height=8)
     flb.pack(fill="x", padx=14, pady=4)
-    for fr in prof.get("friends", []): flb.insert(tk.END, f"● {fr}")
+    for fr in prof.get("friends", []):
+        ff = user_path(fr)
+        if os.path.exists(ff):
+            fd = json.load(open(ff))
+            online = (int(time.time()) - fd.get("last_seen", 0)) < 300
+            flb.insert(tk.END, f"{'🟢' if online else '⚫'} {fr} (LVL {1+(fd.get('xp',0)//250)})")
     def add_friend():
-        fn = simpledialog.askstring("Add Friend", "Enter friend's username:")
-        if fn and fn.strip():
-            prof.get("friends").append(fn.strip()); save_prof(prof); send_net(f"🤝 {prof.get('user')} added {fn.strip()} as a friend!"); show_main_menu()
+        reg = [f[:-5] for f in os.listdir(USERS_DIR) if f.endswith(".json") and f[:-5] != prof.get("user")]
+        hint = f"Registered users on PC: {', '.join(reg)}" if reg else "No other accounts registered yet! Create one via Login/Register."
+        fn = simpledialog.askstring("Add Active Friend", f"{hint}\n\nEnter exact username to add:")
+        if not fn or not fn.strip(): return
+        fn = fn.strip()
+        if not os.path.exists(user_path(fn)) or fn == prof.get("user"):
+            sfx("err"); messagebox.showerror("User Not Found", f"Account '{fn}' does not exist in ~/.cyber_dodge_users/!"); return
+        if fn not in prof.get("friends"):
+            prof.get("friends").append(fn); save_prof(prof); send_net(f"🤝 {prof.get('user')} friended {fn}!"); show_main_menu()
     tk.Button(left, text="➕ Add Friend", bg="#334155", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=add_friend).pack(fill="x", padx=14, pady=4)
 
     # Online Global Chat
@@ -139,15 +171,19 @@ def show_main_menu():
 
     def poll_chat(once=False):
         if not chat_box.winfo_exists(): return
+        msgs = open(LOCAL_CHAT).read().splitlines() if os.path.exists(LOCAL_CHAT) else list()
         try:
-            url = f"https://{CHAT_HOST}/{CHAT_TOPIC}/json?poll=1&since=24h"
-            raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=3).read().decode("utf-8")
-            msgs = [json.loads(line).get("message", "") for line in raw.splitlines() if line.strip() and '"message"' in line]
-            chat_box.config(state="normal"); chat_box.delete("1.0", tk.END)
-            for m in msgs[-35:]: chat_box.insert(tk.END, m + "\n")
-            chat_box.see(tk.END); chat_box.config(state="disabled")
+            url = f"https://{CHAT_HOST}/{CHAT_TOPIC}/json?poll=1&since=12h"
+            raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8.0"}), timeout=2).read().decode("utf-8")
+            for line in raw.splitlines():
+                if '"message"' in line:
+                    m = json.loads(line).get("message", "")
+                    if m and m not in msgs: msgs.append(m)
         except Exception: pass
-        if not once: root.after(4000, poll_chat)
+        chat_box.config(state="normal"); chat_box.delete("1.0", tk.END)
+        for m in msgs[-35:]: chat_box.insert(tk.END, m + "\n")
+        chat_box.see(tk.END); chat_box.config(state="disabled")
+        if not once: root.after(3500, poll_chat)
     poll_chat()
 
 def launch_game():

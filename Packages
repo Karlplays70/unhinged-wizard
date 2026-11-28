@@ -1,14 +1,14 @@
 Package: unhinged-wizard
-Version: 2.0.0
+Version: 2.0.1
 Architecture: all
 Maintainer: Karlplays70 <karl@tallinn.local>
-Depends: python3, python3-tk
+Depends: python3, python3-tk, curl
 Filename: ./unhinged-wizard.deb
-Size: 9342
-MD5sum: 05b1701c4a528e08e92538509fc250fe
-SHA1: cdbf475577abd27ebf0ed4951458c3cfcbce5c0d
-SHA256: 8f2899e7aaad3b2c63621930fdb39d722de6bfe3667fc5a3982b64343a9c1b47
+Size: 9952
+MD5sum: a7e832ab7cd9807591c2511acaf61e25
+SHA1: b4578f3b04083cae29a884d3e7b6b8960e169166
+SHA256: eaafa8eff29bac5ad72b2e4c616a18e375651b70ae6f3008f802f02ad9a27639
 Section: games
 Priority: optional
-Description: Neon Cyber-Dodge v2.0.0 (Online Chat, Accounts, Friends & Owner Studio)
+Description: Neon Cyber-Dodge v2.0.1 (Local User DB, Active Friends & Instant Chat)
 
