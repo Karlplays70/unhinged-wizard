@@ -102,10 +102,10 @@ Architecture: all
 Maintainer: Karlplays70 <karl@tallinn.local>
 Depends: python3, python3-tk, curl, espeak
 Filename: ./unhinged-wizard_2.4.0_all.deb
-Size: 1914
-MD5sum: 0c5aec0342430a86b484e783d999039f
-SHA1: ee8378e69839e29b9ca752d293840c9d67d1b91e
-SHA256: ce043bab46b2a0199a9d75a851c72b083c1fb6ea5ac6b9002ffdcaf4857e74ef
+Size: 19764
+MD5sum: a285b4ab6bc43e247ede010bff236a83
+SHA1: d4af0707f151a493e10de1a9048f9886667942cd
+SHA256: b3990832ab676daadc1cf387c58807f36e320757dfef665e31d7f0220b4e1675
 Section: games
 Priority: optional
 Description: Neon Cyber-Dodge v2.4.0 (Top-5 Leaderboard, Achievements & Boss Rush)
