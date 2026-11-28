@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.4.0"
+VERSION = "2.4.1"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -105,7 +105,7 @@ def check_update():
         res = subprocess.run(["pkexec", "apt", "install", "-y", "/tmp/uw_latest.deb"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         if res.returncode == 0:
             pb.coords(rf, 2, 2, 378, 16)
-            st_lbl.config(text=f"✅ Updated to v{latest}! Relaunching...", fg="#4ADE80")
+            st_lbl.config(text=f"[OK] Updated to v{latest}! Relaunching...", fg="#4ADE80")
             sfx("win")
             root.after(900, lambda: (subprocess.Popen(["/usr/local/bin/unhinged-wizard"]), root.destroy()))
         else:
@@ -265,14 +265,14 @@ def open_owner_studio():
     win = tk.Toplevel(root); win.title("👑 OWNER STUDIO — Karlplays70"); win.geometry("420x390"); win.configure(bg="#0F172A")
     tk.Label(win, text="👑 OWNER STUDIO CONSOLE", font=("Monospace", 13, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=10)
     f = tk.Frame(win, bg="#0F172A"); f.pack(pady=4)
-    tk.Label(f, text="Set Coins (🪙):", fg="white", bg="#0F172A").grid(row=0, column=0, sticky="e", padx=6, pady=4)
+    tk.Label(f, text="Set Coins (¤):", fg="white", bg="#0F172A").grid(row=0, column=0, sticky="e", padx=6, pady=4)
     ec = tk.Entry(f, width=14); ec.insert(0, str(prof.get("coins"))); ec.grid(row=0, column=1)
     tk.Label(f, text="Set XP:", fg="white", bg="#0F172A").grid(row=1, column=0, sticky="e", padx=6, pady=4)
     ex = tk.Entry(f, width=14); ex.insert(0, str(prof.get("xp"))); ex.grid(row=1, column=1)
     tk.Label(f, text="Set Best Score:", fg="white", bg="#0F172A").grid(row=2, column=0, sticky="e", padx=6, pady=4)
     eb = tk.Entry(f, width=14); eb.insert(0, str(prof.get("best"))); eb.grid(row=2, column=1)
     gv = tk.BooleanVar(value=prof.get("god", False))
-    tk.Checkbutton(win, text="Toggle Infinite God Mode (∞ ❤️ & ⚡)", variable=gv, bg="#0F172A", fg="#4ADE80", selectcolor="#1E293B").pack(pady=6)
+    tk.Checkbutton(win, text="Toggle Infinite God Mode (∞ ❤️ & ★)", variable=gv, bg="#0F172A", fg="#4ADE80", selectcolor="#1E293B").pack(pady=6)
     def apply_stats():
         prof.update(coins=int(ec.get() or 0), xp=int(ex.get() or 0), best=int(eb.get() or 0), god=gv.get())
         save_prof(prof); sfx("win"); messagebox.showinfo("Owner Studio", "Account stats updated!")
@@ -288,7 +288,7 @@ def show_main_menu():
     play_bgm()
     open(FLAG, "w").write("1")
     for w in root.winfo_children(): w.destroy()
-    root.title(f"⚡ NEON CYBER-DODGE v{VERSION} — Main Menu"); root.geometry("680x540"); root.configure(bg="#090D16")
+    root.title(f"★ NEON CYBER-DODGE v{VERSION} — Main Menu"); root.geometry("680x540"); root.configure(bg="#090D16")
     root.bind("<Control-Shift-O>", lambda e: open_owner_studio())
     root.bind("<Control-Shift-o>", lambda e: open_owner_studio())
 
@@ -324,16 +324,16 @@ def show_main_menu():
         sv = tk.BooleanVar(value=prof.get("sfx_on", True))
         tk.Checkbutton(w, text="🔊 Enable Synthesized Sound Effects", variable=sv, command=lambda: (prof.update(sfx_on=sv.get()), save_prof(prof)), bg="#0F172A", fg="white", selectcolor="#1E293B", font=("Sans", 10)).pack(pady=3)
         mv = tk.BooleanVar(value=prof.get("music_on", True))
-        tk.Checkbutton(w, text="🎵 Enable Full Menu Anthems", variable=mv, command=lambda: (prof.update(music_on=mv.get()), save_prof(prof), play_bgm() if mv.get() else (bgm_proc.update(active=False), stop_bgm())), bg="#0F172A", fg="white", selectcolor="#1E293B", font=("Sans", 10)).pack(pady=3)
+        tk.Checkbutton(w, text="♪ Enable Full Menu Anthems", variable=mv, command=lambda: (prof.update(music_on=mv.get()), save_prof(prof), play_bgm() if mv.get() else (bgm_proc.update(active=False), stop_bgm())), bg="#0F172A", fg="white", selectcolor="#1E293B", font=("Sans", 10)).pack(pady=3)
         af1 = tk.Frame(w, bg="#0F172A"); af1.pack(pady=2)
-        for ak, al in (("ANTHEM1", "🏆 Baltic Stadium"), ("ANTHEM2", "⚡ Tallinn Overdrive"), ("ANTHEM3", "🌌 Northern Finale")):
+        for ak, al in (("ANTHEM1", "# Baltic Stadium"), ("ANTHEM2", "★ Tallinn Overdrive"), ("ANTHEM3", "🌌 Northern Finale")):
             tk.Button(af1, text=al, bg="#1E293B", fg="#FACC15", font=("Sans", 8, "bold"), relief="flat", padx=6, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=3)
         af2 = tk.Frame(w, bg="#0F172A"); af2.pack(pady=2)
         for ak, al in (("ANTHEM4", "👑 Cyber-Tsar"), ("ANTHEM5", "🚀 Hyperion March"), ("ANTHEM6", "🔥 Emerald Dawn")):
             tk.Button(af2, text=al, bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=6, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=3)
-        tk.Label(w, text="⚡ HYPER-SPEEDCORE + VOCAL LYRICS (240-300 BPM):", fg="#F43F5E", bg="#0F172A", font=("Sans", 8, "bold")).pack(pady=(6, 2))
+        tk.Label(w, text="★ HYPER-SPEEDCORE + VOCAL LYRICS (240-300 BPM):", fg="#F43F5E", bg="#0F172A", font=("Sans", 8, "bold")).pack(pady=(6, 2))
         af3 = tk.Frame(w, bg="#0F172A"); af3.pack(pady=2)
-        for ak, al in (("SPEED1", "⚡ 240 BPM Tallinn"), ("SPEED2", "🔥 260 BPM Laser"), ("SPEED3", "💀 300 BPM Warp")):
+        for ak, al in (("SPEED1", "★ 240 BPM Tallinn"), ("SPEED2", "🔥 260 BPM Laser"), ("SPEED3", "💀 300 BPM Warp")):
             tk.Button(af3, text=al, bg="#881337", fg="#FFE4E6", font=("Sans", 8, "bold"), relief="flat", padx=6, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=3)
         af3b = tk.Frame(w, bg="#0F172A"); af3b.pack(pady=2)
         tk.Button(af3b, text="💥 500 BPM EXTRATONE", bg="#BE123C", fg="#FACC15", font=("Sans", 8, "bold"), relief="flat", padx=10, pady=3, command=lambda: (prof.update(track="SPEED500", music_on=True), save_prof(prof), play_bgm())).pack()
@@ -355,7 +355,7 @@ def show_main_menu():
         def chg_pw():
             npw = simpledialog.askstring("Change Password", f"New password for {prof.get('user')}:", show="*")
             if npw is not None: prof.update(pw=npw); save_prof(prof); sfx("win"); messagebox.showinfo("Updated", "Password changed!")
-        tk.Button(w, text="🔑 Change Account Password", bg="#334155", fg="white", font=("Sans", 9, "bold"), relief="flat", width=24, pady=4, command=chg_pw).pack(pady=4)
+        tk.Button(w, text="• Change Account Password", bg="#334155", fg="white", font=("Sans", 9, "bold"), relief="flat", width=24, pady=4, command=chg_pw).pack(pady=4)
         tk.Button(w, text="🧹 Clear Local Chat Log", bg="#334155", fg="white", font=("Sans", 9, "bold"), relief="flat", width=24, pady=4, command=lambda: (os.path.exists(LOCAL_CHAT) and os.remove(LOCAL_CHAT), show_main_menu(), w.destroy())).pack(pady=4)
         tk.Button(w, text="🧙 Replay Setup Wizard", bg="#7C3AED", fg="white", font=("Sans", 9, "bold"), relief="flat", width=24, pady=4, command=lambda: (w.destroy(), os.path.exists(FLAG) and os.remove(FLAG), start_wizard())).pack(pady=4)
 
@@ -374,8 +374,8 @@ def show_main_menu():
         prof.clear(); prof.update(latest_me)
         reqs = list(prof.get("requests", []))
         history = list(prof.get("notifs", []))
-        w = tk.Toplevel(root); w.title("🔔 Notifications"); w.geometry("430x380"); w.configure(bg="#0F172A")
-        tk.Label(w, text="🔔 ALL NOTIFICATIONS", font=("Monospace", 12, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=(10, 4))
+        w = tk.Toplevel(root); w.title("! Notifications"); w.geometry("430x380"); w.configure(bg="#0F172A")
+        tk.Label(w, text="! ALL NOTIFICATIONS", font=("Monospace", 12, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=(10, 4))
         for sender in reqs:
             row = tk.Frame(w, bg="#1E293B"); row.pack(fill="x", padx=14, pady=3)
             tk.Label(row, text=f"📨 Friend Request: {sender}", font=("Sans", 9, "bold"), fg="white", bg="#1E293B").pack(side="left", padx=8, pady=5)
@@ -406,7 +406,7 @@ def show_main_menu():
         tk.Button(w, text="🧹 Clear History", bg="#334155", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=10, pady=4, command=clear_n).pack(pady=(0, 10))
 
     top = tk.Frame(root, bg="#0F172A", height=44); top.pack(fill="x")
-    tk.Label(top, text=f"⚡ NEON CYBER-DODGE v{VERSION}", font=("Monospace", 13, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=14, pady=8)
+    tk.Label(top, text=f"★ NEON CYBER-DODGE v{VERSION}", font=("Monospace", 13, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=14, pady=8)
 
     # Hamburger Menu Button (contains Changelog, Settings, Information, Updates)
     h_btn = tk.Menubutton(top, text="☰", font=("Sans", 13, "bold"), bg="#1E293B", fg="white", relief="flat", padx=10)
@@ -429,7 +429,7 @@ def show_main_menu():
 
     # Visible Notification Bell Button on Top Bar
     rcount = len(prof.get("requests", []))
-    notif_btn = tk.Button(top, text=f"🔔 {rcount}", font=("Sans", 9, "bold"), bg="#D97706" if rcount > 0 else "#1E293B", fg="white", relief="flat", padx=10, pady=4, command=open_notifs)
+    notif_btn = tk.Button(top, text=f"! {rcount}", font=("Sans", 9, "bold"), bg="#D97706" if rcount > 0 else "#1E293B", fg="white", relief="flat", padx=10, pady=4, command=open_notifs)
     notif_btn.pack(side="right", padx=4, pady=7)
 
     lyr_bar = tk.Label(root, text="", font=("Monospace", 9, "bold"), fg="#F43F5E", bg="#020617", pady=3)
@@ -466,9 +466,9 @@ def show_main_menu():
             "🎤 Karlplays70 on the throne — cyber legend stands alone!"
         ),
         SPEED500=(
-            "⚡ FIVE HUNDRED BEATS PER MINUTE — HYPERDRIVE IGNITION!",
-            "⚡ TALLINN TO RIGA TO VILNIUS IN A FLASH OF NEON LIGHT!",
-            "⚡ ZERO GRAVITY — PURE BALTIC EXTRATONE SUPREMACY!"
+            "★ FIVE HUNDRED BEATS PER MINUTE — HYPERDRIVE IGNITION!",
+            "★ TALLINN TO RIGA TO VILNIUS IN A FLASH OF NEON LIGHT!",
+            "★ ZERO GRAVITY — PURE BALTIC EXTRATONE SUPREMACY!"
         )
     )
     l_idx = dict(i=0)
@@ -481,7 +481,7 @@ def show_main_menu():
             l_idx.update(i=l_idx.get("i") + 1)
             root.after(1450, tick_lyrics)
         else:
-            lyr_bar.config(text=f"🎵 Now Playing: {tr}", fg="#94A3B8")
+            lyr_bar.config(text=f"♪ Now Playing: {tr}", fg="#94A3B8")
             root.after(1200, tick_lyrics)
     tick_lyrics()
     body = tk.Frame(root, bg="#090D16"); body.pack(fill="both", expand=True, padx=14, pady=8)
@@ -490,9 +490,9 @@ def show_main_menu():
 
     # Account & Play Panel
     lvl = 1 + (prof.get("xp") // 250)
-    tk.Label(left, text=f"👤 {prof.get('user')}", font=("Sans", 13, "bold"), fg="white", bg="#0F172A").pack(pady=(12, 2))
+    tk.Label(left, text=f"@ {prof.get('user')}", font=("Sans", 13, "bold"), fg="white", bg="#0F172A").pack(pady=(12, 2))
     def fmt_n(n): return f"{n/1e12:.1f}T" if n>=1e12 else (f"{n/1e9:.1f}B" if n>=1e9 else (f"{n/1e6:.1f}M" if n>=1e6 else f"{n:,}"))
-    tk.Label(left, text=f"LVL {lvl} • 🪙 {fmt_n(prof.get('coins'))} • 🏆 {fmt_n(prof.get('best'))}", font=("Sans", 9, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=(0, 10))
+    tk.Label(left, text=f"LVL {lvl} • ¤ {fmt_n(prof.get('coins'))} • # {fmt_n(prof.get('best'))}", font=("Sans", 9, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=(0, 10))
     def find_user_file(name):
         for f in os.listdir(USERS_DIR):
             if f.endswith(".json") and f[:-5].lower() == name.lower():
@@ -520,34 +520,34 @@ def show_main_menu():
             sfx("err"); messagebox.showerror("Username Taken", f"The username '{u}' is already taken! Pick another."); return
         pw = simpledialog.askstring("Create Password", f"Set password for {u}:", show="*")
         if pw is None: return
-        prof.clear(); prof.update(load_prof(u)); prof.update(pw=pw); save_prof(prof); send_net(f"✨ New player {u} registered!"); show_main_menu()
+        prof.clear(); prof.update(load_prof(u)); prof.update(pw=pw); save_prof(prof); send_net(f"+ New player {u} registered!"); show_main_menu()
 
     ab = tk.Frame(left, bg="#0F172A"); ab.pack(fill="x", padx=14, pady=3)
-    tk.Button(ab, text="🔑 Login", bg="#2563EB", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=do_login).pack(side="left", fill="x", expand=True, padx=(0,2))
-    tk.Button(ab, text="✨ Register", bg="#7C3AED", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=do_register).pack(side="right", fill="x", expand=True, padx=(2,0))
+    tk.Button(ab, text="• Login", bg="#2563EB", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=do_login).pack(side="left", fill="x", expand=True, padx=(0,2))
+    tk.Button(ab, text="+ Register", bg="#7C3AED", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=do_register).pack(side="right", fill="x", expand=True, padx=(2,0))
     def unlock_ach(key, title, reward=250):
         achs = prof.get("achs", list())
         if key not in achs:
             achs.append(key); prof.update(achs=achs, coins=prof.get("coins")+reward); save_prof(prof); sfx("win")
-            messagebox.showinfo("🏅 Achievement!", f"{title}\n+{reward} Coins!")
+            messagebox.showinfo("* Achievement!", f"{title}\n+{reward} Coins!")
 
     def open_achievements():
-        w = tk.Toplevel(root); w.title("🏅 Achievements"); w.geometry("400x310"); w.configure(bg="#0F172A")
-        tk.Label(w, text="🏅 UNLOCKABLE ACHIEVEMENTS", font=("Sans", 12, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=8)
+        w = tk.Toplevel(root); w.title("* Achievements"); w.geometry("400x310"); w.configure(bg="#0F172A")
+        tk.Label(w, text="* UNLOCKABLE ACHIEVEMENTS", font=("Sans", 12, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=8)
         owned = prof.get("achs", list())
-        for k, lbl in (("FIRST_BOSS", "👾 Beat 1st Boss (+250)"), ("SPEED500", "⚡ Play 500 BPM (+250)")):
+        for k, lbl in (("FIRST_BOSS", "👾 Beat 1st Boss (+250)"), ("SPEED500", "★ Play 500 BPM (+250)")):
             ok = k in owned
-            tk.Label(w, text=f"{'✅' if ok else '🔒'} {lbl}", fg="#4ADE80" if ok else "#94A3B8", bg="#1E293B", padx=8, pady=5).pack(fill="x", padx=14, pady=4)
+            tk.Label(w, text=f"{'[OK]' if ok else '[X]'} {lbl}", fg="#4ADE80" if ok else "#94A3B8", bg="#1E293B", padx=8, pady=5).pack(fill="x", padx=14, pady=4)
 
     def open_shop():
-        w = tk.Toplevel(root); w.title("🛒 Coin Shop"); w.geometry("460x410"); w.configure(bg="#0F172A")
-        bal_lbl = tk.Label(w, text=f"🛒 CYBER COIN SHOP   •   Balance: 🪙 {fmt_n(prof.get('coins'))}", font=("Monospace", 11, "bold"), fg="#FACC15", bg="#0F172A")
+        w = tk.Toplevel(root); w.title("+ Coin Shop"); w.geometry("460x410"); w.configure(bg="#0F172A")
+        bal_lbl = tk.Label(w, text=f"+ CYBER COIN SHOP   •   Balance: ¤ {fmt_n(prof.get('coins'))}", font=("Monospace", 11, "bold"), fg="#FACC15", bg="#0F172A")
         bal_lbl.pack(pady=12)
         items = (
             ("rainbow", "🌈 Rainbow Plasma Ship", "Animated rainbow hull & laser", 5000),
             ("gold_ship", "💛 Golden Sovereign Ship", "Gold hull + 50% bonus coins", 15000),
             ("magnet", "🧲 Coin Orb Magnet", "Pulls golden orbs toward ship", 2500),
-            ("start_lasers", "⚡ Overcharged Start (6x)", "Start every game with 6 lasers", 3000),
+            ("start_lasers", "★ Overcharged Start (6x)", "Start every game with 6 lasers", 3000),
             ("god", "👑 Infinite God Mode", "Permanent ∞ Lives & ∞ Lasers", 50000),
         )
         for key, title, desc, price in items:
@@ -558,20 +558,20 @@ def show_main_menu():
             tk.Label(inf, text=desc, font=("Sans", 8), fg="#94A3B8", bg="#1E293B", anchor="w").pack(fill="x")
             def buy(k=key, pr=price, tit=title):
                 if (prof.get(k) >= 6 if k == "start_lasers" else prof.get(k)): return
-                if prof.get("coins") < pr: sfx("err"); messagebox.showerror("Not Enough Coins", f"You need {pr:,} 🪙!"); return
+                if prof.get("coins") < pr: sfx("err"); messagebox.showerror("Not Enough Coins", f"You need {pr:,} ¤!"); return
                 prof.update(coins=prof.get("coins") - pr)
                 prof.update({k: 6 if k == "start_lasers" else True})
-                save_prof(prof); push_notif(prof.get("user"), f"🛒 Purchased {tit}!"); sfx("win"); w.destroy(); show_main_menu(); open_shop()
-            tk.Button(row, text="✔ OWNED" if owned else f"Buy ({fmt_n(price)}🪙)", bg="#16A34A" if owned else "#D97706", fg="white", font=("Sans", 8, "bold"), relief="flat", width=13, command=buy).pack(side="right", padx=8, pady=6)
+                save_prof(prof); push_notif(prof.get("user"), f"+ Purchased {tit}!"); sfx("win"); w.destroy(); show_main_menu(); open_shop()
+            tk.Button(row, text="✔ OWNED" if owned else f"Buy ({fmt_n(price)}¤)", bg="#16A34A" if owned else "#D97706", fg="white", font=("Sans", 8, "bold"), relief="flat", width=13, command=buy).pack(side="right", padx=8, pady=6)
 
-    tk.Button(left, text="🛒 COIN SHOP", bg="#D97706", fg="white", font=("Sans", 10, "bold"), relief="flat", pady=6, command=open_shop).pack(fill="x", padx=14, pady=(6, 4))
-    tk.Button(left, text="▶ PLAY ARCADE", bg="#16A34A", fg="white", font=("Sans", 12, "bold"), relief="flat", pady=10, command=launch_game).pack(fill="x", padx=14, pady=(4, 10))
+    tk.Button(left, text="+ COIN SHOP", bg="#D97706", fg="white", font=("Sans", 10, "bold"), relief="flat", pady=6, command=open_shop).pack(fill="x", padx=14, pady=(6, 4))
+    tk.Button(left, text="► PLAY ARCADE", bg="#16A34A", fg="white", font=("Sans", 12, "bold"), relief="flat", pady=10, command=launch_game).pack(fill="x", padx=14, pady=(4, 10))
 
     # Animated Tux Mascot
     tux_cv = tk.Canvas(left, width=220, height=96, bg="#0F172A", highlightthickness=0)
     tux_cv.pack(pady=(2, 2))
-    tux_st = dict(f=0, msg="🐧 Ready to dodge!")
-    quotes = ("🐧 Linux Mint FTW!", "🐧 Watch out for Steel Walls!", "🐧 Stack anthems in Mashup Mode!", "🐧 Fire lasers with SPACE!", "🐧 Tallinn Cyber-Pilot!")
+    tux_st = dict(f=0, msg="TUX: Ready to dodge!")
+    quotes = ("TUX: Linux Mint FTW!", "TUX: Watch out for Steel Walls!", "TUX: Stack anthems in Mashup Mode!", "TUX: Fire lasers with SPACE!", "TUX: Tallinn Cyber-Pilot!")
     tux_cv.bind("<Button-1>", lambda e: (sfx("boing"), tux_st.update(msg=random.choice(quotes))))
 
     def anim_tux():
@@ -608,7 +608,7 @@ def show_main_menu():
     anim_tux()
 
     # Friends List
-    tk.Label(left, text="👥 FRIENDS LIST", font=("Sans", 10, "bold"), fg="#94A3B8", bg="#0F172A").pack(anchor="w", padx=14, pady=(6, 2))
+    tk.Label(left, text="• FRIENDS LIST", font=("Sans", 10, "bold"), fg="#94A3B8", bg="#0F172A").pack(anchor="w", padx=14, pady=(6, 2))
     flb = tk.Listbox(left, bg="#1E293B", fg="#4ADE80", font=("Monospace", 9), relief="flat", height=5)
     flb.pack(fill="x", padx=14, pady=4)
     for fr in prof.get("friends", []):
@@ -645,8 +645,8 @@ def show_main_menu():
             json.dump(td, open(tf, "w"))
             push_notif(match, f"📨 Friend request received from {prof.get('user')}!")
         sfx("win"); send_net(f"📨 {prof.get('user')} sent a friend request to {match}!")
-        messagebox.showinfo("Request Sent", f"Friend request sent to {match}!\nThey will see a 🔔 notification in their top bar.")
-    tk.Button(left, text="➕ Add Friend", bg="#334155", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=add_friend).pack(fill="x", padx=14, pady=4)
+        messagebox.showinfo("Request Sent", f"Friend request sent to {match}!\nThey will see a ! notification in their top bar.")
+    tk.Button(left, text="+ Add Friend", bg="#334155", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=add_friend).pack(fill="x", padx=14, pady=4)
 
     # Online Global Chat
     tk.Label(right, text="🌐 GLOBAL ONLINE CHAT", font=("Sans", 11, "bold"), fg="#38BDF8", bg="#0F172A").pack(anchor="w", padx=12, pady=(10, 4))
@@ -684,7 +684,7 @@ def show_main_menu():
                 prev_n = len(prof.get("requests", []))
                 new_reqs = fresh.get("requests", [])
                 prof.update(requests=new_reqs, friends=fresh.get("friends", prof.get("friends", [])))
-                notif_btn.config(text=f"🔔 {len(new_reqs)}", bg="#D97706" if len(new_reqs) > 0 else "#1E293B")
+                notif_btn.config(text=f"! {len(new_reqs)}", bg="#D97706" if len(new_reqs) > 0 else "#1E293B")
                 if len(new_reqs) > prev_n: sfx("win")
         except Exception: pass
         if not once: root.after(3500, poll_chat)
@@ -693,10 +693,10 @@ def show_main_menu():
 def launch_game():
     bgm_proc.update(active=False); stop_bgm()
     for w in root.winfo_children(): w.destroy()
-    root.title(f"⚡ NEON CYBER-DODGE v{VERSION} — Arcade"); root.geometry("580x760"); root.configure(bg="#090D16")
+    root.title(f"★ NEON CYBER-DODGE v{VERSION} — Arcade"); root.geometry("580x760"); root.configure(bg="#090D16")
     top = tk.Frame(root, bg="#0F172A", height=36); top.pack(fill="x")
     tk.Button(top, text="🏠 Menu", font=("Sans", 8, "bold"), bg="#334155", fg="white", relief="flat", command=show_main_menu).pack(side="left", padx=6, pady=4)
-    tk.Label(top, text=f"👤 {prof.get('user')}", font=("Monospace", 9, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=6)
+    tk.Label(top, text=f"@ {prof.get('user')}", font=("Monospace", 9, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=6)
     mbar = tk.Frame(root, bg="#1E293B", height=34); mbar.pack(fill="x")
     st = dict(mode="CLASSIC", x=290, vx=0, score=0, combo=1, wave=1, lives=999 if prof.get("god") else 3, emp=999 if prof.get("god") else prof.get("start_lasers", 3), shield=0, rapid_t=0, lt=0, lx=290, ly=0, cd=0, fire_held=False, shake=0, alive=True, tick=0, banner="")
     haz, bullets, e_shots, drops, parts = list(), list(), list(), list(), list()
@@ -716,10 +716,10 @@ def launch_game():
         st.update(mode=m, x=290, vx=0, score=0, combo=1, wave=1, lives=1 if m=="HARDCORE" else (999 if (m=="ZEN" or prof.get("god")) else 3), emp=999 if (m=="RUSH" or prof.get("god")) else prof.get("start_lasers", 3), shield=0, rapid_t=0, lt=0, shake=0, alive=True, tick=0)
         for bm, b in mbtns.items(): b.config(bg="#7C3AED" if bm==m else "#0F172A")
     mbtns = dict()
-    for mk, ml in (("CLASSIC", "⚡ Classic"), ("HARDCORE", "💀 Hard"), ("RUSH", "🔥 Rush"), ("MIRROR", "🪞 Mirror"), ("CHAOS", "🌪️ Chaos"), ("BOSSRUSH", "⚔️ Boss"), ("ZEN", "🧘 Zen")):
+    for mk, ml in (("CLASSIC", "★ Classic"), ("HARDCORE", "💀 Hard"), ("RUSH", "🔥 Rush"), ("MIRROR", "🪞 Mirror"), ("CHAOS", "🌪️ Chaos"), ("BOSSRUSH", "X Boss"), ("ZEN", "🧘 Zen")):
         b = tk.Button(mbar, text=ml, font=("Sans", 7, "bold"), bg="#7C3AED" if mk=="CLASSIC" else "#0F172A", fg="white", relief="flat", padx=4, command=lambda k=mk: set_mode(k)); b.pack(side="left", padx=2, pady=4); mbtns.update({mk: b})
-    god_btn = tk.Button(mbar, text="👑 INF OWNED" if prof.get("god") else "👑 ∞❤️⚡ (50k)", font=("Sans", 8, "bold"), bg="#16A34A" if prof.get("god") else "#9333EA", fg="white", relief="flat", padx=5, command=buy_god); god_btn.pack(side="right", padx=3, pady=4)
-    tk.Button(mbar, text="🛒 +1⚡ (50)", font=("Sans", 8, "bold"), bg="#D97706", fg="white", relief="flat", padx=5, command=buy_laser).pack(side="right", padx=3, pady=4)
+    god_btn = tk.Button(mbar, text="👑 INF OWNED" if prof.get("god") else "👑 ∞❤️★ (50k)", font=("Sans", 8, "bold"), bg="#16A34A" if prof.get("god") else "#9333EA", fg="white", relief="flat", padx=5, command=buy_god); god_btn.pack(side="right", padx=3, pady=4)
+    tk.Button(mbar, text="+ +1★ (50)", font=("Sans", 8, "bold"), bg="#D97706", fg="white", relief="flat", padx=5, command=buy_laser).pack(side="right", padx=3, pady=4)
     bg_map = dict(CYBER="#090D16", CRIMSON="#1C090D", MATRIX="#06170E")
     cv = tk.Canvas(root, width=580, height=690, bg=bg_map.get(prof.get("theme", "CYBER"), "#090D16"), highlightthickness=0); cv.pack()
     def add_xp(a):
@@ -806,7 +806,7 @@ def launch_game():
                 cv.create_rectangle(bx-60+ox_s, 62, bx+60+ox_s, 69, fill="#1E293B", outline="white")
                 cv.create_rectangle(bx-60+ox_s, 62, bx-60+int(120*max(0, boss.get("hp"))/boss.get("max_hp"))+ox_s, 69, fill="#F43F5E", outline="")
                 if boss.get("hp") <= 0:
-                    boss.update(active=False); boom(bx, 100, "#FACC15", 30); sfx("win"); st.update(wave=st.get("wave")+1, emp=st.get("emp")+1, score=st.get("score")+500, shake=12); prof.update(coins=prof.get("coins")+500); save_prof(prof); add_xp(200); set_banner("🏆 BOSS DESTROYED! +500 COINS!")
+                    boss.update(active=False); boom(bx, 100, "#FACC15", 30); sfx("win"); st.update(wave=st.get("wave")+1, emp=st.get("emp")+1, score=st.get("score")+500, shake=12); prof.update(coins=prof.get("coins")+500); save_prof(prof); add_xp(200); set_banner("# BOSS DESTROYED! +500 COINS!")
             kes = list()
             for es in e_shots:
                 ny = es.get("y")+7.5; es.update(y=ny); ex = es.get("x"); cv.create_oval(ex-6+ox_s, ny-6, ex+6+ox_s, ny+6, fill="#F43F5E", outline="#FACC15")
@@ -824,12 +824,12 @@ def launch_game():
             for d in drops:
                 ny = d.get("y")+4.8; dx = d.get("x")+((px-d.get("x"))*0.09 if prof.get("magnet") else 0); d.update(y=ny, x=dx); dk = d.get("kind")
                 cv.create_oval(dx-12+ox_s, ny-12, dx+12+ox_s, ny+12, fill="#FACC15" if dk=="COIN" else ("#38BDF8" if dk=="SHIELD" else "#A855F7"), outline="white", width=2)
-                cv.create_text(dx+ox_s, ny, text="🪙" if dk=="COIN" else ("🛡️" if dk=="SHIELD" else "⚡"), font=("Sans", 9))
+                cv.create_text(dx+ox_s, ny, text="¤" if dk=="COIN" else ("🛡️" if dk=="SHIELD" else "★"), font=("Sans", 9))
                 if abs(dx-px) < 28 and 595 < ny < 640:
                     sfx("win")
                     if dk == "COIN": prof.update(coins=prof.get("coins")+(38 if prof.get("gold_ship") else 25)); save_prof(prof); add_xp(50)
                     elif dk == "SHIELD": st.update(shield=1); set_banner("🛡️ PLASMA SHIELD EQUIPPED!")
-                    else: st.update(rapid_t=240); set_banner("⚡ RAPID CANNONS OVERDRIVE!")
+                    else: st.update(rapid_t=240); set_banner("★ RAPID CANNONS OVERDRIVE!")
                 elif ny < 710: kd_list.append(d)
             drops[:] = kd_list
             if st.get("lt") > 0:
@@ -850,8 +850,8 @@ def launch_game():
         hp_s = "∞" if (m=="ZEN" or prof.get("god")) else str(st.get("lives"))
         em_s = "∞" if (m=="RUSH" or prof.get("god")) else str(st.get("emp"))
         cv.create_text(16, 20, text=f"SCORE: {st.get('score')} (x{st.get('combo')})", fill="white", font=("Monospace", 11, "bold"), anchor="w")
-        cv.create_text(290, 20, text=f"🪙 {fmt_n(prof.get('coins'))} | WAVE {st.get('wave')}", fill="#FACC15", font=("Monospace", 11, "bold"))
-        cv.create_text(564, 20, text=f"❤️ {hp_s}  ⚡ {em_s}", fill="#4ADE80", font=("Monospace", 11, "bold"), anchor="e")
+        cv.create_text(290, 20, text=f"¤ {fmt_n(prof.get('coins'))} | WAVE {st.get('wave')}", fill="#FACC15", font=("Monospace", 11, "bold"))
+        cv.create_text(564, 20, text=f"❤️ {hp_s}  ★ {em_s}", fill="#4ADE80", font=("Monospace", 11, "bold"), anchor="e")
         cv.create_rectangle(16, 36, 564, 48, fill="#1E293B", outline="#334155")
         cv.create_rectangle(16, 36, 16+int(548*(xpi/250.0)), 48, fill="#A855F7", outline="")
         cv.create_text(290, 42, text=f"[{m}] LVL {lvl} • XP: {xpi}/250", fill="white", font=("Sans", 8, "bold"))

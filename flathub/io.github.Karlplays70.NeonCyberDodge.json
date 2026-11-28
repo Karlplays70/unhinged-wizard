@@ -8,7 +8,8 @@
     "--socket=x11",
     "--socket=wayland",
     "--socket=pulseaudio",
-    "--share=network"
+    "--share=network",
+    "--filesystem=/usr/share/fonts:ro"
   ],
   "modules": [
     {
@@ -22,9 +23,8 @@
       ],
       "sources": [
         {
-          "type": "git",
-          "url": "https://github.com",
-          "branch": "main"
+          "type": "dir",
+          "path": ".."
         }
       ]
     }
