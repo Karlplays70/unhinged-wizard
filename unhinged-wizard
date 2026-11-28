@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.0.3"
+VERSION = "2.0.4"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -24,8 +24,17 @@ def load_prof(u=None):
         try:
             d = json.load(open(uf)); d.update(last_seen=int(time.time())); json.dump(d, open(uf, "w")); return d
         except Exception: pass
-    d = dict(user=u, pw="1234", coins=150, xp=0, best=0, god=False, rainbow=False, last_seen=int(time.time()), friends=list(), requests=list(), sfx_on=True)
+    d = dict(user=u, pw="1234", coins=150, xp=0, best=0, god=False, rainbow=False, last_seen=int(time.time()), friends=list(), requests=list(), notifs=list(), sfx_on=True)
     json.dump(d, open(uf, "w")); open(CUR_F, "w").write(u); return d
+
+def push_notif(target_user, text):
+    tf = user_path(target_user)
+    if os.path.exists(tf):
+        td = json.load(open(tf))
+        td.setdefault("notifs", []).append(f"[{time.strftime('%H:%M')}] {text}")
+        td["notifs"] = td["notifs"][-30:]
+        json.dump(td, open(tf, "w"))
+        if target_user == prof.get("user"): prof.update(notifs=td["notifs"])
 
 def save_prof(d):
     d.update(last_seen=int(time.time()))
@@ -150,28 +159,37 @@ def show_main_menu():
         latest_me = load_prof(prof.get("user"))
         prof.clear(); prof.update(latest_me)
         reqs = list(prof.get("requests", []))
-        if not reqs:
-            messagebox.showinfo("🔔 Notifications", "No pending friend requests right now!"); return
-        w = tk.Toplevel(root); w.title("🔔 Friend Requests"); w.geometry("380x280"); w.configure(bg="#0F172A")
-        tk.Label(w, text="🔔 INCOMING FRIEND REQUESTS", font=("Monospace", 11, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=10)
+        history = list(prof.get("notifs", []))
+        w = tk.Toplevel(root); w.title("🔔 Notifications"); w.geometry("430x380"); w.configure(bg="#0F172A")
+        tk.Label(w, text="🔔 ALL NOTIFICATIONS", font=("Monospace", 12, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=(10, 4))
         for sender in reqs:
-            row = tk.Frame(w, bg="#1E293B"); row.pack(fill="x", padx=14, pady=4)
-            tk.Label(row, text=f"👤 {sender}", font=("Sans", 10, "bold"), fg="white", bg="#1E293B").pack(side="left", padx=10, pady=6)
+            row = tk.Frame(w, bg="#1E293B"); row.pack(fill="x", padx=14, pady=3)
+            tk.Label(row, text=f"📨 Friend Request: {sender}", font=("Sans", 9, "bold"), fg="white", bg="#1E293B").pack(side="left", padx=8, pady=5)
             def acc(s=sender):
                 if s in prof.get("requests", []): prof.get("requests").remove(s)
                 if s not in prof.get("friends", []): prof.get("friends").append(s)
-                save_prof(prof)
+                save_prof(prof); push_notif(prof.get("user"), f"🤝 You are now friends with {s}!")
                 sf = user_path(s)
                 if os.path.exists(sf):
                     sd = json.load(open(sf))
                     if prof.get("user") not in sd.get("friends", []): sd.setdefault("friends", []).append(prof.get("user"))
-                    json.dump(sd, open(sf, "w"))
+                    json.dump(sd, open(sf, "w")); push_notif(s, f"🤝 {prof.get('user')} accepted your friend request!")
                 sfx("win"); send_net(f"🤝 {prof.get('user')} accepted {s}'s friend request!"); w.destroy(); show_main_menu()
             def dec(s=sender):
                 if s in prof.get("requests", []): prof.get("requests").remove(s)
-                save_prof(prof); w.destroy(); show_main_menu()
-            tk.Button(row, text="✔ Accept", bg="#16A34A", fg="white", font=("Sans", 8, "bold"), relief="flat", command=acc).pack(side="right", padx=4, pady=4)
-            tk.Button(row, text="✖", bg="#DC2626", fg="white", font=("Sans", 8, "bold"), relief="flat", command=dec).pack(side="right", padx=2, pady=4)
+                save_prof(prof); push_notif(prof.get("user"), f"✖ Declined friend request from {s}."); w.destroy(); show_main_menu()
+            tk.Button(row, text="✔", bg="#16A34A", fg="white", font=("Sans", 8, "bold"), relief="flat", command=acc).pack(side="right", padx=3, pady=3)
+            tk.Button(row, text="✖", bg="#DC2626", fg="white", font=("Sans", 8, "bold"), relief="flat", command=dec).pack(side="right", padx=2, pady=3)
+        nbox = tk.Text(w, bg="#020617", fg="#E2E8F0", font=("Monospace", 9), relief="flat", wrap="word")
+        nbox.pack(fill="both", expand=True, padx=14, pady=6)
+        if history:
+            for item in reversed(history): nbox.insert(tk.END, item + "\n")
+        else:
+            nbox.insert("1.0", "No notifications logged yet.\n")
+        nbox.config(state="disabled")
+        def clear_n():
+            prof.update(notifs=list()); save_prof(prof); w.destroy()
+        tk.Button(w, text="🧹 Clear History", bg="#334155", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=10, pady=4, command=clear_n).pack(pady=(0, 10))
 
     top = tk.Frame(root, bg="#0F172A", height=44); top.pack(fill="x")
     tk.Label(top, text=f"⚡ NEON CYBER-DODGE v{VERSION}", font=("Monospace", 13, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=14, pady=8)
@@ -182,10 +200,15 @@ def show_main_menu():
     h_menu.add_command(label="📜 Changelog", command=open_changelog)
     h_menu.add_command(label="⚙️ Settings", command=open_settings)
     h_menu.add_command(label="ℹ️ Information", command=open_info)
-    h_menu.add_separator()
-    h_menu.add_command(label="🔄 Check Updates", command=check_update)
     h_btn.config(menu=h_menu)
     h_btn.pack(side="right", padx=(4, 12), pady=7)
+    def silent_ver_badge():
+        try:
+            latest = urllib.request.urlopen(urllib.request.Request(REPO_VER, headers={"User-Agent": "Mozilla/5.0"}), timeout=3).read().decode("utf-8").strip()
+            if latest and latest != VERSION and h_btn.winfo_exists():
+                h_btn.config(text="☰ !", fg="#FACC15")
+        except Exception: pass
+    root.after(600, silent_ver_badge)
 
     # Visible Notification Bell Button on Top Bar
     rcount = len(prof.get("requests", []))
@@ -199,7 +222,8 @@ def show_main_menu():
     # Account & Play Panel
     lvl = 1 + (prof.get("xp") // 250)
     tk.Label(left, text=f"👤 {prof.get('user')}", font=("Sans", 13, "bold"), fg="white", bg="#0F172A").pack(pady=(12, 2))
-    tk.Label(left, text=f"LVL {lvl}  •  🪙 {prof.get('coins'):,}  •  🏆 {prof.get('best')}", font=("Sans", 9, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=(0, 10))
+    def fmt_n(n): return f"{n/1e12:.1f}T" if n>=1e12 else (f"{n/1e9:.1f}B" if n>=1e9 else (f"{n/1e6:.1f}M" if n>=1e6 else f"{n:,}"))
+    tk.Label(left, text=f"LVL {lvl} • 🪙 {fmt_n(prof.get('coins'))} • 🏆 {fmt_n(prof.get('best'))}", font=("Sans", 9, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=(0, 10))
     def find_user_file(name):
         for f in os.listdir(USERS_DIR):
             if f.endswith(".json") and f[:-5].lower() == name.lower():
@@ -271,6 +295,7 @@ def show_main_menu():
         if prof.get("user") not in td.get("requests", []):
             td.setdefault("requests", []).append(prof.get("user"))
             json.dump(td, open(tf, "w"))
+            push_notif(match, f"📨 Friend request received from {prof.get('user')}!")
         sfx("win"); send_net(f"📨 {prof.get('user')} sent a friend request to {match}!")
         messagebox.showinfo("Request Sent", f"Friend request sent to {match}!\nThey will see a 🔔 notification in their top bar.")
     tk.Button(left, text="➕ Add Friend", bg="#334155", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=add_friend).pack(fill="x", padx=14, pady=4)
@@ -323,7 +348,6 @@ def launch_game():
     top = tk.Frame(root, bg="#0F172A", height=36); top.pack(fill="x")
     tk.Button(top, text="🏠 Menu", font=("Sans", 8, "bold"), bg="#334155", fg="white", relief="flat", command=show_main_menu).pack(side="left", padx=6, pady=4)
     tk.Label(top, text=f"👤 {prof.get('user')}", font=("Monospace", 9, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=6)
-    tk.Button(top, text="🔄 Updates", font=("Sans", 8, "bold"), bg="#1D4ED8", fg="white", relief="flat", command=check_update).pack(side="right", padx=6, pady=4)
     mbar = tk.Frame(root, bg="#1E293B", height=34); mbar.pack(fill="x")
     st = dict(mode="CLASSIC", x=280, vx=0, score=0, combo=1, lives=999 if prof.get("god") else 3, emp=999 if prof.get("god") else 3, lt=0, lx=280, ly=0, alive=True, tick=0, banner="")
     haz, orbs = list(), list()
