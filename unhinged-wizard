@@ -68,7 +68,7 @@ def check_update():
     try:
         req = urllib.request.Request(REPO_VER, headers={"User-Agent": "Mozilla/5.0"})
         latest = urllib.request.urlopen(req, timeout=5).read().decode("utf-8").strip()
-        if latest and latest != VERSION:
+        if latest and tuple(map(int, latest.split("."))) > tuple(map(int, VERSION.split("."))):
             if messagebox.askyesno("Update Available", f"Version v{latest} is live! Install now?"):
                 urllib.request.urlretrieve(REPO_DEB, "/tmp/uw_latest.deb")
                 subprocess.Popen(["x-terminal-emulator", "-e", "bash", "-c", "sudo apt install -y /tmp/uw_latest.deb && sleep 1 && unhinged-wizard &"])
@@ -218,7 +218,7 @@ def show_main_menu():
     def silent_ver_badge():
         try:
             latest = urllib.request.urlopen(urllib.request.Request(REPO_VER, headers={"User-Agent": "Mozilla/5.0"}), timeout=3).read().decode("utf-8").strip()
-            if latest and latest != VERSION and h_btn.winfo_exists():
+            if latest and tuple(map(int, latest.split("."))) > tuple(map(int, VERSION.split("."))) and h_btn.winfo_exists():
                 h_btn.config(text="☰ !", fg="#FACC15")
                 h_menu.add_separator()
                 h_menu.add_command(label=f"🔄 Install v{latest} (Optional)", command=check_update)
