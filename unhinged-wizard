@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "3.5.0"
+VERSION = "3.5.1"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -587,13 +587,13 @@ def show_main_menu():
                                 b_pos["x"] += int(dx * 0.45)
                                 b_pos["y"] += int(dy * 0.45)
                                 b_cv.place(x=b_pos["x"], y=b_pos["y"])
-                                b_cv.lift()
+                                tk.Misc.lift(b_cv)
                                 draw_walker()
                                 sfx("boing")
                                 root.after(95, walk_and_crush)
                             else:
                                 b_pos["x"], b_pos["y"] = tx, ty
-                                b_cv.place(x=tx, y=ty); b_cv.lift(); draw_walker()
+                                b_cv.place(x=tx, y=ty); tk.Misc.lift(b_cv); draw_walker()
                                 sfx("err")
                                 try:
                                     rx = root.winfo_x() + random.randint(-22, 22)
