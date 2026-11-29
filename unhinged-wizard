@@ -520,6 +520,30 @@ def show_main_menu():
 
     tk.Button(nav, text="🍎 macOS Port", bg="#374151", fg="#FCA5A5", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_mac_port).pack(side="left", padx=3)
     tk.Button(nav, text="🪟 Win Port", bg="#334155", fg="#94A3B8", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_win_port).pack(side="left", padx=3)
+    def open_lore():
+        sfx("boing")
+        w = tk.Toplevel(root); w.title("📖 Neon Cyber-Dodge — Official Lore Codex"); w.geometry("500x430"); w.configure(bg="#090D16")
+        tk.Label(w, text="📖 OFFICIAL CHARACTER & PORT WAR CODEX", font=("Monospace", 11, "bold"), fg="#38BDF8", bg="#090D16").pack(pady=(12, 6))
+        box = tk.Text(w, bg="#040711", fg="#E2E8F0", font=("Sans", 9), wrap="word", relief="flat", padx=12, pady=10, highlightthickness=1, highlightbackground="#1E293B")
+        box.pack(fill="both", expand=True, padx=16, pady=(0, 10))
+        box.insert("1.0", (
+            "🌌 THE STORY (2026)\n"
+            "A rogue 2004 Setup Wizard breached the Tallinn Cyber-Defense Grid, unleashing corrupted desktop relics into cyberspace.\n\n"
+            "🐧 TUX — Chief Linux Defense Warden\n"
+            "Protector of the Tallinn Kernel. Poke him 5 times and he locks out tips; keep poking and he triggers TUX RAGE-QUIT, crashing your session and confiscating the Windows & macOS port keys.\n\n"
+            "🦍 BONZI — Rogue 2004 Bloatware Warlord\n"
+            "Escaped purple assistant who reverses your music at 2x speed, spawns toolbars, and becomes the Cyber-Bonzi Dreadnought unless stopped by Tux Antivirus 2026.\n\n"
+            "📎 CLIPPY — Over-Helpful Office Relic\n"
+            "Over-poking triggers Over-Helpful Mode: sticky notes and a dodging Launch button.\n\n"
+            "🤖 NEON-9000 — Tactical Telemetry AI\n"
+            "Cold supercomputer immune to meltdowns.\n\n"
+            "🏛️ THE GREAT PORT WAR\n"
+            "Linux = v4.3.0 VIP | Android = v3.2.0 APK | Windows = Frozen at v2.3.5 | macOS = €59.2 Quintillion."
+        ))
+        box.config(state="disabled")
+        tk.Button(w, text="Close Codex", bg="#0284C7", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=14, pady=5, command=w.destroy).pack(pady=(0, 12))
+
+    tk.Button(nav, text="📖 Lore", bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_lore).pack(side="left", padx=3)
     tk.Button(nav, text="📜 Log", bg="#1E293B", fg="#CBD5E1", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_changelog).pack(side="left", padx=3)
 
     deck = tk.Frame(root, bg="#040711"); deck.pack(fill="both", expand=True, padx=16, pady=12)
@@ -804,7 +828,8 @@ def show_main_menu():
             "DISCORD5000": (5000, "Official Discord Member Reward!"),
             "TALLINN2026": (2500, "Baltic Cyber-Pilot Bonus!"),
             "TUXSURVIVOR": (1500, "Survived Tux's Rage!"),
-            "WUMPUS2026": (2500, "Discord-Exclusive Blurple Ship Unlocked!")
+            "WUMPUS2026": (2500, "Discord-Exclusive Blurple Ship Unlocked!"),
+            "WINGMAN3000": (3000, "Discord Wingman Recruit Bonus!")
         }
         def redeem():
             code = pent.get().strip().upper()
@@ -837,7 +862,7 @@ def show_main_menu():
         w = tk.Toplevel(root); w.title("★ Achievements"); w.geometry("400x260"); w.configure(bg="#0B1120")
         tk.Label(w, text="★ UNLOCKABLE ACHIEVEMENTS", font=("Sans", 11, "bold"), fg="#FACC15", bg="#0B1120").pack(pady=10)
         owned = prof.get("achs", [])
-        for k, lbl in (("FIRST_BOSS", "👾 Beat 1st Boss (+250 ¤)"), ("BONZI_BOSS", "🦍 Defeat Bonzi Dreadnought (+2,500 ¤)"), ("SPEED500", "★ Play 500 BPM (+250 ¤)")):
+        for k, lbl in (("FIRST_BOSS", "👾 Beat 1st Boss (+250 ¤)"), ("BONZI_BOSS", "🦍 Defeat Bonzi Dreadnought (+2,500 ¤)"), ("VISTA_BOSS", "🪟 Crash Windows Vista Boss (+3,500 ¤)"), ("SPEED500", "★ Play 500 BPM (+250 ¤)")):
             ok = k in owned
             tk.Label(w, text=f"{'[OK]' if ok else '[  ]'} {lbl}", fg="#4ADE80" if ok else "#94A3B8", bg="#1E293B", padx=10, pady=6).pack(fill="x", padx=14, pady=4)
     tk.Button(s_row, text="★ TROPHIES", bg="#1E293B", fg="#FACC15", font=("Sans", 9, "bold"), relief="flat", pady=7, command=open_achs).pack(side="right", fill="x", expand=True, padx=(3, 0))
@@ -1048,9 +1073,9 @@ def launch_game():
             if st.get("fire_held") and st.get("cd") == 0:
                 bullets.append(dict(x=px-11, y=600)); bullets.append(dict(x=px+11, y=600)); st.update(cd=4 if st.get("rapid_t")>0 else 8)
             if (t % 600 == 0 or (m in ("RUSH", "BOSSRUSH") and t % 45 == 0)) and not boss.get("active"):
-                wv = st.get("wave"); is_bz = (wv % 2 == 0); mhp = 150 + (wv*70)
-                boss.update(active=True, bonzi=is_bz, x=290, vx=3.5+wv*0.4, hp=mhp, max_hp=mhp, w=170)
-                set_banner("🦍 BONZI DREADNOUGHT INCOMING!" if is_bz else f"⚠️ WAVE {wv} BOSS INCOMING!")
+                wv = st.get("wave"); is_vs = (wv % 5 == 0); is_bz = (not is_vs and wv % 2 == 0); mhp = 180 + (wv*75)
+                boss.update(active=True, bonzi=is_bz, vista=is_vs, x=290, vx=3.6+wv*0.4, hp=mhp, max_hp=mhp, w=175)
+                set_banner("🪟 WINDOWS VISTA BOSS INCOMING!" if is_vs else ("🦍 BONZI DREADNOUGHT INCOMING!" if is_bz else f"⚠️ WAVE {wv} BOSS INCOMING!"))
             rate = 6 if m=="RUSH" else max(7, (15 if m=="HARDCORE" else 20)-(st.get("score")//300))
             if t % rate == 0 and not boss.get("active"):
                 iw = (t % (rate*4) == 0); w = random.randint(85, 130) if iw else random.randint(38, 82); hp = 999 if iw else (2 if w > 62 else 1)
@@ -1075,20 +1100,27 @@ def launch_game():
                 if bx < 95 or bx > 485: boss.update(vx=-boss.get("vx"))
                 boss.update(x=bx); bw = boss.get("w")
                 if t % 38 == 0: e_shots.append(dict(x=bx-45, y=125)); e_shots.append(dict(x=bx+45, y=125))
-                is_bz = boss.get("bonzi", False)
-                cv.create_polygon(bx-bw/2+ox_s, 75, bx+bw/2+ox_s, 75, bx+bw/3+ox_s, 125, bx-bw/3+ox_s, 125, fill="#581C87" if is_bz else "#7E22CE", outline="#FACC15", width=3)
-                if is_bz:
+                is_bz = boss.get("bonzi", False); is_vs = boss.get("vista", False)
+                hull_c = "#1D4ED8" if is_vs else ("#581C87" if is_bz else "#7E22CE")
+                cv.create_polygon(bx-bw/2+ox_s, 75, bx+bw/2+ox_s, 75, bx+bw/3+ox_s, 125, bx-bw/3+ox_s, 125, fill=hull_c, outline="#38BDF8" if is_vs else "#FACC15", width=3)
+                if is_vs:
+                    cv.create_text(bx+ox_s, 96, text="🪟 VISTA.EXE", fill="white", font=("Monospace", 10, "bold"))
+                    cv.create_text(bx+ox_s, 112, text="Not Responding...", fill="#93C5FD", font=("Sans", 7, "bold"))
+                    if t % 48 == 0:
+                        haz.append(dict(x=random.randint(40, 420), y=126, w=115, hp=1, spd=5.2, wall=False))
+                elif is_bz:
                     cv.create_oval(bx-28+ox_s, 78, bx+28+ox_s, 122, fill="#7E22CE", outline="#EF4444", width=2)
                     cv.create_text(bx+ox_s, 100, text="🦍", font=("Sans", 20))
                     if t % 55 == 0: haz.append(dict(x=max(20, min(480, bx-35)), y=126, w=70, hp=1, spd=5.5, wall=False))
                 cv.create_rectangle(bx-60+ox_s, 62, bx+60+ox_s, 69, fill="#1E293B", outline="white")
-                cv.create_rectangle(bx-60+ox_s, 62, bx-60+int(120*max(0, boss.get("hp"))/boss.get("max_hp"))+ox_s, 69, fill="#FACC15" if is_bz else "#F43F5E", outline="")
+                cv.create_rectangle(bx-60+ox_s, 62, bx-60+int(120*max(0, boss.get("hp"))/boss.get("max_hp"))+ox_s, 69, fill="#38BDF8" if is_vs else ("#FACC15" if is_bz else "#F43F5E"), outline="")
                 if boss.get("hp") <= 0:
-                    rew = 2500 if is_bz else 500
-                    boss.update(active=False); boom(bx, 100, "#FACC15", 36); sfx("win"); st.update(wave=st.get("wave")+1, emp=st.get("emp")+1, score=st.get("score")+rew, shake=14)
+                    rew = 3500 if is_vs else (2500 if is_bz else 500)
+                    boss.update(active=False); boom(bx, 100, "#38BDF8" if is_vs else "#FACC15", 38); sfx("win"); st.update(wave=st.get("wave")+1, emp=st.get("emp")+1, score=st.get("score")+rew, shake=15)
+                    if is_vs and "VISTA_BOSS" not in prof.get("achs", []): prof.setdefault("achs", []).append("VISTA_BOSS")
                     if is_bz and "BONZI_BOSS" not in prof.get("achs", []): prof.setdefault("achs", []).append("BONZI_BOSS")
-                    prof.update(coins=prof.get("coins")+rew); save_prof(prof); add_xp(350 if is_bz else 200)
-                    set_banner("🦍 BONZI DREADNOUGHT DEFEATED! +2,500 COINS!" if is_bz else "# BOSS DESTROYED! +500 COINS!")
+                    prof.update(coins=prof.get("coins")+rew); save_prof(prof); add_xp(450 if is_vs else (350 if is_bz else 200))
+                    set_banner("🪟 WINDOWS VISTA CRASHED! +3,500 COINS!" if is_vs else ("🦍 BONZI DREADNOUGHT DEFEATED! +2,500 COINS!" if is_bz else "# BOSS DESTROYED! +500 COINS!"))
             kes = list()
             for es in e_shots:
                 ny = es.get("y")+7.5; es.update(y=ny); ex = es.get("x"); cv.create_oval(ex-6+ox_s, ny-6, ex+6+ox_s, ny+6, fill="#F43F5E", outline="#FACC15")
