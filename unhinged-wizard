@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "3.3.0"
+VERSION = "3.4.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -531,7 +531,31 @@ def show_main_menu():
                 elif mp == 2: tux_st["msg"] = "ONE MORE CLICK AND I WILL\nCRASH YOUR GAME ON PURPOSE!"
                 else: raise RuntimeError("TUX RAGE-QUIT: You poked an already furious Linux penguin! Tux terminated your game on purpose.")
             elif cp == "CLIPPY": tux_st["msg"] = "I'M BENT INTO A PRETZEL!\nNO MORE OFFICE ADVICE!"
-            else: tux_st["msg"] = "BONZI GOING BANANAS!!\nSTOP CLICKING ME!!"
+            else:
+                if mp == 1:
+                    tux_st["msg"] = "DON'T TEST ME PILOT!\nBANANA RAGE AT 99%!"
+                elif mp == 2:
+                    tux_st["msg"] = "BONZI GOING BANANAS!!\nSMASHING YOUR ENTIRE UI!!"
+                    def bonzi_smash():
+                        targets = []
+                        for child in root.winfo_children():
+                            targets.extend(child.winfo_children())
+                            targets.append(child)
+                        alive = [w for w in targets if w.winfo_exists() and w != root]
+                        if not alive:
+                            raise RuntimeError("BONZI BANANA RAMPAGE: Bonzi smashed every single UI widget to pieces! Reopen the game—everything works again.")
+                        victim = random.choice(alive)
+                        sfx("err")
+                        try:
+                            rx = root.winfo_x() + random.randint(-18, 18)
+                            ry = root.winfo_y() + random.randint(-18, 18)
+                            root.geometry(f"+{max(0,rx)}+{max(0,ry)}")
+                        except Exception: pass
+                        try:
+                            victim.configure(bg="#7E22CE")
+                        except Exception: pass
+                        root.after(90, lambda v=victim: (v.winfo_exists() and v.destroy(), root.after(110, bonzi_smash)))
+                    root.after(350, bonzi_smash)
             return
         tux_st["pokes"] += 1; pk = tux_st["pokes"]
         if pk < 4: sfx("boing"); tux_st["msg"] = random.choice(tips_map.get(cp, tips_map["TUX"]))
