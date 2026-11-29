@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "3.4.0"
+VERSION = "3.5.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -535,27 +535,78 @@ def show_main_menu():
                 if mp == 1:
                     tux_st["msg"] = "DON'T TEST ME PILOT!\nBANANA RAGE AT 99%!"
                 elif mp == 2:
-                    tux_st["msg"] = "BONZI GOING BANANAS!!\nSMASHING YOUR ENTIRE UI!!"
-                    def bonzi_smash():
-                        targets = []
-                        for child in root.winfo_children():
-                            targets.extend(child.winfo_children())
-                            targets.append(child)
-                        alive = [w for w in targets if w.winfo_exists() and w != root]
-                        if not alive:
-                            raise RuntimeError("BONZI BANANA RAMPAGE: Bonzi smashed every single UI widget to pieces! Reopen the game—everything works again.")
-                        victim = random.choice(alive)
-                        sfx("err")
-                        try:
-                            rx = root.winfo_x() + random.randint(-18, 18)
-                            ry = root.winfo_y() + random.randint(-18, 18)
-                            root.geometry(f"+{max(0,rx)}+{max(0,ry)}")
-                        except Exception: pass
-                        try:
-                            victim.configure(bg="#7E22CE")
-                        except Exception: pass
-                        root.after(90, lambda v=victim: (v.winfo_exists() and v.destroy(), root.after(110, bonzi_smash)))
-                    root.after(350, bonzi_smash)
+                    tux_st["msg"] = "BONZI CLIMBING OUT!!\nRUN FOR YOUR LIFE!!"
+                    def start_bonzi_walk():
+                        screams = ("OOH OOH AAAHH!!", "SMASH EVERYTHING!!", "BANANA RAMPAGE!!", "CRUSH!! STOMP!!", "ROAAAARRR!!")
+                        b_cv = tk.Canvas(root, width=150, height=160, bg="#040711", highlightthickness=2, highlightbackground="#A855F7")
+                        b_pos = dict(x=120, y=340, step=0, scream="OOH OOH AAAHH!!")
+                        b_cv.place(x=b_pos["x"], y=b_pos["y"])
+
+                        def draw_walker():
+                            if not b_cv.winfo_exists(): return
+                            b_cv.delete("all")
+                            st = b_pos["step"]
+                            sw = -10 if (st % 2 == 0) else 10
+                            # Screaming speech bubble
+                            b_cv.create_rectangle(6, 4, 144, 34, fill="#FACC15", outline="#EF4444", width=2)
+                            b_cv.create_text(75, 19, text=b_pos["scream"], fill="#111111", font=("Sans", 8, "bold"))
+                            # Giant swinging gorilla arms & fists
+                            b_cv.create_oval(14, 58+sw, 44, 108+sw, fill="#6B21A8", outline="#C084FC", width=2)
+                            b_cv.create_oval(106, 58-sw, 136, 108-sw, fill="#6B21A8", outline="#C084FC", width=2)
+                            # Body & stomping legs
+                            b_cv.create_oval(34, 44, 116, 126, fill="#7E22CE", outline="#EF4444", width=3)
+                            b_cv.create_oval(48, 56, 102, 112, fill="#FDE68A", outline="")
+                            b_cv.create_oval(40, 120-sw, 68, 146-sw, fill="#581C87", outline="#C084FC", width=2)
+                            b_cv.create_oval(82, 120+sw, 110, 146+sw, fill="#581C87", outline="#C084FC", width=2)
+                            # Furious glowing eyes & screaming mouth
+                            b_cv.create_oval(56, 64, 70, 78, fill="#EF4444", outline="")
+                            b_cv.create_oval(80, 64, 94, 78, fill="#EF4444", outline="")
+                            b_cv.create_line(52, 58, 72, 65, fill="#111111", width=3)
+                            b_cv.create_line(98, 58, 78, 65, fill="#111111", width=3)
+                            b_cv.create_oval(62, 84, 88, 104, fill="#7F1D1D", outline="#111111", width=2)
+                            b_cv.create_text(22, 144, text="🍌", font=("Sans", 14))
+                            b_cv.create_text(128, 144, text="💥", font=("Sans", 14))
+
+                        def walk_and_crush():
+                            targets = []
+                            for ch in root.winfo_children():
+                                if ch == b_cv: continue
+                                subs = [s for s in ch.winfo_children() if s.winfo_exists()]
+                                if subs: targets.extend(subs)
+                                elif ch.winfo_exists(): targets.append(ch)
+                            alive = [w for w in targets if w.winfo_exists()]
+                            if not alive:
+                                raise RuntimeError("BONZI BANANA RAMPAGE: Bonzi climbed out of his window, stomped across the cockpit, and crushed your entire UI! Reopen the game—everything works again.")
+                            victim = random.choice(alive)
+                            tx = max(20, min(880, victim.winfo_rootx() - root.winfo_rootx() + 20))
+                            ty = max(20, min(460, victim.winfo_rooty() - root.winfo_rooty() + 10))
+                            dx, dy = tx - b_pos["x"], ty - b_pos["y"]
+                            b_pos["step"] += 1
+                            b_pos["scream"] = random.choice(screams)
+                            if abs(dx) > 45 or abs(dy) > 45:
+                                b_pos["x"] += int(dx * 0.45)
+                                b_pos["y"] += int(dy * 0.45)
+                                b_cv.place(x=b_pos["x"], y=b_pos["y"])
+                                b_cv.lift()
+                                draw_walker()
+                                sfx("boing")
+                                root.after(95, walk_and_crush)
+                            else:
+                                b_pos["x"], b_pos["y"] = tx, ty
+                                b_cv.place(x=tx, y=ty); b_cv.lift(); draw_walker()
+                                sfx("err")
+                                try:
+                                    rx = root.winfo_x() + random.randint(-22, 22)
+                                    ry = root.winfo_y() + random.randint(-22, 22)
+                                    root.geometry(f"+{max(0,rx)}+{max(0,ry)}")
+                                except Exception: pass
+                                try: victim.configure(bg="#7E22CE")
+                                except Exception: pass
+                                root.after(110, lambda v=victim: (v.winfo_exists() and v.destroy(), root.after(90, walk_and_crush)))
+
+                        draw_walker()
+                        walk_and_crush()
+                    root.after(300, start_bonzi_walk)
             return
         tux_st["pokes"] += 1; pk = tux_st["pokes"]
         if pk < 4: sfx("boing"); tux_st["msg"] = random.choice(tips_map.get(cp, tips_map["TUX"]))
