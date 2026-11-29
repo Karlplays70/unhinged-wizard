@@ -15,10 +15,12 @@
       "name": "neon-cyber-dodge",
       "buildsystem": "simple",
       "build-commands": [
-        "install -Dm755 unhinged-wizard /app/bin/neon-cyber-dodge",
+        "install -Dm755 unhinged-wizard /app/bin/neon-cyber-dodge-base",
+        "printf '#!/bin/sh\\nif [ -x \"$HOME/.cyber_dodge_install/current/unhinged-wizard\" ]; then exec python3 \"$HOME/.cyber_dodge_install/current/unhinged-wizard\" \"$@\"; else exec python3 /app/bin/neon-cyber-dodge-base \"$@\"; fi\\n' > /app/bin/neon-cyber-dodge",
+        "chmod 755 /app/bin/neon-cyber-dodge",
+        "install -Dm644 flathub/io.github.Karlplays70.NeonCyberDodge.svg /app/share/icons/hicolor/scalable/apps/io.github.Karlplays70.NeonCyberDodge.svg",
         "install -Dm644 flathub/io.github.Karlplays70.NeonCyberDodge.desktop /app/share/applications/io.github.Karlplays70.NeonCyberDodge.desktop",
-        "install -Dm644 flathub/io.github.Karlplays70.NeonCyberDodge.metainfo.xml /app/share/metainfo/io.github.Karlplays70.NeonCyberDodge.metainfo.xml",
-        "install -Dm644 flathub/io.github.Karlplays70.NeonCyberDodge.png /app/share/icons/hicolor/128x128/apps/io.github.Karlplays70.NeonCyberDodge.png"
+        "install -Dm644 flathub/io.github.Karlplays70.NeonCyberDodge.metainfo.xml /app/share/metainfo/io.github.Karlplays70.NeonCyberDodge.metainfo.xml"
       ],
       "sources": [
         {
