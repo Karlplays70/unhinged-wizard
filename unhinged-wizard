@@ -4,11 +4,11 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.7.2"
+VERSION = "2.8.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
-CHAT_TOPIC = "karlplays70_ncd_global_v3"
+CHAT_TOPIC = "karlplays70_ncd_live_v4"
 CHAT_HOST = ".".join(("ntfy", "sh"))
 FLAG = os.path.expanduser("~/.cyber_dodge_installed")
 STAMP = os.path.expanduser("~/.cyber_dodge_wizard_done.json")
@@ -384,7 +384,40 @@ def show_main_menu():
     top.pack(fill="x"); top.pack_propagate(False)
     tk.Label(top, text=f"⚡ NEON CYBER-DODGE  v{VERSION}", font=("Monospace", 14, "bold"), fg="#38BDF8", bg="#0B1120").pack(side="left", padx=16)
     tk.Label(top, text=f"♪ {prof.get('track', 'ANTHEM1')}", font=("Monospace", 9, "bold"), fg="#F43F5E", bg="#0B1120").pack(side="left", padx=12)
+    def open_discord():
+        url = "https://" + "discord.gg/sAzABHxbpp"
+        root.clipboard_clear(); root.clipboard_append(url)
+        import webbrowser; webbrowser.open(url)
+        messagebox.showinfo("Official Discord", f"Opening Neon Cyber-Dodge Official Discord!\n(Invite link copied to clipboard: {url})")
+
+    def open_feedback():
+        fb_file = os.path.join(USERS_DIR, "_feedback.log")
+        w = tk.Toplevel(root); w.title("💡 Suggestions & Bugs"); w.geometry("460x380"); w.configure(bg="#0F172A")
+        tk.Label(w, text="💡 SUGGESTIONS & BUG REPORTS", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0F172A").pack(pady=(10, 4))
+        kind = tk.StringVar(value="SUGGESTION")
+        kf = tk.Frame(w, bg="#0F172A"); kf.pack(pady=4)
+        tk.Radiobutton(kf, text="💡 Feature Suggestion", variable=kind, value="SUGGESTION", bg="#0F172A", fg="#4ADE80", selectcolor="#1E293B", font=("Sans", 9, "bold")).pack(side="left", padx=8)
+        tk.Radiobutton(kf, text="🐞 Bug Report", variable=kind, value="BUG", bg="#0F172A", fg="#F87171", selectcolor="#1E293B", font=("Sans", 9, "bold")).pack(side="left", padx=8)
+        ent = tk.Text(w, height=5, bg="#1E293B", fg="white", insertbackground="white", font=("Sans", 10), relief="flat", wrap="word")
+        ent.pack(fill="x", padx=14, pady=6)
+        def submit_fb():
+            msg = ent.get("1.0", tk.END).strip()
+            if not msg: return
+            line = f"[{time.strftime('%Y-%m-%d %H:%M')}] [{kind.get()}] {prof.get('user')}: {msg[:240]}"
+            open(fb_file, "a").write(line + "\n")
+            send_net(f"[{kind.get()}] {prof.get('user')}: {msg[:160]}")
+            sfx("win"); messagebox.showinfo("Sent!", "Thank you! Your report was sent to @Karlplays70!"); w.destroy()
+        tk.Button(w, text="📨 Submit to Developer", bg="#16A34A", fg="white", font=("Sans", 10, "bold"), relief="flat", pady=6, command=submit_fb).pack(fill="x", padx=14, pady=(0, 8))
+        tk.Label(w, text="Recent Submissions:", font=("Sans", 8, "bold"), fg="#94A3B8", bg="#0F172A", anchor="w").pack(fill="x", padx=14)
+        hist = tk.Text(w, bg="#020617", fg="#CBD5E1", font=("Monospace", 8), relief="flat", wrap="word")
+        hist.pack(fill="both", expand=True, padx=14, pady=(2, 12))
+        if os.path.exists(fb_file):
+            for ln in reversed(open(fb_file).read().splitlines()[-20:]): hist.insert(tk.END, ln + "\n")
+        hist.config(state="disabled")
+
     tk.Button(top, text="📜 Log", bg="#1E293B", fg="#CBD5E1", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=open_changelog).pack(side="right", padx=(4, 14), pady=8)
+    tk.Button(top, text="💬 Discord", bg="#5865F2", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=open_discord).pack(side="right", padx=4, pady=8)
+    tk.Button(top, text="💡 Bugs/Ideas", bg="#0D9488", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=open_feedback).pack(side="right", padx=4, pady=8)
     tk.Button(top, text="🔄 Update", bg="#1D4ED8", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=check_update).pack(side="right", padx=4, pady=8)
     tk.Button(top, text="⚙️ Settings", bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=open_settings).pack(side="right", padx=4, pady=8)
     rc = len(prof.get("requests", []))
@@ -431,10 +464,20 @@ def show_main_menu():
     tk.Label(col_l, text="TUX COMPANION", font=("Monospace", 9, "bold"), fg="#64748B", bg="#0F172A").pack(pady=(6, 4))
     tux_cv = tk.Canvas(col_l, width=230, height=175, bg="#0B1120", highlightthickness=1, highlightbackground="#1E293B"); tux_cv.pack(padx=12, pady=4)
     is_mad = bool(prof.get("tux_mad", False))
-    tux_st = dict(f=0, pokes=5 if is_mad else 0, mad=is_mad, msg="TUX IS MAD AT YOU.\nNO MORE TIPS EVER." if is_mad else "TUX: Click me for tips!")
+    tux_st = dict(f=0, pokes=5 if is_mad else 0, mad_pokes=0, mad=is_mad, msg="TUX IS MAD AT YOU.\nDO NOT CLICK HIM AGAIN." if is_mad else "TUX: Click me for tips!")
     tips = ("TIP: Steel Walls block your Laser!", "TIP: SPACE fires Hyper-Laser!", "TIP: Buy Coin Magnet in Shop!", "TIP: Beat Boss 1 for +250 ¤!")
     def poke_tux(e=None):
-        if tux_st["mad"]: sfx("err"); tux_st["msg"] = "I SAID NO MORE TIPS.\nLEAVE ME ALONE."; return
+        if tux_st["mad"]:
+            tux_st["mad_pokes"] += 1
+            mp = tux_st["mad_pokes"]
+            sfx("err")
+            if mp == 1:
+                tux_st["msg"] = "I SAID NO MORE TIPS.\nLEAVE ME ALONE."
+            elif mp == 2:
+                tux_st["msg"] = "CLICK ME ONE MORE TIME\nAND I WILL CRASH YOUR GAME!"
+            else:
+                raise RuntimeError("TUX RAGE-QUIT: You kept poking an already furious Linux penguin! Tux terminated your game on purpose.")
+            return
         tux_st["pokes"] += 1; pk = tux_st["pokes"]
         if pk < 4: sfx("boing"); tux_st["msg"] = random.choice(tips)
         elif pk == 4: sfx("err"); tux_st["msg"] = "STOP POKING ME!\nONE MORE CLICK = DONE!"
@@ -516,17 +559,21 @@ def show_main_menu():
         if not txt: return
         cent.delete(0, tk.END); me = prof.get("user", "Pilot"); mod = me.lower() in ("karlplays70", "karl", "admin", "owner70")
         if txt.startswith("/"):
-            pts = txt.split(); cmd = pts.lower()
-            if cmd == "/block" and len(pts) > 1: prof.setdefault("blocked", []).append(pts); save_prof(prof); note(f"Blocked {pts}.")
-            elif cmd == "/unblock" and len(pts) > 1: prof["blocked"] = [x for x in prof.get("blocked", []) if x.lower() != pts.lower()]; save_prof(prof); note(f"Unblocked {pts}.")
+            pts = txt.split(); cmd = pts.pop(0).lower()
+            if cmd == "/block" and pts:
+                tgt = pts.pop(0); prof.setdefault("blocked", []).append(tgt); save_prof(prof); note(f"Blocked {tgt}.")
+            elif cmd == "/unblock" and pts:
+                tgt = pts.pop(0); prof["blocked"] = [x for x in prof.get("blocked", []) if x.lower() != tgt.lower()]; save_prof(prof); note(f"Unblocked {tgt}.")
             elif cmd == "/clear" and mod: o_clear()
             elif cmd == "/report": rep_dlg()
             else: note("Commands: /block user • /unblock user • /report")
             return
-        if time.time() - cs["t"] < 2.0: note("Slow down (2s cooldown)."); return
+        if time.time() - cs["t"] < 1.5: note("Slow down (1.5s cooldown)."); return
         cl = censor(txt)
         if cl.lower() == cs["m"].lower(): note("No duplicate messages."); return
-        cs["t"], cs["m"] = time.time(), cl; send_net(f"{'[DEV] ' if mod else ''}[{me}]: {cl}"); poll_chat(once=True)
+        cs["t"], cs["m"] = time.time(), cl
+        send_net(f"{'[DEV] ' if mod else ''}[{me}]: {cl}")
+        poll_chat(once=True)
     cent.bind(chr(60)+"Return"+chr(62), post_c)
     tk.Button(cbar, text="Send", bg="#2563EB", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=14, pady=4, command=post_c).pack(side="right")
     nc = {"msgs": [], "busy": False}
