@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "3.8.0"
+VERSION = "4.0.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -531,7 +531,22 @@ def show_main_menu():
                 if mp == 1: tux_st["msg"] = "I SAID NO MORE TIPS.\nLEAVE ME ALONE."
                 elif mp == 2: tux_st["msg"] = "ONE MORE CLICK AND I WILL\nCRASH YOUR GAME ON PURPOSE!"
                 else: raise RuntimeError("TUX RAGE-QUIT: You poked an already furious Linux penguin! Tux terminated your game on purpose.")
-            elif cp == "CLIPPY": tux_st["msg"] = "I'M BENT INTO A PRETZEL!\nNO MORE OFFICE ADVICE!"
+            elif cp == "CLIPPY":
+                tux_st["msg"] = "OVER-HELPFUL MODE ACTIVE!!\nMOVING YOUR BUTTONS!!"
+                sfx("boing")
+                notes = ("It looks like you're playing a game! Need help?", "I moved your Launch button for safety!", "Clippy Tip: Don't get hit by red lasers!", "Microsoft Office 2004 Assistant Activated!")
+                for idx_n in range(5):
+                    sn = tk.Frame(root, bg="#FEF08A", bd=2, relief="raised", padx=8, pady=6)
+                    tk.Label(sn, text=f"📎 {random.choice(notes)}", bg="#FEF08A", fg="#111111", font=("Sans", 8, "bold"), wraplength=180).pack()
+                    tk.Button(sn, text="Fire Clippy ✖", bg="#DC2626", fg="white", font=("Sans", 7, "bold"), relief="flat", command=sn.destroy).pack(pady=(4, 0))
+                    sn.place(x=random.randint(60, 780), y=random.randint(70, 480))
+                    tk.Misc.lift(sn)
+                def dodge_launch(ev=None):
+                    if launch_btn.winfo_exists():
+                        launch_btn.pack_forget()
+                        launch_btn.place(x=random.randint(290, 620), y=random.randint(90, 480))
+                        tk.Misc.lift(launch_btn)
+                launch_btn.bind(chr(60)+"Enter"+chr(62), dodge_launch)
             else:
                 if mp == 1:
                     tux_st["msg"] = "DON'T TEST ME PILOT!\nBANANA RAGE AT 99%!"
@@ -770,19 +785,29 @@ def show_main_menu():
         w = tk.Toplevel(root); w.title("★ Achievements"); w.geometry("400x260"); w.configure(bg="#0B1120")
         tk.Label(w, text="★ UNLOCKABLE ACHIEVEMENTS", font=("Sans", 11, "bold"), fg="#FACC15", bg="#0B1120").pack(pady=10)
         owned = prof.get("achs", [])
-        for k, lbl in (("FIRST_BOSS", "👾 Beat 1st Boss (+250 ¤)"), ("SPEED500", "★ Play 500 BPM (+250 ¤)")):
+        for k, lbl in (("FIRST_BOSS", "👾 Beat 1st Boss (+250 ¤)"), ("BONZI_BOSS", "🦍 Defeat Bonzi Dreadnought (+2,500 ¤)"), ("SPEED500", "★ Play 500 BPM (+250 ¤)")):
             ok = k in owned
             tk.Label(w, text=f"{'[OK]' if ok else '[  ]'} {lbl}", fg="#4ADE80" if ok else "#94A3B8", bg="#1E293B", padx=10, pady=6).pack(fill="x", padx=14, pady=4)
     tk.Button(s_row, text="★ TROPHIES", bg="#1E293B", fg="#FACC15", font=("Sans", 9, "bold"), relief="flat", pady=7, command=open_achs).pack(side="right", fill="x", expand=True, padx=(3, 0))
 
     tk.Label(col_m, text="🏆 TOP PILOTS LEADERBOARD", font=("Monospace", 8, "bold"), fg="#FACC15", bg="#0B1120").pack(anchor="w", padx=12, pady=(4, 2))
     lb_box = tk.Frame(col_m, bg="#070B19", padx=8, pady=6, highlightbackground="#1E293B", highlightthickness=1); lb_box.pack(fill="x", padx=12, pady=(0, 8))
-    scores = []
+    s_map = {}
     for f in os.listdir(USERS_DIR):
         if f.endswith(".json") and not f.startswith("_"):
-            try: ud = json.load(open(os.path.join(USERS_DIR, f))); scores.append((ud.get("best", 0), ud.get("user", f[:-5])))
+            try:
+                ud = json.load(open(os.path.join(USERS_DIR, f)))
+                u_n = ud.get("user", f[:-5]); s_map[u_n] = max(s_map.get(u_n, 0), ud.get("best", 0))
             except Exception: pass
-    scores.sort(reverse=True)
+    if os.path.exists(LOCAL_CHAT):
+        for ln in open(LOCAL_CHAT).read().splitlines():
+            if "[GLOBAL_SCORE]" in ln:
+                try:
+                    pts_s = ln.split("[GLOBAL_SCORE]").pop(-1).strip().split(":")
+                    gu, gsc = pts_s.pop(0).strip(), int(pts_s.pop(0).strip())
+                    s_map[gu] = max(s_map.get(gu, 0), gsc)
+                except Exception: pass
+    scores = sorted(((v, k) for k, v in s_map.items()), reverse=True)
     for idx_r, (sc_v, u_v) in enumerate(scores[:4] or [(0, prof.get("user", "Pilot"))], 1):
         tk.Label(lb_box, text=f"#{idx_r}  {u_v:<14} {fmt_n(sc_v)} pts", font=("Monospace", 8, "bold"), fg="#FACC15" if idx_r == 1 else "#CBD5E1", bg="#070B19", anchor="w").pack(fill="x")
 
@@ -945,13 +970,19 @@ def launch_game():
         sfx("err"); nl = st.get("lives")-1; st.update(lives=nl, combo=1, shake=10); boom(st.get("x"), 615, "#EF4444", 16)
         if nl <= 0:
             st.update(alive=False)
-            if st.get("score") > prof.get("best"): prof.update(best=st.get("score")); save_prof(prof)
+            if st.get("score") > prof.get("best"):
+                prof.update(best=st.get("score")); save_prof(prof)
+                send_net(f"[GLOBAL_SCORE] {prof.get('user')}:{st.get('score')}")
     def loop():
         if not cv.winfo_exists(): return
         cv.delete("all")
         ox_s = random.randint(-4, 4) if st.get("shake") > 0 else 0
         if st.get("shake") > 0: st.update(shake=st.get("shake")-1)
-        for gx in range(0, 580, 45): cv.create_line(gx+ox_s, 0, gx+ox_s, 690, fill="#111827")
+        fever = (st.get("combo", 1) >= 10)
+        for bx_i, bh in ((20, 140), (75, 210), (140, 115), (410, 185), (475, 130), (525, 225)):
+            cv.create_rectangle(bx_i+ox_s, 690-bh, bx_i+38+ox_s, 690, fill="#0B1120", outline="#1E293B")
+        for gx in range(0, 580, 45): cv.create_line(gx+ox_s, 0, gx+ox_s, 690, fill="#311042" if fever else "#111827")
+        if fever: cv.create_rectangle(3, 3, 577, 687, outline=random.choice(("#FACC15", "#F43F5E", "#38BDF8")), width=4)
         m = st.get("mode")
         if st.get("alive"):
             t, px = st.get("tick")+1, max(24, min(556, st.get("x")+st.get("vx"))); st.update(tick=t, x=px)
@@ -961,8 +992,10 @@ def launch_game():
             if t % 2 == 0: parts.append(dict(x=px+random.uniform(-4,4), y=645, vx=random.uniform(-1,1), vy=random.uniform(2,5), life=8, col="#38BDF8"))
             if st.get("fire_held") and st.get("cd") == 0:
                 bullets.append(dict(x=px-11, y=600)); bullets.append(dict(x=px+11, y=600)); st.update(cd=4 if st.get("rapid_t")>0 else 8)
-            if (t % 600 == 0 or (m == "BOSSRUSH" and t % 45 == 0)) and not boss.get("active"):
-                wv = st.get("wave"); mhp = 120 + (wv*60); boss.update(active=True, x=290, vx=3.2+wv*0.4, hp=mhp, max_hp=mhp, w=160); set_banner(f"⚠️ WAVE {wv} BOSS INCOMING!")
+            if (t % 600 == 0 or (m in ("RUSH", "BOSSRUSH") and t % 45 == 0)) and not boss.get("active"):
+                wv = st.get("wave"); is_bz = (wv % 2 == 0); mhp = 150 + (wv*70)
+                boss.update(active=True, bonzi=is_bz, x=290, vx=3.5+wv*0.4, hp=mhp, max_hp=mhp, w=170)
+                set_banner("🦍 BONZI DREADNOUGHT INCOMING!" if is_bz else f"⚠️ WAVE {wv} BOSS INCOMING!")
             rate = 6 if m=="RUSH" else max(7, (15 if m=="HARDCORE" else 20)-(st.get("score")//300))
             if t % rate == 0 and not boss.get("active"):
                 iw = (t % (rate*4) == 0); w = random.randint(85, 130) if iw else random.randint(38, 82); hp = 999 if iw else (2 if w > 62 else 1)
@@ -987,11 +1020,20 @@ def launch_game():
                 if bx < 95 or bx > 485: boss.update(vx=-boss.get("vx"))
                 boss.update(x=bx); bw = boss.get("w")
                 if t % 38 == 0: e_shots.append(dict(x=bx-45, y=125)); e_shots.append(dict(x=bx+45, y=125))
-                cv.create_polygon(bx-bw/2+ox_s, 75, bx+bw/2+ox_s, 75, bx+bw/3+ox_s, 125, bx-bw/3+ox_s, 125, fill="#7E22CE", outline="#FACC15", width=3)
+                is_bz = boss.get("bonzi", False)
+                cv.create_polygon(bx-bw/2+ox_s, 75, bx+bw/2+ox_s, 75, bx+bw/3+ox_s, 125, bx-bw/3+ox_s, 125, fill="#581C87" if is_bz else "#7E22CE", outline="#FACC15", width=3)
+                if is_bz:
+                    cv.create_oval(bx-28+ox_s, 78, bx+28+ox_s, 122, fill="#7E22CE", outline="#EF4444", width=2)
+                    cv.create_text(bx+ox_s, 100, text="🦍", font=("Sans", 20))
+                    if t % 55 == 0: haz.append(dict(x=max(20, min(480, bx-35)), y=126, w=70, hp=1, spd=5.5, wall=False))
                 cv.create_rectangle(bx-60+ox_s, 62, bx+60+ox_s, 69, fill="#1E293B", outline="white")
-                cv.create_rectangle(bx-60+ox_s, 62, bx-60+int(120*max(0, boss.get("hp"))/boss.get("max_hp"))+ox_s, 69, fill="#F43F5E", outline="")
+                cv.create_rectangle(bx-60+ox_s, 62, bx-60+int(120*max(0, boss.get("hp"))/boss.get("max_hp"))+ox_s, 69, fill="#FACC15" if is_bz else "#F43F5E", outline="")
                 if boss.get("hp") <= 0:
-                    boss.update(active=False); boom(bx, 100, "#FACC15", 30); sfx("win"); st.update(wave=st.get("wave")+1, emp=st.get("emp")+1, score=st.get("score")+500, shake=12); prof.update(coins=prof.get("coins")+500); save_prof(prof); add_xp(200); set_banner("# BOSS DESTROYED! +500 COINS!")
+                    rew = 2500 if is_bz else 500
+                    boss.update(active=False); boom(bx, 100, "#FACC15", 36); sfx("win"); st.update(wave=st.get("wave")+1, emp=st.get("emp")+1, score=st.get("score")+rew, shake=14)
+                    if is_bz and "BONZI_BOSS" not in prof.get("achs", []): prof.setdefault("achs", []).append("BONZI_BOSS")
+                    prof.update(coins=prof.get("coins")+rew); save_prof(prof); add_xp(350 if is_bz else 200)
+                    set_banner("🦍 BONZI DREADNOUGHT DEFEATED! +2,500 COINS!" if is_bz else "# BOSS DESTROYED! +500 COINS!")
             kes = list()
             for es in e_shots:
                 ny = es.get("y")+7.5; es.update(y=ny); ex = es.get("x"); cv.create_oval(ex-6+ox_s, ny-6, ex+6+ox_s, ny+6, fill="#F43F5E", outline="#FACC15")
@@ -1012,7 +1054,9 @@ def launch_game():
                 cv.create_text(dx+ox_s, ny, text="¤" if dk=="COIN" else ("🛡️" if dk=="SHIELD" else "★"), font=("Sans", 9))
                 if abs(dx-px) < 28 and 595 < ny < 640:
                     sfx("win")
-                    if dk == "COIN": prof.update(coins=prof.get("coins")+(38 if prof.get("gold_ship") else 25)); save_prof(prof); add_xp(50)
+                    if dk == "COIN":
+                        base_c = 38 if prof.get("gold_ship") else 25
+                        prof.update(coins=prof.get("coins")+(base_c * (2 if st.get("combo", 1) >= 10 else 1))); save_prof(prof); add_xp(50)
                     elif dk == "SHIELD": st.update(shield=1); set_banner("🛡️ PLASMA SHIELD EQUIPPED!")
                     else: st.update(rapid_t=240); set_banner("★ RAPID CANNONS OVERDRIVE!")
                 elif ny < 710: kd_list.append(d)
