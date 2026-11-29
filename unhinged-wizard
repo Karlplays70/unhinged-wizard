@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "3.2.0"
+VERSION = "3.3.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -428,6 +428,47 @@ def show_main_menu():
     tk.Button(nav, text="💬 Discord", bg="#5865F2", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_discord).pack(side="left", padx=3)
     tk.Button(nav, text="⚙️ Settings", bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_settings).pack(side="left", padx=3)
     tk.Button(nav, text="🔄 Update", bg="#1D4ED8", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=check_update).pack(side="left", padx=3)
+    def open_win_port():
+        sfx("boing")
+        w = tk.Toplevel(root); w.title("🪟 Windows Port Installer (v2.3.5 Legacy)"); w.geometry("460x270"); w.configure(bg="#ECE9D8")
+        hdr = tk.Frame(w, bg="#0A246A", height=32); hdr.pack(fill="x")
+        tk.Label(hdr, text="  Setup - NeonCyberDodge_Windows_v2.3.5_Legacy.exe", font=("Sans", 9, "bold"), fg="white", bg="#0A246A").pack(side="left", pady=5)
+        st = tk.Label(w, text="Initializing Windows 98 / Vista compatibility layer...", font=("Sans", 9, "bold"), fg="#111111", bg="#ECE9D8", wraplength=420, justify="left")
+        st.pack(pady=(18, 10), padx=18, anchor="w")
+        pb = tk.Canvas(w, width=410, height=20, bg="white", bd=1, relief="sunken"); pb.pack(pady=4)
+        bar = pb.create_rectangle(2, 2, 10, 18, fill="#16A34A", outline="")
+        sub = tk.Label(w, text="Target: C:\\Windows\\System32\\unhinged.exe", font=("Monospace", 8), fg="#475569", bg="#ECE9D8")
+        sub.pack(pady=4)
+        bf = tk.Frame(w, bg="#ECE9D8"); bf.pack(side="bottom", fill="x", pady=12, padx=18)
+
+        def fail_step():
+            if not w.winfo_exists(): return
+            pb.coords(bar, 2, 2, 404, 18); pb.itemconfig(bar, fill="#DC2626")
+            sfx("err")
+            st.config(text="[FATAL ERROR 0xDEAD2026] WINDOWS PORT INSTALL FAILED!\n🐧 Tux intercepted the download and threw the Windows port in the trash.\nWindows remains permanently stuck at v2.3.5. Long live Linux v3.3.0!", fg="#B91C1C")
+            sub.config(text="Status: Denied by Tallinn Penguin Defense System", fg="#991B1B")
+            def retry_troll():
+                sfx("err")
+                messagebox.showerror("🐧 Tux Says NO", "STOP TRYING TO INSTALL WINDOWS ON THIS MACHINE!\n(-flips papers- NEVER!)")
+                if w.winfo_exists(): w.destroy()
+            tk.Button(bf, text="Retry Windows Install", width=18, command=retry_troll).pack(side="left")
+            tk.Button(bf, text="Accept Linux Supremacy", width=20, font=("Sans", 8, "bold"), command=w.destroy).pack(side="right")
+
+        def step2():
+            if not w.winfo_exists(): return
+            pb.coords(bar, 2, 2, 290, 18)
+            st.config(text="Searching for missing MSVCP140_BLOATWARE.DLL (99%)...")
+            root.after(1100, fail_step)
+
+        def step1():
+            if not w.winfo_exists(): return
+            pb.coords(bar, 2, 2, 150, 18)
+            st.config(text="Downloading 940 MB of DirectX 9.0c & Ask Jeeves Toolbar...")
+            root.after(1000, step2)
+
+        root.after(700, step1)
+
+    tk.Button(nav, text="🪟 Win Port", bg="#334155", fg="#94A3B8", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_win_port).pack(side="left", padx=3)
     tk.Button(nav, text="📜 Log", bg="#1E293B", fg="#CBD5E1", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_changelog).pack(side="left", padx=3)
 
     deck = tk.Frame(root, bg="#040711"); deck.pack(fill="both", expand=True, padx=16, pady=12)
