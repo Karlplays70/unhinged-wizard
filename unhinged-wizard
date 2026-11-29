@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.7.0"
+VERSION = "2.7.1"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -555,7 +555,7 @@ def show_main_menu():
         blk = {x.lower() for x in prof.get("blocked", [])}
         cbox.config(state="normal"); cbox.delete("1.0", tk.END)
         for m in vis[-35:]:
-            snd = m.split("]:", 1).split("[")[-1].lower() if "]:" in m else ""
+            snd = m.split("]:", 1)[0].split("[")[-1].lower() if "]:" in m else ""
             if snd and snd in blk: continue
             cbox.insert(tk.END, censor(m) + "\n")
         cbox.see(tk.END); cbox.config(state="disabled")
