@@ -486,6 +486,39 @@ def show_main_menu():
         tk.Button(bf, text="Keep My $999 (Stay on Linux)", bg="#16A34A", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=12, pady=5, command=w.destroy).pack(side="right")
 
     tk.Button(nav, text="🍎 macOS ($999)", bg="#374151", fg="#D1D5DB", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_mac_port).pack(side="left", padx=3)
+    def open_mac_port():
+        sfx("boing")
+        w = tk.Toplevel(root); w.title("🍎 APPLE INC. — NEON CYBER-DODGE INVOICE"); w.geometry("510x440"); w.configure(bg="#090D16")
+        tk.Label(w, text="🍎 APPLE INC. — NEON CYBER-DODGE INVOICE", font=("Monospace", 11, "bold"), fg="#F87171", bg="#090D16").pack(pady=(12, 2))
+        tk.Label(w, text="Customer: Unfortunate macOS user  •  Status: PAYMENT REQUIRED", font=("Sans", 8, "bold"), fg="#94A3B8", bg="#090D16").pack(pady=(0, 8))
+        inv = tk.Text(w, height=13, bg="#040711", fg="#E2E8F0", font=("Monospace", 8), relief="flat", padx=10, pady=8, highlightthickness=1, highlightbackground="#334155")
+        inv.pack(fill="x", padx=16)
+        inv.insert("1.0", (
+            "Description                                       Price\n"
+            "-------------------------------------------------------\n"
+            "Monitor stand                                      €999\n"
+            "Monitor (sold separately)                          €500\n"
+            "Operating system                                   €500\n"
+            "Mouse + keyboard                                   €105\n"
+            "Power button activation                              €1\n"
+            "Non-Safari browser                                 €500\n"
+            "Open itch.io                                         €5\n"
+            "Download inaccessible port   €59,235,523,573,289,578,329\n"
+            "-------------------------------------------------------\n"
+            "TOTAL:                       €59,235,523,573,289,581,939\n"
+            "GAME DELIVERY STATUS: FAILED (Reason: Tux stole port key)"
+        ))
+        inv.config(state="disabled")
+        res = tk.Label(w, text="Thank you for shopping. 🐧", font=("Sans", 9, "bold"), fg="#FACC15", bg="#090D16")
+        res.pack(pady=8)
+        bf = tk.Frame(w, bg="#090D16"); bf.pack(fill="x", padx=16, pady=(2, 12))
+        def pay_now():
+            sfx("err")
+            res.config(text="💥 CARD DECLINED! Insufficient quintillions — Tux confiscated your wallet!", fg="#EF4444")
+        tk.Button(bf, text="Pay €59.2 Quintillion", bg="#DC2626", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=10, pady=5, command=pay_now).pack(side="left")
+        tk.Button(bf, text="Use Linux for Free (€0)", bg="#16A34A", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=12, pady=5, command=w.destroy).pack(side="right")
+
+    tk.Button(nav, text="🍎 macOS Port", bg="#374151", fg="#FCA5A5", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_mac_port).pack(side="left", padx=3)
     tk.Button(nav, text="🪟 Win Port", bg="#334155", fg="#94A3B8", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_win_port).pack(side="left", padx=3)
     tk.Button(nav, text="📜 Log", bg="#1E293B", fg="#CBD5E1", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_changelog).pack(side="left", padx=3)
 
