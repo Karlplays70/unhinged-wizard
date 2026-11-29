@@ -803,7 +803,8 @@ def show_main_menu():
         CODES = {
             "DISCORD5000": (5000, "Official Discord Member Reward!"),
             "TALLINN2026": (2500, "Baltic Cyber-Pilot Bonus!"),
-            "TUXSURVIVOR": (1500, "Survived Tux's Rage!")
+            "TUXSURVIVOR": (1500, "Survived Tux's Rage!"),
+            "WUMPUS2026": (2500, "Discord-Exclusive Blurple Ship Unlocked!")
         }
         def redeem():
             code = pent.get().strip().upper()
@@ -815,6 +816,7 @@ def show_main_menu():
                 sfx("err"); messagebox.showerror("Invalid Code", "Invalid promo code! Join our Discord for active codes."); return
             amt, desc = CODES.get(code)
             used.append(code)
+            if code == "WUMPUS2026": prof["blurple_ship"] = True
             prof["coins"] = prof.get("coins", 0) + amt
             save_prof(prof); sfx("win")
             messagebox.showinfo("Code Redeemed!", f"🎉 {desc}\n+{amt:,} Cyber Coins added!")
@@ -1009,6 +1011,9 @@ def launch_game():
         elif k == "b": buy_laser()
         elif k == "u": buy_god()
         elif k == "r" and not st.get("alive"): set_mode(st.get("mode"))
+        elif k == "c" and not st.get("alive"):
+            root.clipboard_clear(); root.clipboard_append(f"🚀 I scored {st.get('score'):,} pts (Wave {st.get('wave')}) in Neon Cyber-Dodge v4.2.0! Beat me: https://discord.gg")
+            set_banner("📋 SCORE COPIED! PASTE IN DISCORD #high-scores!")
     def ku(e):
         k = e.keysym.lower()
         if (k in ("left", "a") and st.get("vx") < 0) or (k in ("right", "d") and st.get("vx") > 0): st.update(vx=0)
@@ -1115,7 +1120,7 @@ def launch_game():
                 lx, ly = st.get("lx"), st.get("ly", 0)
                 cv.create_rectangle(lx-12+ox_s, ly, lx+12+ox_s, 600, fill=random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#A855F7")) if prof.get("rainbow") else "#0284C7", outline="")
                 cv.create_rectangle(lx-4+ox_s, ly, lx+4+ox_s, 600, fill="#E0F2FE", outline=""); st.update(lt=st.get("lt")-1)
-            scol = random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#C084FC")) if prof.get("rainbow") else ("#FACC15" if prof.get("gold_ship") else "#38BDF8")
+            scol = random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#C084FC")) if prof.get("rainbow") else ("#FACC15" if prof.get("gold_ship") else ("#5865F2" if prof.get("blurple_ship") else "#38BDF8"))
             cv.create_polygon(px+ox_s, 598, px-19+ox_s, 636, px+ox_s, 627, px+19+ox_s, 636, fill=scol, outline="white", width=2)
             if st.get("shield") > 0: cv.create_oval(px-26+ox_s, 590, px+26+ox_s, 644, outline="#38BDF8", width=2)
         kp = list()
@@ -1141,7 +1146,8 @@ def launch_game():
             cv.create_rectangle(85, 230, 495, 430, fill="#0F172A", outline="#EF4444", width=3)
             cv.create_text(290, 275, text="SYSTEM OVERLOAD", fill="#EF4444", font=("Monospace", 22, "bold"))
             cv.create_text(290, 330, text=f"Score: {st.get('score')} | Wave {st.get('wave')}", fill="white", font=("Sans", 11))
-            cv.create_text(290, 380, text="Press R to Play Again", fill="#38BDF8", font=("Sans", 13, "bold"))
+            cv.create_text(290, 372, text="Press R to Play Again", fill="#38BDF8", font=("Sans", 13, "bold"))
+            cv.create_text(290, 404, text="Press C to Copy Score Card for Discord", fill="#A5B4FC", font=("Sans", 9, "bold"))
         root.after(22, loop)
     loop()
 
