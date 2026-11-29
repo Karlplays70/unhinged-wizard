@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "3.5.1"
+VERSION = "3.6.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -535,39 +535,69 @@ def show_main_menu():
                 if mp == 1:
                     tux_st["msg"] = "DON'T TEST ME PILOT!\nBANANA RAGE AT 99%!"
                 elif mp == 2:
-                    tux_st["msg"] = "BONZI CLIMBING OUT!!\nRUN FOR YOUR LIFE!!"
+                    tux_st["msg"] = "BONZI CLIMBING OUT!!\nBREAKING YOUR MUSIC & UI!!"
+                    def play_cursed_reversed_bgm():
+                        import wave
+                        bgm_proc.update(active=False); stop_bgm()
+                        src_wav = f"/tmp/cyber_bgm_{prof.get('track', 'ANTHEM1')}.wav"
+                        if not os.path.exists(src_wav):
+                            render_anthem("ANTHEM1", src_wav)
+                        bad_wav = "/tmp/bonzi_cursed_bgm.wav"
+                        try:
+                            with wave.open(src_wav, "rb") as wf:
+                                raw = wf.readframes(wf.getnframes())
+                                rate = wf.getframerate()
+                            samples = [raw[i:i+2] for i in range(0, len(raw), 2)]
+                            samples.reverse()
+                            with wave.open(bad_wav, "wb") as out_w:
+                                out_w.setnchannels(1); out_w.setsampwidth(2)
+                                out_w.setframerate(int(rate * 1.85))
+                                out_w.writeframes(b"".join(samples))
+                            cmd = ["paplay", bad_wav] if shutil.which("paplay") else ["aplay", "-q", bad_wav]
+                            bgm_proc["p"] = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        except Exception: pass
+
                     def start_bonzi_walk():
-                        screams = ("OOH OOH AAAHH!!", "SMASH EVERYTHING!!", "BANANA RAMPAGE!!", "CRUSH!! STOMP!!", "ROAAAARRR!!")
-                        b_cv = tk.Canvas(root, width=150, height=160, bg="#040711", highlightthickness=2, highlightbackground="#A855F7")
+                        play_cursed_reversed_bgm()
+                        root.title("🦍 BONZI_BUDDY_2004_VIRUS.EXE — OOH OOH AAAHH!!")
+                        screams = ("OOH OOH AAAHH!!", "REVERSED MUSIC!!", "EAT BANANA 🍌!!", "CRUSHING UI!!", "SYSTEM32 YUM!!")
+                        gibberish = ("🦍 BONZI SMASH!!", "🍌 BANANA.EXE", "OOH OOH AAAH!!", "2004 TOOLBAR!!", "💀 RIP WIDGET")
+                        b_cv = tk.Canvas(root, width=155, height=165, bg="#1E1B4B", highlightthickness=3, highlightbackground="#FACC15")
                         b_pos = dict(x=120, y=340, step=0, scream="OOH OOH AAAHH!!")
                         b_cv.place(x=b_pos["x"], y=b_pos["y"])
+
+                        def spawn_bloat_popup():
+                            titles = ("Free_2004_Cursor_Pack.exe", "FREE_BANANAS_999.EXE", "AskJeeves_Toolbar_Setup")
+                            pop = tk.Frame(root, bg="#ECE9D8", bd=3, relief="raised")
+                            tk.Label(pop, text=f"⚠ {random.choice(titles)}", bg="#0A246A", fg="white", font=("Sans", 8, "bold"), padx=6).pack(fill="x")
+                            tk.Label(pop, text="🦍 BonziBUDDY is installing 420 toolbars!", bg="#ECE9D8", fg="#111111", font=("Sans", 8), padx=8, pady=8).pack()
+                            pop.place(x=random.randint(80, 720), y=random.randint(60, 440))
+                            tk.Misc.lift(pop); tk.Misc.lift(b_cv)
 
                         def draw_walker():
                             if not b_cv.winfo_exists(): return
                             b_cv.delete("all")
                             st = b_pos["step"]
-                            sw = -10 if (st % 2 == 0) else 10
-                            # Screaming speech bubble
-                            b_cv.create_rectangle(6, 4, 144, 34, fill="#FACC15", outline="#EF4444", width=2)
-                            b_cv.create_text(75, 19, text=b_pos["scream"], fill="#111111", font=("Sans", 8, "bold"))
-                            # Giant swinging gorilla arms & fists
-                            b_cv.create_oval(14, 58+sw, 44, 108+sw, fill="#6B21A8", outline="#C084FC", width=2)
-                            b_cv.create_oval(106, 58-sw, 136, 108-sw, fill="#6B21A8", outline="#C084FC", width=2)
-                            # Body & stomping legs
-                            b_cv.create_oval(34, 44, 116, 126, fill="#7E22CE", outline="#EF4444", width=3)
-                            b_cv.create_oval(48, 56, 102, 112, fill="#FDE68A", outline="")
-                            b_cv.create_oval(40, 120-sw, 68, 146-sw, fill="#581C87", outline="#C084FC", width=2)
-                            b_cv.create_oval(82, 120+sw, 110, 146+sw, fill="#581C87", outline="#C084FC", width=2)
-                            # Furious glowing eyes & screaming mouth
+                            sw = -12 if (st % 2 == 0) else 12
+                            b_cv.create_rectangle(6, 4, 149, 34, fill="#FACC15", outline="#EF4444", width=2)
+                            b_cv.create_text(77, 19, text=b_pos["scream"], fill="#111111", font=("Sans", 8, "bold"))
+                            b_cv.create_oval(14, 58+sw, 44, 110+sw, fill="#6B21A8", outline="#FACC15", width=2)
+                            b_cv.create_oval(108, 58-sw, 138, 110-sw, fill="#6B21A8", outline="#FACC15", width=2)
+                            b_cv.create_oval(34, 44, 118, 128, fill="#7E22CE", outline="#EF4444", width=3)
+                            b_cv.create_oval(48, 56, 104, 114, fill="#FDE68A", outline="")
+                            b_cv.create_oval(40, 122-sw, 68, 148-sw, fill="#581C87", outline="#C084FC", width=2)
+                            b_cv.create_oval(84, 122+sw, 112, 148+sw, fill="#581C87", outline="#C084FC", width=2)
                             b_cv.create_oval(56, 64, 70, 78, fill="#EF4444", outline="")
-                            b_cv.create_oval(80, 64, 94, 78, fill="#EF4444", outline="")
+                            b_cv.create_oval(82, 64, 96, 78, fill="#EF4444", outline="")
                             b_cv.create_line(52, 58, 72, 65, fill="#111111", width=3)
-                            b_cv.create_line(98, 58, 78, 65, fill="#111111", width=3)
-                            b_cv.create_oval(62, 84, 88, 104, fill="#7F1D1D", outline="#111111", width=2)
-                            b_cv.create_text(22, 144, text="🍌", font=("Sans", 14))
-                            b_cv.create_text(128, 144, text="💥", font=("Sans", 14))
+                            b_cv.create_line(100, 58, 80, 65, fill="#111111", width=3)
+                            b_cv.create_oval(62, 84, 90, 106, fill="#7F1D1D", outline="#111111", width=2)
+                            b_cv.create_text(22, 148, text="🍌", font=("Sans", 15))
+                            b_cv.create_text(132, 148, text="💥", font=("Sans", 15))
 
                         def walk_and_crush():
+                            if b_pos["step"] in (3, 9, 15):
+                                spawn_bloat_popup()
                             targets = []
                             for ch in root.winfo_children():
                                 if ch == b_cv: continue
@@ -576,37 +606,41 @@ def show_main_menu():
                                 elif ch.winfo_exists(): targets.append(ch)
                             alive = [w for w in targets if w.winfo_exists()]
                             if not alive:
-                                raise RuntimeError("BONZI BANANA RAMPAGE: Bonzi climbed out of his window, stomped across the cockpit, and crushed your entire UI! Reopen the game—everything works again.")
+                                stop_bgm()
+                                raise RuntimeError("BONZI BANANA APOCALYPSE: Bonzi reversed your music at 2x chipmunk speed, spawned 2004 toolbars, and stomped your entire UI to dust! Click Reboot to recover.")
                             victim = random.choice(alive)
                             tx = max(20, min(880, victim.winfo_rootx() - root.winfo_rootx() + 20))
                             ty = max(20, min(460, victim.winfo_rooty() - root.winfo_rooty() + 10))
                             dx, dy = tx - b_pos["x"], ty - b_pos["y"]
                             b_pos["step"] += 1
                             b_pos["scream"] = random.choice(screams)
-                            if abs(dx) > 45 or abs(dy) > 45:
-                                b_pos["x"] += int(dx * 0.45)
-                                b_pos["y"] += int(dy * 0.45)
+                            if abs(dx) > 48 or abs(dy) > 48:
+                                b_pos["x"] += int(dx * 0.48)
+                                b_pos["y"] += int(dy * 0.48)
                                 b_cv.place(x=b_pos["x"], y=b_pos["y"])
                                 tk.Misc.lift(b_cv)
                                 draw_walker()
-                                sfx("boing")
-                                root.after(95, walk_and_crush)
+                                root.after(85, walk_and_crush)
                             else:
                                 b_pos["x"], b_pos["y"] = tx, ty
                                 b_cv.place(x=tx, y=ty); tk.Misc.lift(b_cv); draw_walker()
                                 sfx("err")
                                 try:
-                                    rx = root.winfo_x() + random.randint(-22, 22)
-                                    ry = root.winfo_y() + random.randint(-22, 22)
+                                    rx = root.winfo_x() + random.randint(-24, 24)
+                                    ry = root.winfo_y() + random.randint(-24, 24)
                                     root.geometry(f"+{max(0,rx)}+{max(0,ry)}")
+                                    root.configure(bg=random.choice(("#4C1D95", "#7F1D1D", "#040711")))
                                 except Exception: pass
-                                try: victim.configure(bg="#7E22CE")
+                                try:
+                                    victim.configure(bg="#7E22CE")
+                                    if "text" in victim.keys():
+                                        victim.configure(text=random.choice(gibberish), fg="#FACC15")
                                 except Exception: pass
-                                root.after(110, lambda v=victim: (v.winfo_exists() and v.destroy(), root.after(90, walk_and_crush)))
+                                root.after(100, lambda v=victim: (v.winfo_exists() and v.destroy(), root.after(80, walk_and_crush)))
 
                         draw_walker()
                         walk_and_crush()
-                    root.after(300, start_bonzi_walk)
+                    root.after(280, start_bonzi_walk)
             return
         tux_st["pokes"] += 1; pk = tux_st["pokes"]
         if pk < 4: sfx("boing"); tux_st["msg"] = random.choice(tips_map.get(cp, tips_map["TUX"]))
