@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "4.1.0"
+VERSION = "4.3.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -227,7 +227,12 @@ def render_anthem(track_id, wav_path):
         prog_chorus = ((130.81, 261.63, 329.63, 523.25), (98.00,  246.94, 293.66, 392.00), (110.00, 261.63, 329.63, 440.00), (87.31,  220.00, 261.63, 349.23))
         tempo = 0.24
 
-    sections = (("INTRO", prog_verse, 0.55, False), ("VERSE", prog_verse, 0.80, True), ("CHORUS", prog_chorus, 1.05, True), ("OUTRO", prog_chorus, 0.90, True))
+    sections = (
+        ("INTRO", prog_verse, 0.55, False), ("VERSE", prog_verse, 0.80, True),
+        ("PRE", prog_verse, 0.92, True), ("CHORUS", prog_chorus, 1.08, True),
+        ("BRIDGE", prog_verse, 0.72, False), ("SOLO", prog_chorus, 1.12, True),
+        ("CHORUS", prog_chorus, 1.10, True), ("OUTRO", prog_verse, 0.65, False)
+    )
     step_samples = int(sr * tempo)
     for sec_name, prog, gain, drums in sections:
         for bar_i, (bass, n1, n2, n3) in enumerate(prog):
@@ -485,7 +490,6 @@ def show_main_menu():
         pay_btn.pack(side="left")
         tk.Button(bf, text="Keep My $999 (Stay on Linux)", bg="#16A34A", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=12, pady=5, command=w.destroy).pack(side="right")
 
-    tk.Button(nav, text="🍎 macOS ($999)", bg="#374151", fg="#D1D5DB", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_mac_port).pack(side="left", padx=3)
     def open_mac_port():
         sfx("boing")
         w = tk.Toplevel(root); w.title("🍎 APPLE INC. — NEON CYBER-DODGE INVOICE"); w.geometry("510x440"); w.configure(bg="#090D16")
@@ -543,6 +547,16 @@ def show_main_menu():
         box.config(state="disabled")
         tk.Button(w, text="Close Codex", bg="#0284C7", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=14, pady=5, command=w.destroy).pack(pady=(0, 12))
 
+    tk.Button(nav, text="📖 Lore", bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_lore).pack(side="left", padx=3)
+    def open_lore():
+        sfx("boing")
+        w = tk.Toplevel(root); w.title("📖 Neon Cyber-Dodge — Official Lore Codex"); w.geometry("500x430"); w.configure(bg="#090D16")
+        tk.Label(w, text="📖 OFFICIAL CHARACTER & PORT WAR CODEX", font=("Monospace", 11, "bold"), fg="#38BDF8", bg="#090D16").pack(pady=(12, 6))
+        box = tk.Text(w, bg="#040711", fg="#E2E8F0", font=("Sans", 9), wrap="word", relief="flat", padx=12, pady=10, highlightthickness=1, highlightbackground="#1E293B")
+        box.pack(fill="both", expand=True, padx=16, pady=(0, 10))
+        box.insert("1.0", "🌌 THE STORY (2026)\nA rogue 2004 Setup Wizard breached the Tallinn Cyber-Defense Grid, unleashing corrupted desktop relics into cyberspace.\n\n🐧 TUX — Chief Linux Defense Warden\nProtector of the Tallinn Kernel. Poke him 5 times and he locks out tips; keep poking and he triggers TUX RAGE-QUIT, crashing your session and confiscating the Windows & macOS port keys.\n\n🦍 BONZI — Rogue 2004 Bloatware Warlord\nEscaped purple assistant who reverses your music at 2x speed, spawns toolbars, and becomes the Cyber-Bonzi Dreadnought unless stopped by Tux Antivirus 2026.\n\n📎 CLIPPY — Over-Helpful Office Relic\nOver-poking triggers Over-Helpful Mode: sticky notes and a dodging Launch button.\n\n🤖 NEON-9000 — Tactical Telemetry AI\nCold supercomputer immune to meltdowns.\n\n🏛️ THE GREAT PORT WAR\nLinux = v4.3.0 VIP | Android = v3.2.0 APK | Windows = Frozen at v2.3.5 | macOS = €59.2 Quintillion.")
+        box.config(state="disabled")
+        tk.Button(w, text="Close Codex", bg="#0284C7", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=14, pady=5, command=w.destroy).pack(pady=(0, 12))
     tk.Button(nav, text="📖 Lore", bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_lore).pack(side="left", padx=3)
     tk.Button(nav, text="📜 Log", bg="#1E293B", fg="#CBD5E1", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_changelog).pack(side="left", padx=3)
 
@@ -842,6 +856,7 @@ def show_main_menu():
             amt, desc = CODES.get(code)
             used.append(code)
             if code == "WUMPUS2026": prof["blurple_ship"] = True
+            if code == "WUMPUS2026": prof["blurple_ship"] = True
             prof["coins"] = prof.get("coins", 0) + amt
             save_prof(prof); sfx("win")
             messagebox.showinfo("Code Redeemed!", f"🎉 {desc}\n+{amt:,} Cyber Coins added!")
@@ -1037,6 +1052,9 @@ def launch_game():
         elif k == "u": buy_god()
         elif k == "r" and not st.get("alive"): set_mode(st.get("mode"))
         elif k == "c" and not st.get("alive"):
+            root.clipboard_clear(); root.clipboard_append(f"🚀 I scored {st.get('score'):,} pts (Wave {st.get('wave')}) in Neon Cyber-Dodge v4.3.0! Beat me: https://discord.gg")
+            set_banner("📋 SCORE COPIED! PASTE IN DISCORD #high-scores!")
+        elif k == "c" and not st.get("alive"):
             root.clipboard_clear(); root.clipboard_append(f"🚀 I scored {st.get('score'):,} pts (Wave {st.get('wave')}) in Neon Cyber-Dodge v4.2.0! Beat me: https://discord.gg")
             set_banner("📋 SCORE COPIED! PASTE IN DISCORD #high-scores!")
     def ku(e):
@@ -1100,7 +1118,7 @@ def launch_game():
                 if bx < 95 or bx > 485: boss.update(vx=-boss.get("vx"))
                 boss.update(x=bx); bw = boss.get("w")
                 if t % 38 == 0: e_shots.append(dict(x=bx-45, y=125)); e_shots.append(dict(x=bx+45, y=125))
-                is_bz = boss.get("bonzi", False); is_vs = boss.get("vista", False)
+                is_bz = boss.get("bonzi", False); is_vs = boss.get("vista", False); is_vs = boss.get("vista", False)
                 hull_c = "#1D4ED8" if is_vs else ("#581C87" if is_bz else "#7E22CE")
                 cv.create_polygon(bx-bw/2+ox_s, 75, bx+bw/2+ox_s, 75, bx+bw/3+ox_s, 125, bx-bw/3+ox_s, 125, fill=hull_c, outline="#38BDF8" if is_vs else "#FACC15", width=3)
                 if is_vs:
