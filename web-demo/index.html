@@ -1,0 +1,124 @@
+<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Neon Cyber-Dodge v3.2.0</title><style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:monospace,sans-serif}
+body{background:#040711;color:#e2e8f0;display:flex;justify-content:center;align-items:center;min-height:100vh}
+#app{width:960px;height:600px;background:#070b19;border:2px solid #1e293b;border-radius:8px;overflow:hidden;position:relative}
+.hid{display:none!important}
+#wiz{width:100%;height:100%;background:#ECE9D8;color:#111;display:flex;flex-direction:column}
+.wtop{background:linear-gradient(90deg,#0A246A,#A6CAF0);color:#fff;padding:6px 12px;font-weight:bold}
+.wmain{flex:1;display:flex}.wside{width:180px;background:#1E3A8A;color:#fff;padding:24px 12px;text-align:center}
+.wbody{flex:1;padding:24px}.wfoot{height:52px;border-top:2px solid #ACA899;padding:10px 18px;display:flex;justify-content:flex-end;gap:10px;position:relative}
+.wbtn{background:#ECE9D8;border:2px outset #fff;padding:4px 16px;cursor:pointer;font-weight:bold}
+#ban{height:56px;background:#090e1f;border-bottom:2px solid #38bdf8;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.pill{border:none;border-radius:4px;padding:6px 11px;font-weight:bold;font-size:12px;cursor:pointer;color:#fff}
+#deck{display:grid;grid-template-columns:265px 325px 1fr;gap:12px;padding:12px;height:544px}
+.bay{background:#0b1120;border:1px solid #1e293b;border-radius:6px;padding:12px;display:flex;flex-direction:column}
+.bmid{border-color:#38bdf8}.pcard{background:#111827;border:1px solid #334155;border-radius:6px;padding:10px;margin-bottom:8px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}
+.tab{background:#1e293b;color:#94a3b8;border:none;padding:5px 2px;border-radius:4px;font-size:11px;font-weight:bold;cursor:pointer}
+.tab.act{background:#0284c7;color:#fff}
+#stage{flex:1;background:#060913;border:1px solid #1e293b;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px;cursor:pointer;user-select:none}
+#face{font-size:62px;margin-top:6px}#msg{background:#1e293b;border:1px solid #38bdf8;border-radius:5px;padding:10px;font-size:12px;font-weight:bold;text-align:center;width:100%;color:#e0f2fe;min-height:60px}
+.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}
+.mbtn{background:#1e293b;color:#94a3b8;border:none;padding:7px 2px;font-size:10px;font-weight:bold;border-radius:4px;cursor:pointer}
+.mbtn.act{background:#0284c7;color:#fff}
+#lbtn{background:#16a34a;color:#fff;border:none;border-radius:6px;padding:14px;font-size:15px;font-weight:bold;cursor:pointer;margin-bottom:8px}
+.sbox{background:#070b19;border:1px solid #1e293b;border-radius:6px;padding:8px;flex:1;overflow-y:auto}
+.sitem{display:flex;justify-content:space-between;align-items:center;background:#1e293b;padding:6px 8px;border-radius:4px;margin-bottom:5px;font-size:11px}
+#gview{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;background:#040711}
+#ghud{width:100%;height:40px;background:#0b1120;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #1e293b}
+#bsod{position:absolute;inset:0;background:#0000AA;color:#fff;padding:48px;z-index:99;display:flex;flex-direction:column;justify-content:center}
+</style></head><body><div id="app"><div id="wiz"><div class="wtop">Setup - HyperTurboGame_2026_Setup.exe</div><div class="wmain"><div class="wside"><h2>SETUP WIZARD</h2></div><div class="wbody" id="wb"></div></div><div class="wfoot"><button class="wbtn" id="wn">Next</button><button class="wbtn" id="wc">Cancel</button></div></div><div id="menu" class="hid"><div id="ban"><div><div style="color:#38bdf8;font-weight:bold;font-size:16px">⚡ NEON CYBER-DODGE v3.2.0 ULTRA COCKPIT</div><div style="font-size:11px;color:#64748b">Linux-First Edition • Tallinn</div></div><div><button class="pill" style="background:#5865F2" onclick="openDC()">💬 Discord</button><button class="pill" style="background:#7c3aed;margin-left:6px" onclick="showWiz()">🧙 Wizard</button></div></div><div id="deck"><div class="bay"><div class="pcard"><div id="prk" style="color:#38bdf8;font-size:10px;font-weight:bold">ROOKIE</div><div style="font-size:16px;font-weight:bold">@WebPilot70</div><div id="pst" style="color:#facc15;font-size:11px">LVL 1</div></div><div class="tabs"><button class="tab act" id="t-TUX" onclick="setCP('TUX')">🐧 Tux</button><button class="tab" id="t-CLIPPY" onclick="setCP('CLIPPY')">📎 Clippy</button><button class="tab" id="t-BONZI" onclick="setCP('BONZI')">🦍 Bonzi</button><button class="tab" id="t-BOT" onclick="setCP('BOT')">🤖 Bot</button></div><div id="stage" onclick="pokeCP()"><div id="face">🐧</div><div style="font-size:10px;color:#64748b">(Click Co-Pilot — do NOT annoy Tux!)</div><div id="msg">TUX: Click me!</div></div></div><div class="bay bmid"><div class="mrow"><button class="mbtn act" id="m-CLASSIC" onclick="setMode('CLASSIC')">CLASSIC</button><button class="mbtn" id="m-RUSH" onclick="setMode('RUSH')">BOSS RUSH</button><button class="mbtn" id="m-CHAOS" onclick="setMode('CHAOS')">CHAOS</button><button class="mbtn" id="m-MIRROR" onclick="setMode('MIRROR')">MIRROR</button></div><button id="lbtn" onclick="startGame()">► LAUNCH CLASSIC</button><div style="background:#111827;border:1px solid #5865F2;border-radius:6px;padding:8px;margin-bottom:8px"><div style="font-size:11px;color:#a5b4fc;margin-bottom:4px">🎟️ PROMO CODE (Find in Discord!)</div><div style="display:flex"><input id='pin' placeholder='DISCORD5000' style='flex:1;background:#1e293b;border:none;color:#fff;padding:5px;border-radius:4px'><button class="pill" style="background:#5865F2;margin-left:5px" onclick="redeem()">Redeem</button></div></div><div class="sbox" id="slist"></div></div><div class="bay"><div style="font-weight:bold;color:#38bdf8;margin-bottom:6px">🌐 LIVE COMMS</div><div id="clog" style="flex:1;background:#040711;border:1px solid #1e293b;border-radius:5px;padding:8px;font-size:12px;overflow-y:auto"></div><div style="display:flex;margin-top:8px"><input id='cin' placeholder='Say hello...' style='flex:1;background:#1e293b;border:none;color:#fff;padding:7px;border-radius:4px'><button class="pill" style="background:#2563eb;margin-left:6px" onclick="sendChat()">Send</button></div></div></div></div><div id="gview" class="hid"><div id="ghud"><button class="pill" style="background:#334155" onclick="endGame()">🏠 Cockpit</button><div id="hsc" style="color:#38bdf8;font-weight:bold">SCORE: 0</div><div id="hcn" style="color:#facc15;font-weight:bold">¤ 0</div><div id="hhp" style="color:#4ade80;font-weight:bold">❤️ 3 ★ 3</div></div><canvas id="cv" width="560" height="558"></canvas></div><div id="bsod" class="hid"><div style="background:#fff;color:#0000AA;padding:2px 10px;font-weight:bold;margin-bottom:16px;width:fit-content">TUX_RAGE_QUIT_EXCEPTION</div><p>RuntimeError: You poked an already furious Linux penguin! Tux terminated your browser session.</p><button class="wbtn" style="margin-top:24px;width:200px" onclick="recBSOD()">Reboot Cockpit</button></div></div><script>
+const ST=JSON.parse(localStorage.getItem("ncd_v320")||'{"coins":0,"best":0,"xp":0,"mode":"CLASSIC","cp":"TUX","tuxMad":false,"used":[],"owned":{}}');
+const save=()=>localStorage.setItem("ncd_v320",JSON.stringify(ST));
+const actx=new(window.AudioContext||window.webkitAudioContext)();
+function beep(f,d,t="square"){try{const o=actx.createOscillator(),g=actx.createGain();o.type=t;o.frequency.value=f;g.gain.value=0.05;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);}catch(e){}}
+let ws=0;const wc=document.getElementById("wc");
+wc.onmouseenter=()=>{beep(220,0.08);wc.style.position="absolute";wc.style.left=(20+Math.random()*360)+"px";};
+function showWiz(){ws=0;document.getElementById("wiz").classList.remove("hid");document.getElementById("menu").classList.add("hid");rwiz();}
+function rwiz(){
+  const b=document.getElementById("wb"),nb=document.getElementById("wn");
+  if(ws===0){b.innerHTML="<h3>Welcome to HyperTurboGame 2026 Setup</h3><p style='margin-top:12px'>Complete this 2004 wizard to unlock <b>Neon Cyber-Dodge v3.2.0 ULTRA COCKPIT</b>!</p>";nb.textContent="Next";nb.onclick=()=>{ws=1;rwiz();};}
+  else{b.innerHTML="<h3>End User Surrender Agreement</h3><textarea readonly style='width:100%;height:110px;margin:10px 0'>1. Linux v3.2.0 rules.\n2. Do NOT poke Tux 5 times.</textarea><label><input type='checkbox' id='ag'> I agree</label>";nb.textContent="Finish";nb.onclick=()=>{if(!document.getElementById("ag").checked)return alert("Check box first!");localStorage.setItem("ncd_w","1");openMenu();};}
+}
+let pokes=ST.tuxMad?5:0,mp=0;
+const TIPS={TUX:["TIP: Steel Walls block Lasers!","TIP: SPACE clears the whole lane!","TIP: Use code DISCORD5000 for +5,000 ¤!"],CLIPPY:["CLIPPY: Press W to fire cannons!","CLIPPY: Save 50k coins for God Mode!","CLIPPY: Linux v3.2.0 rules!"],BONZI:["BONZI: Boss Rush = non-stop bosses!","BONZI: Golden Ship gives +50% coins!","BONZI: Join our Discord!"],BOT:["TELEMETRY: Combo boosts coin drops.","ANALYSIS: Steel blocks lasers 100%.","STAT: 94% lose to Wave 1 Boss."]};
+function openDC(){const u="https://"+"discord.gg/sAzABHxbpp";navigator.clipboard&&navigator.clipboard.writeText(u);window.open(u,"_blank");addChat("[SYS] Discord invite copied! Use code DISCORD5000 in Shop!");}
+function setCP(c){ST.cp=c;save();upd();}function setMode(m){ST.mode=m;save();upd();}
+function pokeCP(){
+  const c=ST.cp;
+  if(c==="BOT"){pokes++;beep(660,0.06);document.getElementById("msg").textContent="POKE #"+pokes+" LOGGED. "+TIPS.BOT[pokes%3];return;}
+  if(c==="TUX"&&ST.tuxMad){mp++;beep(130,0.18,"sawtooth");if(mp===1)document.getElementById("msg").textContent="I SAID NO MORE TIPS. LEAVE ME ALONE.";else if(mp===2)document.getElementById("msg").textContent="ONE MORE CLICK = CRASH!";else document.getElementById("bsod").classList.remove("hid");return;}
+  pokes++;
+  if(pokes<4){beep(520,0.07);document.getElementById("msg").textContent=TIPS[c][pokes%3];}
+  else if(pokes===4){beep(180,0.15);document.getElementById("msg").textContent="STOP POKING "+c+"! ONE MORE = DONE!";}
+  else{beep(120,0.25,"sawtooth");if(c==="TUX"){ST.tuxMad=true;save();}document.getElementById("face").textContent="🤬";document.getElementById("msg").textContent=c+" IS FURIOUS! NO MORE TIPS EVER!";}
+}
+function recBSOD(){document.getElementById("bsod").classList.add("hid");mp=0;upd();}
+
+const ITEMS=[["rainbow","🌈 Rainbow Ship",5000],["gold","💛 Golden Ship",15000],
+["lasers","★ 6x Start Lasers",3000],["god","👑 Infinite God Mode",50000]];
+function redeem(){
+  const c=document.getElementById("pin").value.trim().toUpperCase();
+  const C={DISCORD5000:5000,TALLINN2026:2500,TUXSURVIVOR:1500};
+  if(!C[c])return alert("Invalid code! Join Discord for active codes.");
+  if(ST.used.includes(c))return alert("Already redeemed!");
+  ST.used.push(c);ST.coins+=C[c];save();beep(880,0.15);
+  alert("🎉 Redeemed "+c+"! +"+C[c]+" Cyber Coins!");
+  document.getElementById("pin").value="";upd();
+}
+function buy(k,p){
+  if(ST.owned[k])return;if(ST.coins<p)return alert("Need "+p+" ¤!");
+  ST.coins-=p;ST.owned[k]=true;save();beep(880,0.12);upd();
+}
+function addChat(m){
+  const e=document.getElementById("clog");e.innerHTML+="<div>"+m+"</div>";
+  e.scrollTop=e.scrollHeight;
+}
+function sendChat(){
+  const i=document.getElementById("cin"),v=i.value.trim();if(!v)return;
+  i.value="";addChat("<b style='color:#38bdf8'>[@WebPilot70]:</b> "+v);
+}
+function upd(){
+  const lvl=1+Math.floor(ST.xp/250);
+  const rk=["ROOKIE","NEON STRIKER","CYBER ACE","VOID VANGUARD","OVERLORD"];
+  document.getElementById("prk").textContent=rk[Math.min(4,Math.floor((lvl-1)/2))];
+  document.getElementById("pst").textContent=`LVL ${lvl} • ¤ ${ST.coins} • #${ST.best}`;
+  ["TUX","CLIPPY","BONZI","BOT"].forEach(x=>document.getElementById("t-"+x).classList.toggle("act",ST.cp===x));
+  ["CLASSIC","RUSH","CHAOS","MIRROR"].forEach(x=>document.getElementById("m-"+x).classList.toggle("act",ST.mode===x));
+  document.getElementById("lbtn").textContent="► LAUNCH "+ST.mode;
+  const f={TUX:ST.tuxMad?"🤬":"🐧",CLIPPY:"📎",BONZI:"🦍",BOT:"🤖"};
+  document.getElementById("face").textContent=f[ST.cp];
+  document.getElementById("msg").textContent=(ST.cp==="TUX"&&ST.tuxMad)?"TUX IS FURIOUS. DO NOT POKE.":TIPS[ST.cp];
+  document.getElementById("slist").innerHTML=ITEMS.map(([k,n,p])=>`<div class='sitem'><span>${n}</span><button class='pill' style='background:${ST.owned[k]?"#16a34a":"#d97706"}' onclick='buy("${k}",${p})'>${ST.owned[k]?"OWNED":p+"¤"}</button></div>`).join("");
+}
+
+function openMenu(){document.getElementById("wiz").classList.add("hid");document.getElementById("gview").classList.add("hid");document.getElementById("menu").classList.remove("hid");upd();}
+let lid=null,keys={},gs={};
+window.onkeydown=e=>{keys[e.key.toLowerCase()]=true;if(e.key===" "&&lid)fireL();};
+window.onkeyup=e=>{keys[e.key.toLowerCase()]=false;};
+function startGame(){document.getElementById("menu").classList.add("hid");document.getElementById("gview").classList.remove("hid");gs={x:280,score:0,hp:ST.owned.god?999:3,emp:ST.owned.god?999:(ST.owned.lasers?6:3),haz:[],bul:[],lt:0,tk:0};if(lid)clearInterval(lid);lid=setInterval(tick,22);}
+function endGame(){clearInterval(lid);lid=null;openMenu();}
+function fireL(){if(gs.emp<=0)return;gs.emp--;gs.lt=8;beep(920,0.12);gs.haz=gs.haz.filter(h=>h.st||Math.abs(h.x-gs.x)>26);}
+function tick(){
+  const cv=document.getElementById("cv"),cx=cv.getContext("2d");gs.tk++;gs.score+=(ST.mode==="CHAOS"?3:1);
+  const iv=(ST.mode==="MIRROR")?-1:1;
+  if(keys["a"]||keys["arrowleft"])gs.x-=7*iv;if(keys["d"]||keys["arrowright"])gs.x+=7*iv;gs.x=Math.max(24,Math.min(536,gs.x));
+  if((keys["w"]||keys["arrowup"]||keys["z"])&&gs.tk%6===0){gs.bul.push({x:gs.x,y:500});beep(740,0.03);}
+  if(gs.tk%(ST.mode==="CHAOS"?12:20)===0){const r=Math.random();gs.haz.push({x:30+Math.random()*500,y:-20,vy:4+gs.score/600,cn:r<0.22,st:r>=0.22&&r<0.42});}
+  cx.fillStyle="#040711";cx.fillRect(0,0,560,558);
+  if(gs.lt>0){gs.lt--;cx.fillStyle="#38bdf8";cx.fillRect(gs.x-10,0,20,520);}
+  gs.bul.forEach(b=>{b.y-=12;cx.fillStyle="#facc15";cx.fillRect(b.x-2,b.y,4,12);});gs.bul=gs.bul.filter(b=>b.y>0);
+  gs.haz.forEach(h=>{
+    h.y+=h.vy;cx.fillStyle=h.cn?"#facc15":(h.st?"#94a3b8":"#ef4444");cx.beginPath();cx.arc(h.x,h.y,h.cn?9:14,0,Math.PI*2);cx.fill();
+    gs.bul.forEach((b,bi)=>{if(!h.cn&&!h.st&&Math.hypot(b.x-h.x,b.y-h.y)<18){h.y=999;gs.bul.splice(bi,1);gs.score+=50;beep(300,0.05);}});
+    if(Math.hypot(h.x-gs.x,h.y-520)<22){h.y=999;if(h.cn){ST.coins+=(ST.owned.gold?30:20);save();beep(880,0.06);}else{gs.hp--;beep(130,0.2,"sawtooth");if(gs.hp<=0){if(gs.score>ST.best)ST.best=gs.score;ST.xp+=Math.floor(gs.score/5);save();alert("SYSTEM OVERLOAD! Score: "+gs.score);endGame();}}}
+  });
+  gs.haz=gs.haz.filter(h=>h.y<580);
+  cx.fillStyle=ST.owned.rainbow?`hsl(${(gs.tk*12)%360},90%,60%)`:(ST.owned.gold?"#facc15":"#38bdf8");
+  cx.beginPath();cx.moveTo(gs.x,498);cx.lineTo(gs.x-18,536);cx.lineTo(gs.x+18,536);cx.closePath();cx.fill();
+  document.getElementById("hsc").textContent="SCORE: "+gs.score;document.getElementById("hcn").textContent="¤ "+ST.coins;
+  document.getElementById("hhp").textContent=`❤️ ${gs.hp>900?"∞":gs.hp} ★ ${gs.emp>900?"∞":gs.emp}`;
+}
+addChat("<b style='color:#4ade80'>[DEV] [Karlplays70]:</b> Welcome to v3.2.0! Use code <b>DISCORD5000</b> in Shop!");
+if(localStorage.getItem("ncd_w"))openMenu();else showWiz();
+</script></body></html>
