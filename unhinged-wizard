@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "3.1.0"
+VERSION = "3.1.1"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -411,9 +411,10 @@ def show_main_menu():
         if not banner.winfo_exists(): return
         banner.delete("all")
         for s in stars:
-            s -= s
-            if s < 0: s = 1060
-            banner.create_oval(s, s, s+2, s+2, fill=s, outline="")
+            sx, sy, spd, scol = s
+            sx = 1060 if (sx - spd) < 0 else (sx - spd)
+            s.clear(); s.extend((sx, sy, spd, scol))
+            banner.create_oval(sx, sy, sx+2, sy+2, fill=scol, outline="")
         banner.create_line(0, 60, 1060, 60, fill="#1E293B", width=2); banner.create_line(0, 60, 340, 60, fill="#38BDF8", width=2)
         banner.create_text(22, 24, text="⚡ NEON CYBER-DODGE", font=("Monospace", 16, "bold"), fill="#38BDF8", anchor="w")
         banner.create_text(22, 44, text=f"ULTRA COCKPIT v{VERSION}  •  TRACK: {prof.get('track', 'ANTHEM1')}  •  TALLINN EDITION", font=("Monospace", 8, "bold"), fill="#94A3B8", anchor="w")
