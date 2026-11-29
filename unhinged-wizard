@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "2.8.0"
+VERSION = "3.0.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -325,46 +325,71 @@ def show_main_menu():
     play_bgm()
     open(FLAG, "w").write("1")
     for w in root.winfo_children(): w.destroy()
-    root.title(f"★ NEON CYBER-DODGE v{VERSION} — Command Deck")
-    root.geometry("960x580"); root.configure(bg="#060913")
-    B_O = chr(60) + "Control-Shift-O" + chr(62)
-    B_o = chr(60) + "Control-Shift-o" + chr(62)
-    root.bind(B_O, lambda e: open_owner_studio())
-    root.bind(B_o, lambda e: open_owner_studio())
+    root.title(f"⚡ NEON CYBER-DODGE v{VERSION} — ULTRA COCKPIT")
+    root.geometry("1060x640"); root.configure(bg="#040711")
+    root.bind(chr(60)+"Control-Shift-O"+chr(62), lambda e: open_owner_studio())
+    root.bind(chr(60)+"Control-Shift-o"+chr(62), lambda e: open_owner_studio())
 
     def open_changelog():
-        w = tk.Toplevel(root); w.title("📜 Changelog"); w.geometry("450x340"); w.configure(bg="#0F172A")
-        tk.Label(w, text="📜 CHANGELOG", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0F172A").pack(pady=10)
-        box = tk.Text(w, bg="#020617", fg="#E2E8F0", font=("Monospace", 9), relief="flat", wrap="word")
+        w = tk.Toplevel(root); w.title("📜 Changelog"); w.geometry("470x360"); w.configure(bg="#0B1120")
+        tk.Label(w, text="📜 NEON CYBER-DODGE v3.0.0", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0B1120").pack(pady=10)
+        box = tk.Text(w, bg="#040711", fg="#E2E8F0", font=("Monospace", 9), relief="flat", wrap="word")
         box.pack(fill="both", expand=True, padx=14, pady=(0, 14))
-        box.insert("1.0", "v2.6.0\n• 3-Column Cyberpunk Command Deck UI\n• Tux gets permanently furious if poked 5 times\n• Fixed chat clear replay bug")
+        box.insert("1.0", "v3.0.0 ULTRA COCKPIT (Latest)\n• 1060x640 Live Starfield Starfighter Cockpit UI\n• 1-Click Mission Mode Selector Pills on Home Screen\n• Live Top-5 Pilots Leaderboard Card\n• Pilot Rank Progression & Hover-Glow Launch Deck\n\nv2.8.0\n• Official Discord button, Suggestions/Bugs Reporter & Tux Rage-Crash")
         box.config(state="disabled")
 
+    def open_discord():
+        url = "https://" + "discord.gg/sAzABHxbpp"
+        root.clipboard_clear(); root.clipboard_append(url)
+        import webbrowser; webbrowser.open(url)
+        messagebox.showinfo("Official Discord", f"Opening Neon Cyber-Dodge Discord!\n(Copied to clipboard: {url})")
+
+    def open_feedback():
+        fb_file = os.path.join(USERS_DIR, "_feedback.log")
+        w = tk.Toplevel(root); w.title("💡 Suggestions & Bugs"); w.geometry("460x390"); w.configure(bg="#0B1120")
+        tk.Label(w, text="💡 SUGGESTIONS & BUG REPORTS", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0B1120").pack(pady=(10, 4))
+        kind = tk.StringVar(value="SUGGESTION")
+        kf = tk.Frame(w, bg="#0B1120"); kf.pack(pady=4)
+        tk.Radiobutton(kf, text="💡 Suggestion", variable=kind, value="SUGGESTION", bg="#0B1120", fg="#4ADE80", selectcolor="#1E293B", font=("Sans", 9, "bold")).pack(side="left", padx=8)
+        tk.Radiobutton(kf, text="🐞 Bug Report", variable=kind, value="BUG", bg="#0B1120", fg="#F87171", selectcolor="#1E293B", font=("Sans", 9, "bold")).pack(side="left", padx=8)
+        ent = tk.Text(w, height=5, bg="#1E293B", fg="white", insertbackground="white", font=("Sans", 10), relief="flat", wrap="word"); ent.pack(fill="x", padx=14, pady=6)
+        def submit_fb():
+            msg = ent.get("1.0", tk.END).strip()
+            if not msg: return
+            open(fb_file, "a").write(f"[{time.strftime('%Y-%m-%d %H:%M')}] [{kind.get()}] {prof.get('user')}: {msg[:240]}\n")
+            send_net(f"[{kind.get()}] {prof.get('user')}: {msg[:160]}")
+            sfx("win"); messagebox.showinfo("Sent!", "Submitted to @Karlplays70!"); w.destroy()
+        tk.Button(w, text="📨 Submit to Developer", bg="#16A34A", fg="white", font=("Sans", 10, "bold"), relief="flat", pady=6, command=submit_fb).pack(fill="x", padx=14, pady=(0, 8))
+        hist = tk.Text(w, bg="#040711", fg="#CBD5E1", font=("Monospace", 8), relief="flat", wrap="word"); hist.pack(fill="both", expand=True, padx=14, pady=(2, 12))
+        if os.path.exists(fb_file):
+            for ln in reversed(open(fb_file).read().splitlines()[-20:]): hist.insert(tk.END, ln + "\n")
+        hist.config(state="disabled")
+
     def open_settings():
-        w = tk.Toplevel(root); w.title("⚙️ Settings"); w.geometry("440x450"); w.configure(bg="#0F172A")
-        tk.Label(w, text="⚙️ SETTINGS & JUKEBOX", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0F172A").pack(pady=8)
+        w = tk.Toplevel(root); w.title("⚙️ Settings & Jukebox"); w.geometry("450x470"); w.configure(bg="#0B1120")
+        tk.Label(w, text="⚙️ COCKPIT SETTINGS & JUKEBOX", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0B1120").pack(pady=8)
         sv = tk.BooleanVar(value=prof.get("sfx_on", True))
-        tk.Checkbutton(w, text="🔊 Sound Effects", variable=sv, command=lambda: (prof.update(sfx_on=sv.get()), save_prof(prof)), bg="#0F172A", fg="white", selectcolor="#1E293B").pack()
+        tk.Checkbutton(w, text="🔊 Sound Effects", variable=sv, command=lambda: (prof.update(sfx_on=sv.get()), save_prof(prof)), bg="#0B1120", fg="white", selectcolor="#1E293B").pack()
         mv = tk.BooleanVar(value=prof.get("music_on", True))
-        tk.Checkbutton(w, text="♪ Menu Anthems", variable=mv, command=lambda: (prof.update(music_on=mv.get()), save_prof(prof), play_bgm() if mv.get() else (bgm_proc.update(active=False), stop_bgm())), bg="#0F172A", fg="white", selectcolor="#1E293B").pack()
+        tk.Checkbutton(w, text="♪ Menu Anthems", variable=mv, command=lambda: (prof.update(music_on=mv.get()), save_prof(prof), play_bgm() if mv.get() else (bgm_proc.update(active=False), stop_bgm())), bg="#0B1120", fg="white", selectcolor="#1E293B").pack()
         for items, bgc, fgc in [
             ((("ANTHEM1", "Baltic"), ("ANTHEM2", "Tallinn"), ("ANTHEM3", "Northern")), "#1E293B", "#FACC15"),
             ((("ANTHEM4", "Tsar"), ("ANTHEM5", "Hyperion"), ("ANTHEM6", "Emerald")), "#1E293B", "#38BDF8"),
             ((("SPEED1", "240 BPM"), ("SPEED2", "260 BPM"), ("SPEED3", "300 BPM"), ("SPEED500", "500 BPM")), "#881337", "#FFE4E6"),
             ((("EE", "🇪🇪 EE"), ("LV", "🇱🇻 LV"), ("LT", "🇱🇹 LT")), "#1E3A8A", "white"),
         ]:
-            rf = tk.Frame(w, bg="#0F172A"); rf.pack(pady=3)
+            rf = tk.Frame(w, bg="#0B1120"); rf.pack(pady=3)
             for ak, al in items:
                 tk.Button(rf, text=al, bg=bgc, fg=fgc, font=("Sans", 8, "bold"), relief="flat", padx=7, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=3)
-        tf = tk.Frame(w, bg="#0F172A"); tf.pack(pady=6)
+        tf = tk.Frame(w, bg="#0B1120"); tf.pack(pady=6)
         for k, l, c in (("CYBER", "Cyber", "#1D4ED8"), ("CRIMSON", "Crimson", "#991B1B"), ("MATRIX", "Matrix", "#166534")):
             tk.Button(tf, text=l, bg=c, fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=lambda x=k: (prof.update(theme=x), save_prof(prof), sfx("win"))).pack(side="left", padx=4)
         tk.Button(w, text="🧙 Replay Setup Wizard", bg="#7C3AED", fg="white", font=("Sans", 9, "bold"), relief="flat", width=24, pady=4, command=lambda: (w.destroy(), start_wizard(upd=True))).pack(pady=8)
 
     def open_notifs():
         prof.clear(); prof.update(load_prof(prof.get("user")))
-        w = tk.Toplevel(root); w.title("! Notifications"); w.geometry("420x340"); w.configure(bg="#0F172A")
-        tk.Label(w, text="! NOTIFICATIONS", font=("Monospace", 12, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=8)
+        w = tk.Toplevel(root); w.title("! Alerts"); w.geometry("420x340"); w.configure(bg="#0B1120")
+        tk.Label(w, text="! ALERTS & REQUESTS", font=("Monospace", 12, "bold"), fg="#FACC15", bg="#0B1120").pack(pady=8)
         for sender in list(prof.get("requests", [])):
             row = tk.Frame(w, bg="#1E293B"); row.pack(fill="x", padx=14, pady=3)
             tk.Label(row, text=f"📨 Request: {sender}", fg="white", bg="#1E293B").pack(side="left", padx=8)
@@ -376,65 +401,57 @@ def show_main_menu():
                     sd = json.load(open(sf)); sd.setdefault("friends", []).append(prof.get("user")); json.dump(sd, open(sf, "w"))
                 sfx("win"); w.destroy(); show_main_menu()
             tk.Button(row, text="✔ Accept", bg="#16A34A", fg="white", relief="flat", command=acc).pack(side="right", padx=6, pady=3)
-        nb = tk.Text(w, bg="#020617", fg="#E2E8F0", font=("Monospace", 9), relief="flat"); nb.pack(fill="both", expand=True, padx=14, pady=8)
-        for item in reversed(prof.get("notifs", ["No notifications yet."])): nb.insert(tk.END, item + "\n")
+        nb = tk.Text(w, bg="#040711", fg="#E2E8F0", font=("Monospace", 9), relief="flat"); nb.pack(fill="both", expand=True, padx=14, pady=8)
+        for item in reversed(prof.get("notifs", ["No alerts yet."])): nb.insert(tk.END, item + "\n")
         nb.config(state="disabled")
 
-    top = tk.Frame(root, bg="#0B1120", height=48, highlightbackground="#1E293B", highlightthickness=1)
-    top.pack(fill="x"); top.pack_propagate(False)
-    tk.Label(top, text=f"⚡ NEON CYBER-DODGE  v{VERSION}", font=("Monospace", 14, "bold"), fg="#38BDF8", bg="#0B1120").pack(side="left", padx=16)
-    tk.Label(top, text=f"♪ {prof.get('track', 'ANTHEM1')}", font=("Monospace", 9, "bold"), fg="#F43F5E", bg="#0B1120").pack(side="left", padx=12)
-    def open_discord():
-        url = "https://" + "discord.gg/sAzABHxbpp"
-        root.clipboard_clear(); root.clipboard_append(url)
-        import webbrowser; webbrowser.open(url)
-        messagebox.showinfo("Official Discord", f"Opening Neon Cyber-Dodge Official Discord!\n(Invite link copied to clipboard: {url})")
+    # Live Animated Starfield Cockpit Banner
+    banner = tk.Canvas(root, height=62, bg="#070B19", highlightthickness=0)
+    banner.pack(fill="x")
+    stars = [[random.randint(0, 1060), random.randint(4, 58), random.uniform(0.8, 3.2), random.choice(("#38BDF8", "#F43F5E", "#A855F7", "#E2E8F0"))] for _ in range(42)]
+    def anim_banner():
+        if not banner.winfo_exists(): return
+        banner.delete("all")
+        for s in stars:
+            s[0] -= s[2]
+            if s[0] < 0: s[0] = 1060
+            banner.create_oval(s[0], s[1], s[0]+2, s[1]+2, fill=s[3], outline="")
+        banner.create_line(0, 60, 1060, 60, fill="#1E293B", width=2)
+        banner.create_line(0, 60, 340, 60, fill="#38BDF8", width=2)
+        banner.create_text(22, 24, text=f"⚡ NEON CYBER-DODGE", font=("Monospace", 16, "bold"), fill="#38BDF8", anchor="w")
+        banner.create_text(22, 44, text=f"ULTRA COCKPIT v{VERSION}  •  TRACK: {prof.get('track', 'ANTHEM1')}  •  TALLINN EDITION", font=("Monospace", 8, "bold"), fill="#94A3B8", anchor="w")
+        root.after(45, anim_banner)
+    anim_banner()
 
-    def open_feedback():
-        fb_file = os.path.join(USERS_DIR, "_feedback.log")
-        w = tk.Toplevel(root); w.title("💡 Suggestions & Bugs"); w.geometry("460x380"); w.configure(bg="#0F172A")
-        tk.Label(w, text="💡 SUGGESTIONS & BUG REPORTS", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0F172A").pack(pady=(10, 4))
-        kind = tk.StringVar(value="SUGGESTION")
-        kf = tk.Frame(w, bg="#0F172A"); kf.pack(pady=4)
-        tk.Radiobutton(kf, text="💡 Feature Suggestion", variable=kind, value="SUGGESTION", bg="#0F172A", fg="#4ADE80", selectcolor="#1E293B", font=("Sans", 9, "bold")).pack(side="left", padx=8)
-        tk.Radiobutton(kf, text="🐞 Bug Report", variable=kind, value="BUG", bg="#0F172A", fg="#F87171", selectcolor="#1E293B", font=("Sans", 9, "bold")).pack(side="left", padx=8)
-        ent = tk.Text(w, height=5, bg="#1E293B", fg="white", insertbackground="white", font=("Sans", 10), relief="flat", wrap="word")
-        ent.pack(fill="x", padx=14, pady=6)
-        def submit_fb():
-            msg = ent.get("1.0", tk.END).strip()
-            if not msg: return
-            line = f"[{time.strftime('%Y-%m-%d %H:%M')}] [{kind.get()}] {prof.get('user')}: {msg[:240]}"
-            open(fb_file, "a").write(line + "\n")
-            send_net(f"[{kind.get()}] {prof.get('user')}: {msg[:160]}")
-            sfx("win"); messagebox.showinfo("Sent!", "Thank you! Your report was sent to @Karlplays70!"); w.destroy()
-        tk.Button(w, text="📨 Submit to Developer", bg="#16A34A", fg="white", font=("Sans", 10, "bold"), relief="flat", pady=6, command=submit_fb).pack(fill="x", padx=14, pady=(0, 8))
-        tk.Label(w, text="Recent Submissions:", font=("Sans", 8, "bold"), fg="#94A3B8", bg="#0F172A", anchor="w").pack(fill="x", padx=14)
-        hist = tk.Text(w, bg="#020617", fg="#CBD5E1", font=("Monospace", 8), relief="flat", wrap="word")
-        hist.pack(fill="both", expand=True, padx=14, pady=(2, 12))
-        if os.path.exists(fb_file):
-            for ln in reversed(open(fb_file).read().splitlines()[-20:]): hist.insert(tk.END, ln + "\n")
-        hist.config(state="disabled")
-
-    tk.Button(top, text="📜 Log", bg="#1E293B", fg="#CBD5E1", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=open_changelog).pack(side="right", padx=(4, 14), pady=8)
-    tk.Button(top, text="💬 Discord", bg="#5865F2", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=open_discord).pack(side="right", padx=4, pady=8)
-    tk.Button(top, text="💡 Bugs/Ideas", bg="#0D9488", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=open_feedback).pack(side="right", padx=4, pady=8)
-    tk.Button(top, text="🔄 Update", bg="#1D4ED8", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=check_update).pack(side="right", padx=4, pady=8)
-    tk.Button(top, text="⚙️ Settings", bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=open_settings).pack(side="right", padx=4, pady=8)
+    # Floating Action Pill Strip inside Top Banner
+    nav = tk.Frame(banner, bg="#070B19")
+    nav.place(relx=0.985, rely=0.5, anchor="e")
     rc = len(prof.get("requests", []))
-    notif_btn = tk.Button(top, text=f"! {rc}", font=("Sans", 9, "bold"), bg="#D97706" if rc > 0 else "#1E293B", fg="white", relief="flat", padx=10, pady=4, command=open_notifs)
-    notif_btn.pack(side="right", padx=4, pady=8)
+    notif_btn = tk.Button(nav, text=f"! {rc}", font=("Sans", 9, "bold"), bg="#D97706" if rc > 0 else "#1E293B", fg="white", relief="flat", padx=10, pady=5, command=open_notifs)
+    notif_btn.pack(side="left", padx=3)
+    tk.Button(nav, text="💡 Bugs/Ideas", bg="#0D9488", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_feedback).pack(side="left", padx=3)
+    tk.Button(nav, text="💬 Discord", bg="#5865F2", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_discord).pack(side="left", padx=3)
+    tk.Button(nav, text="⚙️ Settings", bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_settings).pack(side="left", padx=3)
+    tk.Button(nav, text="🔄 Update", bg="#1D4ED8", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=check_update).pack(side="left", padx=3)
+    tk.Button(nav, text="📜 Log", bg="#1E293B", fg="#CBD5E1", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_changelog).pack(side="left", padx=3)
 
-    deck = tk.Frame(root, bg="#060913"); deck.pack(fill="both", expand=True, padx=14, pady=12)
-    col_l = tk.Frame(deck, width=255, bg="#0F172A", highlightbackground="#1E293B", highlightthickness=1); col_l.pack(side="left", fill="y", padx=(0, 10)); col_l.pack_propagate(False)
-    col_m = tk.Frame(deck, width=265, bg="#0F172A", highlightbackground="#1E293B", highlightthickness=1); col_m.pack(side="left", fill="y", padx=(0, 10)); col_m.pack_propagate(False)
-    col_r = tk.Frame(deck, bg="#0F172A", highlightbackground="#1E293B", highlightthickness=1); col_r.pack(side="right", fill="both", expand=True)
+    # 3-Bay Starfighter Cockpit Deck
+    deck = tk.Frame(root, bg="#040711"); deck.pack(fill="both", expand=True, padx=16, pady=12)
+    col_l = tk.Frame(deck, width=275, bg="#0B1120", highlightbackground="#1E293B", highlightthickness=1); col_l.pack(side="left", fill="y", padx=(0, 12)); col_l.pack_propagate(False)
+    col_m = tk.Frame(deck, width=320, bg="#0B1120", highlightbackground="#38BDF8", highlightthickness=1); col_m.pack(side="left", fill="y", padx=(0, 12)); col_m.pack_propagate(False)
+    col_r = tk.Frame(deck, bg="#0B1120", highlightbackground="#1E293B", highlightthickness=1); col_r.pack(side="right", fill="both", expand=True)
 
+    # BAY 1: Pilot Rank Card & Furious Tux
     lvl = 1 + (prof.get("xp", 0) // 250)
-    tk.Label(col_l, text="PILOT PROFILE", font=("Monospace", 9, "bold"), fg="#64748B", bg="#0F172A").pack(pady=(12, 2))
-    tk.Label(col_l, text=f"@ {prof.get('user')}", font=("Sans", 14, "bold"), fg="white", bg="#0F172A").pack()
-    tk.Label(col_l, text=f"LVL {lvl} • ¤ {fmt_n(prof.get('coins', 0))} • # {fmt_n(prof.get('best', 0))}", font=("Monospace", 9, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=(4, 8))
-    xpb = tk.Canvas(col_l, width=220, height=10, bg="#1E293B", highlightthickness=0); xpb.pack(pady=(0, 10))
-    xpb.create_rectangle(0, 0, int(220 * ((prof.get("xp", 0) % 250) / 250.0)), 10, fill="#38BDF8", outline="")
+    ranks = ("ROOKIE CADET", "NEON STRIKER", "CYBER ACE", "VOID VANGUARD", "BALTIC OVERLORD")
+    rk_title = ranks[min(len(ranks)-1, (lvl - 1) // 2)]
+    pcard = tk.Frame(col_l, bg="#111827", padx=12, pady=10, highlightbackground="#334155", highlightthickness=1)
+    pcard.pack(fill="x", padx=12, pady=(12, 8))
+    tk.Label(pcard, text=rk_title, font=("Monospace", 8, "bold"), fg="#38BDF8", bg="#111827").pack(anchor="w")
+    tk.Label(pcard, text=f"@ {prof.get('user')}", font=("Sans", 15, "bold"), fg="white", bg="#111827").pack(anchor="w")
+    tk.Label(pcard, text=f"LVL {lvl}  •  ¤ {fmt_n(prof.get('coins', 0))}  •  BEST #{fmt_n(prof.get('best', 0))}", font=("Monospace", 8, "bold"), fg="#FACC15", bg="#111827").pack(anchor="w", pady=(3, 6))
+    xpb = tk.Canvas(pcard, width=224, height=8, bg="#040711", highlightthickness=0); xpb.pack()
+    xpb.create_rectangle(0, 0, int(224 * ((prof.get("xp", 0) % 250) / 250.0)), 8, fill="#38BDF8", outline="")
 
     def find_uf(n):
         for f in os.listdir(USERS_DIR):
@@ -458,55 +475,62 @@ def show_main_menu():
         if pw is None: return
         prof.clear(); prof.update(load_prof(u), pw=pw); save_prof(prof); show_main_menu()
 
-    ab = tk.Frame(col_l, bg="#0F172A"); ab.pack(fill="x", padx=14, pady=(0, 10))
-    tk.Button(ab, text="• Login", bg="#2563EB", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=do_login).pack(side="left", fill="x", expand=True, padx=(0, 3))
-    tk.Button(ab, text="+ Register", bg="#7C3AED", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=do_reg).pack(side="right", fill="x", expand=True, padx=(3, 0))
-    tk.Label(col_l, text="TUX COMPANION", font=("Monospace", 9, "bold"), fg="#64748B", bg="#0F172A").pack(pady=(6, 4))
-    tux_cv = tk.Canvas(col_l, width=230, height=175, bg="#0B1120", highlightthickness=1, highlightbackground="#1E293B"); tux_cv.pack(padx=12, pady=4)
+    ab = tk.Frame(col_l, bg="#0B1120"); ab.pack(fill="x", padx=12, pady=(0, 10))
+    tk.Button(ab, text="• Switch Pilot", bg="#2563EB", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=do_login).pack(side="left", fill="x", expand=True, padx=(0, 3))
+    tk.Button(ab, text="+ New Pilot", bg="#7C3AED", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=do_reg).pack(side="right", fill="x", expand=True, padx=(3, 0))
+
+    tk.Label(col_l, text="TUX AI CO-PILOT", font=("Monospace", 9, "bold"), fg="#64748B", bg="#0B1120").pack(pady=(4, 4))
+    tux_cv = tk.Canvas(col_l, width=250, height=215, bg="#070B19", highlightthickness=1, highlightbackground="#1E293B"); tux_cv.pack(padx=12, pady=4)
     is_mad = bool(prof.get("tux_mad", False))
-    tux_st = dict(f=0, pokes=5 if is_mad else 0, mad_pokes=0, mad=is_mad, msg="TUX IS MAD AT YOU.\nDO NOT CLICK HIM AGAIN." if is_mad else "TUX: Click me for tips!")
-    tips = ("TIP: Steel Walls block your Laser!", "TIP: SPACE fires Hyper-Laser!", "TIP: Buy Coin Magnet in Shop!", "TIP: Beat Boss 1 for +250 ¤!")
+    tux_st = dict(f=0, pokes=5 if is_mad else 0, mad_pokes=0, mad=is_mad, msg="TUX IS FURIOUS AT YOU.\nDO NOT POKE HIM AGAIN." if is_mad else "TUX: Click me for flight tips!")
+    tips = ("TIP: Steel Walls block Hyper-Lasers!", "TIP: SPACE clears the whole column!", "TIP: Coin Magnet pulls golden orbs!", "TIP: Beat Boss 1 for +250 Coins!")
     def poke_tux(e=None):
         if tux_st["mad"]:
-            tux_st["mad_pokes"] += 1
-            mp = tux_st["mad_pokes"]
-            sfx("err")
-            if mp == 1:
-                tux_st["msg"] = "I SAID NO MORE TIPS.\nLEAVE ME ALONE."
-            elif mp == 2:
-                tux_st["msg"] = "CLICK ME ONE MORE TIME\nAND I WILL CRASH YOUR GAME!"
-            else:
-                raise RuntimeError("TUX RAGE-QUIT: You kept poking an already furious Linux penguin! Tux terminated your game on purpose.")
+            tux_st["mad_pokes"] += 1; mp = tux_st["mad_pokes"]; sfx("err")
+            if mp == 1: tux_st["msg"] = "I SAID NO MORE TIPS.\nLEAVE ME ALONE."
+            elif mp == 2: tux_st["msg"] = "ONE MORE CLICK AND I WILL\nCRASH YOUR GAME ON PURPOSE!"
+            else: raise RuntimeError("TUX RAGE-QUIT: You poked an already furious Linux penguin! Tux terminated your game on purpose.")
             return
         tux_st["pokes"] += 1; pk = tux_st["pokes"]
         if pk < 4: sfx("boing"); tux_st["msg"] = random.choice(tips)
-        elif pk == 4: sfx("err"); tux_st["msg"] = "STOP POKING ME!\nONE MORE CLICK = DONE!"
+        elif pk == 4: sfx("err"); tux_st["msg"] = "STOP POKING ME!\nNEXT CLICK = NO TIPS EVER!"
         else: sfx("err"); tux_st["mad"] = True; tux_st["msg"] = "THAT'S IT! I'M FURIOUS!\nNO MORE TIPS EVER!"; prof["tux_mad"] = True; save_prof(prof)
-    B_CLK = chr(60) + "Button-1" + chr(62)
-    tux_cv.bind(B_CLK, poke_tux)
+    tux_cv.bind(chr(60)+"Button-1"+chr(62), poke_tux)
     def anim_tux():
         if not tux_cv.winfo_exists(): return
         tux_cv.delete("all"); fr = tux_st["f"] + 1; tux_st["f"] = fr; mad = tux_st["mad"]; warn = (tux_st["pokes"] == 4 and not mad)
         fl = 0 if mad else (-5 if (fr % 6 < 3 and prof.get("music_on", True)) else 2)
-        tux_cv.create_oval(72, 42+fl, 92, 74+fl, fill="#111827", outline="#334155"); tux_cv.create_oval(138, 42-fl, 158, 74-fl, fill="#111827", outline="#334155")
-        tux_cv.create_oval(84, 26, 146, 92, fill="#111827", outline="#EF4444" if mad else "#475569", width=2); tux_cv.create_oval(94, 42, 136, 86, fill="#F8FAFC", outline="")
-        tux_cv.create_oval(92, 8, 138, 46, fill="#111827", outline="#EF4444" if mad else "#475569", width=2)
+        tux_cv.create_oval(82, 54+fl, 102, 86+fl, fill="#111827", outline="#334155"); tux_cv.create_oval(148, 54-fl, 168, 86-fl, fill="#111827", outline="#334155")
+        tux_cv.create_oval(94, 36, 156, 106, fill="#111827", outline="#EF4444" if mad else "#475569", width=2); tux_cv.create_oval(104, 54, 146, 100, fill="#F8FAFC", outline="")
+        tux_cv.create_oval(102, 16, 148, 56, fill="#111827", outline="#EF4444" if mad else "#475569", width=2)
         ec = "#EF4444" if mad else ("#F97316" if warn else "white")
-        tux_cv.create_oval(101, 18, 111, 29, fill=ec, outline=""); tux_cv.create_oval(119, 18, 129, 29, fill=ec, outline="")
-        tux_cv.create_oval(104, 21, 108, 26, fill="#020617", outline=""); tux_cv.create_oval(122, 21, 126, 26, fill="#020617", outline="")
-        if mad or warn: tux_cv.create_line(98, 13, 112, 20, fill="#EF4444", width=3); tux_cv.create_line(132, 13, 118, 20, fill="#EF4444", width=3)
-        tux_cv.create_polygon(108, 31, 122, 31, 115, 39, fill="#F97316", outline="#EA580C")
-        tux_cv.create_oval(88, 86, 110, 96, fill="#F97316", outline="#EA580C"); tux_cv.create_oval(120, 86, 142, 96, fill="#F97316", outline="#EA580C")
-        tux_cv.create_rectangle(10, 104, 220, 165, fill="#1E293B", outline="#EF4444" if mad else "#38BDF8", width=1)
-        tux_cv.create_text(115, 134, text=tux_st["msg"], fill="#FCA5A5" if mad else "#E0F2FE", font=("Sans", 8, "bold"), width=198, justify="center")
+        tux_cv.create_oval(111, 27, 121, 38, fill=ec, outline=""); tux_cv.create_oval(129, 27, 139, 38, fill=ec, outline="")
+        tux_cv.create_oval(114, 30, 118, 35, fill="#020617", outline=""); tux_cv.create_oval(132, 30, 136, 35, fill="#020617", outline="")
+        if mad or warn: tux_cv.create_line(108, 22, 122, 29, fill="#EF4444", width=3); tux_cv.create_line(142, 22, 128, 29, fill="#EF4444", width=3)
+        tux_cv.create_polygon(118, 41, 132, 41, 125, 49, fill="#F97316", outline="#EA580C")
+        tux_cv.create_oval(98, 100, 120, 110, fill="#F97316", outline="#EA580C"); tux_cv.create_oval(130, 100, 152, 110, fill="#F97316", outline="#EA580C")
+        tux_cv.create_rectangle(10, 122, 240, 202, fill="#1E293B", outline="#EF4444" if mad else "#38BDF8", width=1)
+        tux_cv.create_text(125, 162, text=tux_st["msg"], fill="#FCA5A5" if mad else "#E0F2FE", font=("Sans", 8, "bold"), width=215, justify="center")
         root.after(180, anim_tux)
     anim_tux()
 
-    tk.Label(col_m, text="ARCADE COMMAND", font=("Monospace", 9, "bold"), fg="#64748B", bg="#0F172A").pack(pady=(12, 8))
-    tk.Button(col_m, text="►  PLAY ARCADE", bg="#16A34A", fg="white", font=("Sans", 13, "bold"), relief="flat", pady=14, command=launch_game).pack(fill="x", padx=14, pady=(0, 8))
+    # BAY 2: Mission Mode Pills, Launch Deck, Top-5 Leaderboard & Friends
+    tk.Label(col_m, text="SELECT MISSION MODE", font=("Monospace", 9, "bold"), fg="#38BDF8", bg="#0B1120").pack(pady=(12, 6))
+    m_row = tk.Frame(col_m, bg="#0B1120"); m_row.pack(fill="x", padx=12, pady=(0, 8))
+    cur_m = prof.get("mode", "CLASSIC")
+    def set_mode(m_key):
+        prof["mode"] = m_key; save_prof(prof); sfx("boing"); show_main_menu()
+    for mk, ml in (("CLASSIC", "CLASSIC"), ("RUSH", "BOSS RUSH"), ("CHAOS", "CHAOS"), ("MIRROR", "MIRROR")):
+        act = (cur_m == mk)
+        tk.Button(m_row, text=ml, bg="#0284C7" if act else "#1E293B", fg="white" if act else "#94A3B8", font=("Sans", 7, "bold"), relief="flat", pady=5, command=lambda x=mk: set_mode(x)).pack(side="left", fill="x", expand=True, padx=2)
+
+    launch_btn = tk.Button(col_m, text=f"►  LAUNCH {cur_m}", bg="#16A34A", activebackground="#22C55E", fg="white", font=("Sans", 13, "bold"), relief="flat", pady=14, command=launch_game)
+    launch_btn.pack(fill="x", padx=12, pady=(0, 8))
+
+    s_row = tk.Frame(col_m, bg="#0B1120"); s_row.pack(fill="x", padx=12, pady=(0, 8))
     def open_shop():
-        w = tk.Toplevel(root); w.title("+ Shop"); w.geometry("450x390"); w.configure(bg="#0F172A")
-        tk.Label(w, text=f"+ SHOP • ¤ {fmt_n(prof.get('coins', 0))}", font=("Monospace", 11, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=10)
+        w = tk.Toplevel(root); w.title("+ Cyber Coin Shop"); w.geometry("450x390"); w.configure(bg="#0B1120")
+        tk.Label(w, text=f"+ SHOP  •  ¤ {fmt_n(prof.get('coins', 0))}", font=("Monospace", 11, "bold"), fg="#FACC15", bg="#0B1120").pack(pady=10)
         for key, title, desc, price in (("rainbow", "🌈 Rainbow Ship", "Rainbow hull & laser", 5000), ("gold_ship", "💛 Golden Ship", "+50% bonus coins", 15000), ("magnet", "🧲 Coin Magnet", "Pulls coin orbs", 2500), ("start_lasers", "★ 6x Lasers", "Start with 6 lasers", 3000), ("god", "👑 God Mode", "Infinite Lives & Lasers", 50000)):
             owned = (prof.get(key, 0) >= 6) if key == "start_lasers" else bool(prof.get(key))
             row = tk.Frame(w, bg="#1E293B"); row.pack(fill="x", padx=14, pady=4)
@@ -516,42 +540,64 @@ def show_main_menu():
                 if prof.get("coins", 0) < pr: sfx("err"); messagebox.showerror("Coins", f"Need {pr:,} ¤!"); return
                 prof.update(coins=prof.get("coins", 0) - pr, **{k: 6 if k == "start_lasers" else True}); save_prof(prof); sfx("win"); w.destroy(); show_main_menu(); open_shop()
             tk.Button(row, text="OWNED" if owned else f"{fmt_n(price)}¤", bg="#16A34A" if owned else "#D97706", fg="white", font=("Sans", 8, "bold"), relief="flat", width=9, command=buy).pack(side="right", padx=6, pady=5)
-    tk.Button(col_m, text="+ CYBER COIN SHOP", bg="#D97706", fg="white", font=("Sans", 10, "bold"), relief="flat", pady=8, command=open_shop).pack(fill="x", padx=14, pady=4)
-    tk.Label(col_m, text="FRIENDS ROSTER", font=("Monospace", 9, "bold"), fg="#64748B", bg="#0F172A").pack(anchor="w", padx=14, pady=(12, 2))
-    flb = tk.Listbox(col_m, bg="#0B1120", fg="#4ADE80", font=("Monospace", 9), relief="flat", height=9); flb.pack(fill="both", expand=True, padx=14, pady=4)
+    tk.Button(s_row, text="+ COIN SHOP", bg="#D97706", fg="white", font=("Sans", 9, "bold"), relief="flat", pady=7, command=open_shop).pack(side="left", fill="x", expand=True, padx=(0, 3))
+
+    def open_achs():
+        w = tk.Toplevel(root); w.title("★ Achievements"); w.geometry("400x260"); w.configure(bg="#0B1120")
+        tk.Label(w, text="★ UNLOCKABLE ACHIEVEMENTS", font=("Sans", 11, "bold"), fg="#FACC15", bg="#0B1120").pack(pady=10)
+        owned = prof.get("achs", [])
+        for k, lbl in (("FIRST_BOSS", "👾 Beat 1st Boss (+250 ¤)"), ("SPEED500", "★ Play 500 BPM (+250 ¤)")):
+            ok = k in owned
+            tk.Label(w, text=f"{'[OK]' if ok else '[  ]'} {lbl}", fg="#4ADE80" if ok else "#94A3B8", bg="#1E293B", padx=10, pady=6).pack(fill="x", padx=14, pady=4)
+    tk.Button(s_row, text="★ TROPHIES", bg="#1E293B", fg="#FACC15", font=("Sans", 9, "bold"), relief="flat", pady=7, command=open_achs).pack(side="right", fill="x", expand=True, padx=(3, 0))
+
+    tk.Label(col_m, text="🏆 TOP PILOTS LEADERBOARD", font=("Monospace", 8, "bold"), fg="#FACC15", bg="#0B1120").pack(anchor="w", padx=12, pady=(4, 2))
+    lb_box = tk.Frame(col_m, bg="#070B19", padx=8, pady=6, highlightbackground="#1E293B", highlightthickness=1); lb_box.pack(fill="x", padx=12, pady=(0, 8))
+    scores = []
+    for f in os.listdir(USERS_DIR):
+        if f.endswith(".json") and not f.startswith("_"):
+            try: ud = json.load(open(os.path.join(USERS_DIR, f))); scores.append((ud.get("best", 0), ud.get("user", f[:-5])))
+            except Exception: pass
+    scores.sort(reverse=True)
+    for idx_r, (sc_v, u_v) in enumerate(scores[:4] or [(0, prof.get("user", "Pilot"))], 1):
+        tk.Label(lb_box, text=f"#{idx_r}  {u_v:<14} {fmt_n(sc_v)} pts", font=("Monospace", 8, "bold"), fg="#FACC15" if idx_r == 1 else "#CBD5E1", bg="#070B19", anchor="w").pack(fill="x")
+
+    tk.Label(col_m, text="FRIENDS ROSTER", font=("Monospace", 8, "bold"), fg="#64748B", bg="#0B1120").pack(anchor="w", padx=12, pady=(2, 2))
+    flb = tk.Listbox(col_m, bg="#070B19", fg="#4ADE80", font=("Monospace", 8), relief="flat", height=5); flb.pack(fill="both", expand=True, padx=12, pady=2)
     for fr in prof.get("friends", []):
         ff = user_path(fr)
         if os.path.exists(ff): fd = json.load(open(ff)); flb.insert(tk.END, f"• {fr} (LVL {1+(fd.get('xp',0)//250)})")
     def add_fr():
-        um = {f[:-5].lower(): f[:-5] for f in os.listdir(USERS_DIR) if f.endswith(".json") and f[:-5].lower() != prof.get("user", "").lower()}
+        um = {f[:-5].lower(): f[:-5] for f in os.listdir(USERS_DIR) if f.endswith(".json") and f[:-5].lower() != prof.get("user", "").lower() and not f.startswith("_")}
         if not um: messagebox.showinfo("Friends", "No other registered players yet!"); return
         fn = simpledialog.askstring("Add Friend", f"Players: {', '.join(um.values())}\nEnter username:")
         if not fn or fn.strip().lower() not in um: return
         m = um[fn.strip().lower()]; tf = user_path(m); td = json.load(open(tf))
         if prof.get("user") not in td.get("requests", []): td.setdefault("requests", []).append(prof.get("user")); json.dump(td, open(tf, "w"))
         sfx("win"); messagebox.showinfo("Sent", f"Request sent to {m}!")
-    tk.Button(col_m, text="+ Add Friend", bg="#2563EB", fg="white", font=("Sans", 9, "bold"), relief="flat", pady=6, command=add_fr).pack(fill="x", padx=14, pady=(4, 12))
+    tk.Button(col_m, text="+ Add Friend", bg="#2563EB", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=add_fr).pack(fill="x", padx=12, pady=(4, 10))
 
-    BAD = ("fuck", "shit", "bitch", "asshole", "bastard", "cunt", "dick", "pussy", "nigger", "nigga", "faggot", "retard", "slut", "whore", "kys", "http://", "https://")
+    # BAY 3: Comms Terminal (Global Chat)
+    BAD = ("fuck", "shit", "bitch", "asshole", "bastard", "cunt", "dick", "pussy", "nigger", "nigga", "faggot", "retard", "slut", "whore", "kys")
     def censor(s):
         out = s[:180]
         for w in BAD: out = re.sub(re.escape(w), "*" * len(w), out, flags=re.IGNORECASE)
         return out
     cs = {"t": 0.0, "m": ""}
-    hc = tk.Frame(col_r, bg="#0F172A"); hc.pack(fill="x", padx=12, pady=(12, 2))
-    tk.Label(hc, text="🌐 GLOBAL ONLINE CHAT", font=("Monospace", 11, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left")
+    hc = tk.Frame(col_r, bg="#0B1120"); hc.pack(fill="x", padx=12, pady=(12, 2))
+    tk.Label(hc, text="🌐 COMMS TERMINAL", font=("Monospace", 11, "bold"), fg="#38BDF8", bg="#0B1120").pack(side="left")
     def rep_dlg():
         u = simpledialog.askstring("Report", "Username to report:")
-        if u and u.strip(): send_net(f"[REPORT] {prof.get('user')} -> {u.strip()}"); messagebox.showinfo("Logged", f"Reported {u.strip()}. Type /block {u.strip()} to mute.")
+        if u and u.strip(): send_net(f"[REPORT] {prof.get('user')} -> {u.strip()}"); messagebox.showinfo("Logged", f"Reported {u.strip()}.")
     tk.Button(hc, text="Report", bg="#7F1D1D", fg="#FCA5A5", font=("Sans", 8, "bold"), relief="flat", padx=8, command=rep_dlg).pack(side="right")
     def o_clear(): send_net(f"[MOD_CLEAR:{int(time.time())}]"); open(LOCAL_CHAT, "w").close(); poll_chat(once=True)
     cb = tk.Button(hc, text="Clear Chat", bg="#991B1B", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, command=o_clear)
     def unl_cb(e=None):
         if prof.get("user", "").lower() in ("karlplays70", "karl", "owner70", "admin") and not cb.winfo_ismapped(): cb.pack(side="right", padx=(0, 6)); sfx("win")
     root.bind(chr(60)+"Control-Shift-K"+chr(62), unl_cb); root.bind(chr(60)+"Control-Shift-k"+chr(62), unl_cb)
-    tk.Label(col_r, text="Rules: Be respectful • No spam/links • /block user • /report", font=("Sans", 8), fg="#94A3B8", bg="#0F172A").pack(anchor="w", padx=12, pady=(0, 4))
-    cbar = tk.Frame(col_r, bg="#0F172A"); cbar.pack(side="bottom", fill="x", padx=12, pady=(4, 12))
-    cbox = tk.Text(col_r, bg="#060913", fg="#E2E8F0", font=("Monospace", 9), relief="flat", state="disabled", wrap="word", highlightthickness=1, highlightbackground="#1E293B"); cbox.pack(fill="both", expand=True, padx=12, pady=4)
+    tk.Label(col_r, text="Commands: /block user • /unblock user • /report • /rules", font=("Sans", 8), fg="#94A3B8", bg="#0B1120").pack(anchor="w", padx=12, pady=(0, 4))
+    cbar = tk.Frame(col_r, bg="#0B1120"); cbar.pack(side="bottom", fill="x", padx=12, pady=(4, 12))
+    cbox = tk.Text(col_r, bg="#040711", fg="#E2E8F0", font=("Monospace", 9), relief="flat", state="disabled", wrap="word", highlightthickness=1, highlightbackground="#1E293B"); cbox.pack(fill="both", expand=True, padx=12, pady=4)
     cent = tk.Entry(cbar, bg="#1E293B", fg="white", insertbackground="white", font=("Sans", 10), relief="flat"); cent.pack(side="left", fill="x", expand=True, ipady=5, padx=(0, 6))
     def note(m): cbox.config(state="normal"); cbox.insert(tk.END, f"[MOD] {m}\n"); cbox.see(tk.END); cbox.config(state="disabled")
     def post_c(e=None):
@@ -560,10 +606,8 @@ def show_main_menu():
         cent.delete(0, tk.END); me = prof.get("user", "Pilot"); mod = me.lower() in ("karlplays70", "karl", "admin", "owner70")
         if txt.startswith("/"):
             pts = txt.split(); cmd = pts.pop(0).lower()
-            if cmd == "/block" and pts:
-                tgt = pts.pop(0); prof.setdefault("blocked", []).append(tgt); save_prof(prof); note(f"Blocked {tgt}.")
-            elif cmd == "/unblock" and pts:
-                tgt = pts.pop(0); prof["blocked"] = [x for x in prof.get("blocked", []) if x.lower() != tgt.lower()]; save_prof(prof); note(f"Unblocked {tgt}.")
+            if cmd == "/block" and pts: tgt = pts.pop(0); prof.setdefault("blocked", []).append(tgt); save_prof(prof); note(f"Blocked {tgt}.")
+            elif cmd == "/unblock" and pts: tgt = pts.pop(0); prof["blocked"] = [x for x in prof.get("blocked", []) if x.lower() != tgt.lower()]; save_prof(prof); note(f"Unblocked {tgt}.")
             elif cmd == "/clear" and mod: o_clear()
             elif cmd == "/report": rep_dlg()
             else: note("Commands: /block user • /unblock user • /report")
@@ -571,9 +615,7 @@ def show_main_menu():
         if time.time() - cs["t"] < 1.5: note("Slow down (1.5s cooldown)."); return
         cl = censor(txt)
         if cl.lower() == cs["m"].lower(): note("No duplicate messages."); return
-        cs["t"], cs["m"] = time.time(), cl
-        send_net(f"{'[DEV] ' if mod else ''}[{me}]: {cl}")
-        poll_chat(once=True)
+        cs["t"], cs["m"] = time.time(), cl; send_net(f"{'[DEV] ' if mod else ''}[{me}]: {cl}"); poll_chat(once=True)
     cent.bind(chr(60)+"Return"+chr(62), post_c)
     tk.Button(cbar, text="Send", bg="#2563EB", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=14, pady=4, command=post_c).pack(side="right")
     nc = {"msgs": [], "busy": False}
@@ -581,7 +623,8 @@ def show_main_menu():
         if nc["busy"]: return
         nc["busy"] = True
         try:
-            raw = urllib.request.urlopen(urllib.request.Request(f"https://{CHAT_HOST}/{CHAT_TOPIC}/json?poll=1&since=12h", headers={"User-Agent": "NCD/2.6"}), timeout=3).read().decode("utf-8")
+            u = "https://" + CHAT_HOST + "/" + CHAT_TOPIC + "/json?poll=1&since=12h"
+            raw = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "NCD/3.0"}), timeout=3).read().decode("utf-8")
             nc["msgs"] = [json.loads(ln).get("message", "") for ln in raw.splitlines() if '"message"' in ln]
         except Exception: pass
         nc["busy"] = False
@@ -594,7 +637,7 @@ def show_main_menu():
         vis, seen = [], set()
         for m in msgs:
             if "[MOD_CLEAR" in m:
-                cid = m.split("[MOD_CLEAR", 1)[-1]
+                cid = m.split("[MOD_CLEAR", 1).pop(-1)
                 if cid not in seen: seen.add(cid); vis.clear()
                 continue
             if "[REPORT]" in m: continue
@@ -602,7 +645,7 @@ def show_main_menu():
         blk = {x.lower() for x in prof.get("blocked", [])}
         cbox.config(state="normal"); cbox.delete("1.0", tk.END)
         for m in vis[-35:]:
-            snd = m.split("]:", 1)[0].split("[")[-1].lower() if "]:" in m else ""
+            snd = m.split("]:", 1).pop(0).split("[").pop(-1).lower() if "]:" in m else ""
             if snd and snd in blk: continue
             cbox.insert(tk.END, censor(m) + "\n")
         cbox.see(tk.END); cbox.config(state="disabled")
@@ -617,7 +660,7 @@ def launch_game():
     tk.Button(top, text="🏠 Menu", font=("Sans", 8, "bold"), bg="#334155", fg="white", relief="flat", command=show_main_menu).pack(side="left", padx=6, pady=4)
     tk.Label(top, text=f"@ {prof.get('user')}", font=("Monospace", 9, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=6)
     mbar = tk.Frame(root, bg="#1E293B", height=34); mbar.pack(fill="x")
-    st = dict(mode="CLASSIC", x=290, vx=0, score=0, combo=1, wave=1, lives=999 if prof.get("god") else 3, emp=999 if prof.get("god") else prof.get("start_lasers", 3), shield=0, rapid_t=0, lt=0, lx=290, ly=0, cd=0, fire_held=False, shake=0, alive=True, tick=0, banner="")
+    st = dict(mode=prof.get("mode", "CLASSIC"), x=290, vx=0, score=0, combo=1, wave=1, lives=999 if prof.get("god") else 3, emp=999 if prof.get("god") else prof.get("start_lasers", 3), shield=0, rapid_t=0, lt=0, lx=290, ly=0, cd=0, fire_held=False, shake=0, alive=True, tick=0, banner="")
     haz, bullets, e_shots, drops, parts = list(), list(), list(), list(), list()
     boss = dict(active=False, x=290, vx=3.2, hp=0, max_hp=100, w=160)
     def set_banner(msg): st.update(banner=msg); root.after(2400, lambda: st.update(banner=""))
