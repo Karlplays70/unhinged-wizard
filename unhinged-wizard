@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "3.6.0"
+VERSION = "3.7.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -595,7 +595,37 @@ def show_main_menu():
                             b_cv.create_text(22, 148, text="🍌", font=("Sans", 15))
                             b_cv.create_text(132, 148, text="💥", font=("Sans", 15))
 
+                        av_state = {"checked": False, "saved": False}
+                        def trigger_tux_antivirus():
+                            av_state["saved"] = True
+                            stop_bgm()
+                            sfx("win")
+                            b_pos["scream"] = "NOOO!! LINUX KERNEL?!"
+                            draw_walker()
+                            # Draw cyan Tux Antivirus Laser beam across Bonzi
+                            b_cv.create_line(0, 82, 155, 82, fill="#38BDF8", width=14)
+                            b_cv.create_line(0, 82, 155, 82, fill="white", width=5)
+                            b_cv.create_text(77, 82, text="💀 QUARANTINED!", fill="#020617", font=("Sans", 10, "bold"))
+                            av_ban = tk.Frame(root, bg="#0284C7", bd=3, relief="raised", padx=18, pady=12)
+                            tk.Label(av_ban, text="🛡️🐧 TUX ANTIVIRUS INTERVENTION!", font=("Monospace", 13, "bold"), fg="white", bg="#0284C7").pack()
+                            tk.Label(av_ban, text="Malicious gorilla 'BonziBUDDY' eliminated! Repairing UI & restoring anthem...", font=("Sans", 9, "bold"), fg="#E0F2FE", bg="#0284C7").pack(pady=(4, 0))
+                            av_ban.place(relx=0.5, rely=0.18, anchor="center")
+                            tk.Misc.lift(av_ban)
+                            def finish_repair():
+                                prof["tux_mad"] = False
+                                prof["copilot"] = "TUX"
+                                save_prof(prof)
+                                messagebox.showinfo("🛡️ System Repaired!", "🐧 TUX ANTIVIRUS SAVED YOUR GAME!\n\n• BonziBUDDY has been permanently quarantined.\n• Tux forgives you (Tips unlocked again!).\n• All UI panels and audio restored!")
+                                show_main_menu()
+                            root.after(1400, finish_repair)
+
                         def walk_and_crush():
+                            if av_state["saved"]: return
+                            if b_pos["step"] == 10 and not av_state["checked"]:
+                                av_state["checked"] = True
+                                if random.random() < 0.45:
+                                    trigger_tux_antivirus()
+                                    return
                             if b_pos["step"] in (3, 9, 15):
                                 spawn_bloat_popup()
                             targets = []
