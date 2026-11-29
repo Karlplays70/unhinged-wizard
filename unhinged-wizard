@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "3.1.1"
+VERSION = "3.2.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -545,8 +545,34 @@ def show_main_menu():
 
     s_row = tk.Frame(col_m, bg="#0B1120"); s_row.pack(fill="x", padx=12, pady=(0, 8))
     def open_shop():
-        w = tk.Toplevel(root); w.title("+ Cyber Coin Shop"); w.geometry("450x390"); w.configure(bg="#0B1120")
-        tk.Label(w, text=f"+ SHOP  •  ¤ {fmt_n(prof.get('coins', 0))}", font=("Monospace", 11, "bold"), fg="#FACC15", bg="#0B1120").pack(pady=10)
+        w = tk.Toplevel(root); w.title("+ Cyber Coin Shop & Promo Codes"); w.geometry("460x475"); w.configure(bg="#0B1120")
+        tk.Label(w, text=f"+ SHOP  •  ¤ {fmt_n(prof.get('coins', 0))}", font=("Monospace", 11, "bold"), fg="#FACC15", bg="#0B1120").pack(pady=(10, 6))
+        pbar = tk.Frame(w, bg="#111827", padx=10, pady=8, highlightbackground="#5865F2", highlightthickness=1)
+        pbar.pack(fill="x", padx=14, pady=(0, 8))
+        tk.Label(pbar, text="🎟️ PROMO CODE (Get secret codes in our Discord!)", font=("Sans", 8, "bold"), fg="#A5B4FC", bg="#111827", anchor="w").pack(fill="x")
+        prow = tk.Frame(pbar, bg="#111827"); prow.pack(fill="x", pady=(4, 0))
+        pent = tk.Entry(prow, bg="#1E293B", fg="white", insertbackground="white", font=("Monospace", 10, "bold"), relief="flat")
+        pent.pack(side="left", fill="x", expand=True, ipady=4, padx=(0, 6))
+        CODES = {
+            "DISCORD5000": (5000, "Official Discord Member Reward!"),
+            "TALLINN2026": (2500, "Baltic Cyber-Pilot Bonus!"),
+            "TUXSURVIVOR": (1500, "Survived Tux's Rage!")
+        }
+        def redeem():
+            code = pent.get().strip().upper()
+            if not code: return
+            used = prof.setdefault("redeemed_codes", [])
+            if code in used:
+                sfx("err"); messagebox.showwarning("Already Used", f"You already redeemed '{code}' on this account!"); return
+            if code not in CODES:
+                sfx("err"); messagebox.showerror("Invalid Code", "Invalid promo code! Join our Discord for active codes."); return
+            amt, desc = CODES.get(code)
+            used.append(code)
+            prof["coins"] = prof.get("coins", 0) + amt
+            save_prof(prof); sfx("win")
+            messagebox.showinfo("Code Redeemed!", f"🎉 {desc}\n+{amt:,} Cyber Coins added!")
+            w.destroy(); show_main_menu(); open_shop()
+        tk.Button(prow, text="Redeem", bg="#5865F2", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, pady=3, command=redeem).pack(side="right")
         for key, title, desc, price in (("rainbow", "🌈 Rainbow Ship", "Rainbow hull & laser", 5000), ("gold_ship", "💛 Golden Ship", "+50% bonus coins", 15000), ("magnet", "🧲 Coin Magnet", "Pulls coin orbs", 2500), ("start_lasers", "★ 6x Lasers", "Start with 6 lasers", 3000), ("god", "👑 God Mode", "Infinite Lives & Lasers", 50000)):
             owned = (prof.get(key, 0) >= 6) if key == "start_lasers" else bool(prof.get(key))
             row = tk.Frame(w, bg="#1E293B"); row.pack(fill="x", padx=14, pady=4)
