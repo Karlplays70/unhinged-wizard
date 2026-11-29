@@ -71,7 +71,7 @@ function buy(k,p){
   ST.coins-=p;ST.owned[k]=true;save();beep(880,0.12);upd();
 }
 function addChat(m){
-  const e=document.getElementById("clog");e.innerHTML+="<div>"+m+"</div>";
+  const e=document.getElementById("clog");if(!e)return;e.innerHTML+="<div>"+m+"</div>";
   e.scrollTop=e.scrollHeight;
 }
 function sendChat(){
