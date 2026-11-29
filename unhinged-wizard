@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "4.0.0"
+VERSION = "4.1.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -469,6 +469,23 @@ def show_main_menu():
 
         root.after(700, step1)
 
+    def open_mac_port():
+        sfx("boing")
+        w = tk.Toplevel(root); w.title("🍎 macOS Pro Edition Installer"); w.geometry("450x265"); w.configure(bg="#E5E7EB")
+        hdr = tk.Frame(w, bg="#1F2937", height=32); hdr.pack(fill="x")
+        tk.Label(hdr, text="  🍎 Install NeonCyberDodge_macOS_Pro.dmg", font=("Sans", 9, "bold"), fg="white", bg="#1F2937").pack(side="left", pady=5)
+        msg = tk.Label(w, text="To unlock the macOS port, please insert:\n• $999.00 for Apple Pro Monitor Stand\n• $99.00/yr Apple Developer Notarization Tax\n• 1x Dongle Adapter (Sold Separately)", font=("Sans", 9, "bold"), fg="#111827", bg="#E5E7EB", justify="left")
+        msg.pack(pady=(16, 12), padx=18, anchor="w")
+        bf = tk.Frame(w, bg="#E5E7EB"); bf.pack(side="bottom", fill="x", pady=14, padx=18)
+        def pay_mac():
+            sfx("err")
+            msg.config(text="🍎💥 [ERROR 402: PRO STAND NOT DETECTED!]\n🐧 Tux intercepted your $999 and bought 400 herrings instead!\nmacOS port permanently cancelled. Long live Linux v4.1.0!", fg="#B91C1C")
+            pay_btn.config(state="disabled", text="Denied by Tux")
+        pay_btn = tk.Button(bf, text="Pay $999 & Install", bg="#2563EB", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=12, pady=5, command=pay_mac)
+        pay_btn.pack(side="left")
+        tk.Button(bf, text="Keep My $999 (Stay on Linux)", bg="#16A34A", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=12, pady=5, command=w.destroy).pack(side="right")
+
+    tk.Button(nav, text="🍎 macOS ($999)", bg="#374151", fg="#D1D5DB", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_mac_port).pack(side="left", padx=3)
     tk.Button(nav, text="🪟 Win Port", bg="#334155", fg="#94A3B8", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_win_port).pack(side="left", padx=3)
     tk.Button(nav, text="📜 Log", bg="#1E293B", fg="#CBD5E1", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_changelog).pack(side="left", padx=3)
 
