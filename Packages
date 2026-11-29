@@ -125,16 +125,16 @@ Priority: optional
 Description: Neon Cyber-Dodge v2.6.0 - 3-Column Cyberpunk Command Deck & Furious Tux
 
 Package: unhinged-wizard
-Version: 2.8.0
+Version: 3.1.1
 Architecture: all
 Maintainer: Karlplays70 <karl@tallinn.ee>
 Depends: python3, python3-tk
 Filename: ./unhinged-wizard.deb
-Size: 17724
-MD5sum: f011e6681166d1ff1bc53bbda442a403
-SHA1: 56c2593167d8995aeaa296744b61162a305e4f7a
-SHA256: eb13cd270810922a6528dfa5f005b20df71f7eaadf9a30c28186c5adce3060db
+Size: 19688
+MD5sum: 45186a76f6da2d2dcff7661137a7b7c2
+SHA1: 480ef94179a8689b4b750b714d32133349988974
+SHA256: 373736418e47e1e170645106cfdbc531696fcbd2fc3d8e5af801c4b9b9c05f5a
 Section: games
 Priority: optional
-Description: Neon Cyber-Dodge v2.8.0 - Cyberpunk Command Deck, Discord, Feedback & Tux Rage-Quit
+Description: Neon Cyber-Dodge v3.1.1 - ULTRA COCKPIT & 4 AI Co-Pilots
 
