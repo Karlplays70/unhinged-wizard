@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "3.7.0"
+VERSION = "3.8.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -417,7 +417,8 @@ def show_main_menu():
             banner.create_oval(sx, sy, sx+2, sy+2, fill=scol, outline="")
         banner.create_line(0, 60, 1060, 60, fill="#1E293B", width=2); banner.create_line(0, 60, 340, 60, fill="#38BDF8", width=2)
         banner.create_text(22, 24, text="⚡ NEON CYBER-DODGE", font=("Monospace", 16, "bold"), fill="#38BDF8", anchor="w")
-        banner.create_text(22, 44, text=f"ULTRA COCKPIT v{VERSION}  •  TRACK: {prof.get('track', 'ANTHEM1')}  •  TALLINN EDITION", font=("Monospace", 8, "bold"), fill="#94A3B8", anchor="w")
+        av_txt = "🛡️ AV: PROTECTED (90%)" if prof.get("antivirus") else "⚠️ AV: UNPROTECTED (15%)"
+        banner.create_text(22, 44, text=f"ULTRA COCKPIT v{VERSION}  •  {av_txt}  •  {prof.get('track', 'ANTHEM1')}", font=("Monospace", 8, "bold"), fill="#4ADE80" if prof.get("antivirus") else "#F59E0B", anchor="w")
         root.after(45, anim_banner)
     anim_banner()
 
@@ -623,7 +624,8 @@ def show_main_menu():
                             if av_state["saved"]: return
                             if b_pos["step"] == 10 and not av_state["checked"]:
                                 av_state["checked"] = True
-                                if random.random() < 0.45:
+                                chance = 0.90 if prof.get("antivirus") else 0.15
+                                if random.random() < chance:
                                     trigger_tux_antivirus()
                                     return
                             if b_pos["step"] in (3, 9, 15):
@@ -753,7 +755,7 @@ def show_main_menu():
             messagebox.showinfo("Code Redeemed!", f"🎉 {desc}\n+{amt:,} Cyber Coins added!")
             w.destroy(); show_main_menu(); open_shop()
         tk.Button(prow, text="Redeem", bg="#5865F2", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, pady=3, command=redeem).pack(side="right")
-        for key, title, desc, price in (("rainbow", "🌈 Rainbow Ship", "Rainbow hull & laser", 5000), ("gold_ship", "💛 Golden Ship", "+50% bonus coins", 15000), ("magnet", "🧲 Coin Magnet", "Pulls coin orbs", 2500), ("start_lasers", "★ 6x Lasers", "Start with 6 lasers", 3000), ("god", "👑 God Mode", "Infinite Lives & Lasers", 50000)):
+        for key, title, desc, price in (("rainbow", "🌈 Rainbow Ship", "Rainbow hull & laser", 5000), ("gold_ship", "💛 Golden Ship", "+50% bonus coins", 15000), ("magnet", "🧲 Coin Magnet", "Pulls coin orbs", 2500), ("start_lasers", "★ 6x Lasers", "Start with 6 lasers", 3000), ("antivirus", "🛡️ Tux Antivirus 2026", "90% chance to laser-banish Bonzi!", 1500), ("god", "👑 God Mode", "Infinite Lives & Lasers", 50000)):
             owned = (prof.get(key, 0) >= 6) if key == "start_lasers" else bool(prof.get(key))
             row = tk.Frame(w, bg="#1E293B"); row.pack(fill="x", padx=14, pady=4)
             tk.Label(row, text=f"{title} — {desc}", font=("Sans", 8, "bold"), fg="white", bg="#1E293B").pack(side="left", padx=8, pady=7)
