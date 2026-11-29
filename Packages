@@ -110,3 +110,31 @@ Section: games
 Priority: optional
 Description: Neon Cyber-Dodge v2.4.0 (Top-5 Leaderboard, Achievements & Boss Rush)
 
+Package: unhinged-wizard
+Version: 2.6.0
+Architecture: all
+Maintainer: Karlplays70 <karl@tallinn.ee>
+Depends: python3, python3-tk
+Filename: ./.flatpak-builder/cache/objects/54/2b14975bb28ba3a0b02b1145c19f9a4ee911e95e586e3b6897687530139e5f.file/user/1000/.flatpak/io.github.Karlplays70.NeonCyberDodge/tmp/uw_latest.deb
+Size: 16704
+MD5sum: 60ce6f21c6b7478174eec7f453c53ba2
+SHA1: 22b436b513c93cc5b15b8919903eb5096cd3709a
+SHA256: 18e4e05fd7002b998eaf8529b115235d37db55b5ef5445cbe34b4891b79c2b79
+Section: games
+Priority: optional
+Description: Neon Cyber-Dodge v2.6.0 - 3-Column Cyberpunk Command Deck & Furious Tux
+
+Package: unhinged-wizard
+Version: 2.8.0
+Architecture: all
+Maintainer: Karlplays70 <karl@tallinn.ee>
+Depends: python3, python3-tk
+Filename: ./unhinged-wizard.deb
+Size: 17724
+MD5sum: f011e6681166d1ff1bc53bbda442a403
+SHA1: 56c2593167d8995aeaa296744b61162a305e4f7a
+SHA256: eb13cd270810922a6528dfa5f005b20df71f7eaadf9a30c28186c5adce3060db
+Section: games
+Priority: optional
+Description: Neon Cyber-Dodge v2.8.0 - Cyberpunk Command Deck, Discord, Feedback & Tux Rage-Quit
+
