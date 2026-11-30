@@ -344,10 +344,10 @@ def show_main_menu():
 
     def open_changelog():
         w = tk.Toplevel(root); w.title("📜 Changelog"); w.geometry("470x360"); w.configure(bg="#0B1120")
-        tk.Label(w, text="📜 NEON CYBER-DODGE v3.0.0", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0B1120").pack(pady=10)
+        tk.Label(w, text="📜 NEON CYBER-DODGE v{VERSION}", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0B1120").pack(pady=10)
         box = tk.Text(w, bg="#040711", fg="#E2E8F0", font=("Monospace", 9), relief="flat", wrap="word")
         box.pack(fill="both", expand=True, padx=14, pady=(0, 14))
-        box.insert("1.0", "🚀 v4.3.0 — VISTA CHAOS & FULL SYMPHONY UPDATE (LATEST)\n• 🪟 Wave 5 Windows Vista Dreadnought Boss (VISTA.EXE Not Responding... +3,500 ¤)\n• 🎵 Full 8-Section Symphony Songs + 1,000 to 10,000 BPM Extratone Jukebox\n• 📖 In-Game Official Character & Great Port War Lore Codex\n• 🚀 Discord Blurple Ship (WUMPUS2026) & Wingman Bonus (WINGMAN3000)\n• 📋 1-Click Discord Score Card (Press C on Game Over) & Live Terminal Telemetry\n\nv3.0.0 ULTRA COCKPIT (Latest)\n• 1060x640 Live Starfield Starfighter Cockpit UI\n• 1-Click Mission Mode Selector Pills on Home Screen\n• Live Top-5 Pilots Leaderboard Card\n• Pilot Rank Progression & Hover-Glow Launch Deck\n\nv2.8.0\n• Official Discord button, Suggestions/Bugs Reporter & Tux Rage-Crash")
+        box.insert("1.0", "🚀 v4.3.0 — VISTA CHAOS & FULL SYMPHONY UPDATE (LATEST)\n• 🪟 Wave 5 Windows Vista Dreadnought Boss (VISTA.EXE Not Responding... +3,500 ¤)\n• 🎵 Full 8-Section Symphony Songs + 1,000 to 10,000 BPM Extratone Jukebox\n• 📖 In-Game Official Character & Great Port War Lore Codex\n• 🚀 New Secret Discord-Exclusive Ship & Wingman Rewards (Check Discord #promo-codes!)\n• 📋 1-Click Discord Score Card (Press C on Game Over) & Live Terminal Telemetry\n\nv3.0.0 ULTRA COCKPIT\n• 1060x640 Live Starfield Starfighter Cockpit UI\n• 1-Click Mission Mode Selector Pills on Home Screen\n• Live Top-5 Pilots Leaderboard Card\n• Pilot Rank Progression & Hover-Glow Launch Deck\n\nv2.8.0\n• Official Discord button, Suggestions/Bugs Reporter & Tux Rage-Crash")
         box.config(state="disabled")
 
     def open_discord():
