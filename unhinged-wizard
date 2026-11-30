@@ -40,10 +40,16 @@ def push_notif(target_user, text):
 
 def fmt_n(n): return f"{n/1e12:.1f}T" if n>=1e12 else (f"{n/1e9:.1f}B" if n>=1e9 else (f"{n/1e6:.1f}M" if n>=1e6 else f"{n:,}"))
 
+def tlog(tag, msg):
+    print(f"[{time.strftime('%H:%M:%S')}] [{tag}] {msg}", flush=True)
+
+tlog("BOOT", f"Neon Cyber-Dodge v{VERSION} initialized | User={os.path.basename(CUR_F)}")
+
 def save_prof(d):
     d.update(last_seen=int(time.time()))
     json.dump(d, open(user_path(d.get("user", "Guest")), "w"))
     open(CUR_F, "w").write(d.get("user", "Guest"))
+    tlog("SAVE", f"user={d.get('user')} coins={d.get('coins')} xp={d.get('xp')} best={d.get('best')} track={d.get('track')}")
 
 prof = load_prof()
 
@@ -264,6 +270,7 @@ def play_bgm():
     stop_bgm()
     if not prof.get("music_on", True): return
     tid = prof.get("track", "ANTHEM1")
+    tlog("AUDIO", f"Playing track={tid} (cached={os.path.exists(f'/tmp/uw_{tid}.wav')})")
     wav = f"/tmp/uw_{tid}.wav"
     dur_ms = render_anthem(tid, wav) if not os.path.exists(wav) else int((os.path.getsize(wav) / 44100.0) * 1000)
     def loop_bgm():
@@ -1101,7 +1108,7 @@ def launch_game():
             if (t % 600 == 0 or (m in ("RUSH", "BOSSRUSH") and t % 45 == 0)) and not boss.get("active"):
                 wv = st.get("wave"); is_vs = (wv % 5 == 0); is_bz = (not is_vs and wv % 2 == 0); mhp = 180 + (wv*75)
                 boss.update(active=True, bonzi=is_bz, vista=is_vs, x=290, vx=3.6+wv*0.4, hp=mhp, max_hp=mhp, w=175)
-                set_banner("🪟 WINDOWS VISTA BOSS INCOMING!" if is_vs else ("🦍 BONZI DREADNOUGHT INCOMING!" if is_bz else f"⚠️ WAVE {wv} BOSS INCOMING!"))
+                tlog("BOSS", f"Spawned Wave {wv} boss (vista={is_vs}, bonzi={is_bz}, hp={mhp})"); set_banner("🪟 WINDOWS VISTA BOSS INCOMING!" if is_vs else ("🦍 BONZI DREADNOUGHT INCOMING!" if is_bz else f"⚠️ WAVE {wv} BOSS INCOMING!"))
             rate = 6 if m=="RUSH" else max(7, (15 if m=="HARDCORE" else 20)-(st.get("score")//300))
             if t % rate == 0 and not boss.get("active"):
                 iw = (t % (rate*4) == 0); w = random.randint(85, 130) if iw else random.randint(38, 82); hp = 999 if iw else (2 if w > 62 else 1)
