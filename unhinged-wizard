@@ -200,10 +200,10 @@ def render_anthem(track_id, wav_path):
         prog_verse  = ((164.81, 329.63, 415.30, 493.88), (196.00, 392.00, 493.88, 587.33), (220.00, 440.00, 554.37, 659.25), (246.94, 493.88, 622.25, 739.99))
         prog_chorus = ((329.63, 659.25, 830.61, 987.77), (293.66, 587.33, 739.99, 880.00), (261.63, 523.25, 659.25, 783.99), (329.63, 659.25, 987.77, 1318.51))
         tempo = 0.075
-    elif track_id == "SPEED500":
+    elif track_id in ("SPEED500", "SPEED1000", "SPEED2500", "SPEED5000", "SPEED10000"):
         prog_verse  = ((130.81, 261.63, 329.63, 523.25), (146.83, 293.66, 369.99, 587.33), (164.81, 329.63, 415.30, 659.25), (196.00, 392.00, 493.88, 783.99))
         prog_chorus = ((261.63, 523.25, 659.25, 1046.50), (246.94, 493.88, 622.25, 987.77), (220.00, 440.00, 554.37, 880.00), (261.63, 523.25, 783.99, 1318.51))
-        tempo = 0.045
+        tempo = {"SPEED500": 0.045, "SPEED1000": 0.025, "SPEED2500": 0.012, "SPEED5000": 0.006, "SPEED10000": 0.003}[track_id]
     elif track_id in ("EE", "LV", "LT"):
         # Authentic Baltic National Anthem Melodies (Estonia, Latvia, Lithuania)
         melodies = dict(
@@ -381,11 +381,19 @@ def show_main_menu():
             ((("ANTHEM1", "Baltic"), ("ANTHEM2", "Tallinn"), ("ANTHEM3", "Northern")), "#1E293B", "#FACC15"),
             ((("ANTHEM4", "Tsar"), ("ANTHEM5", "Hyperion"), ("ANTHEM6", "Emerald")), "#1E293B", "#38BDF8"),
             ((("SPEED1", "240 BPM"), ("SPEED2", "260 BPM"), ("SPEED3", "300 BPM"), ("SPEED500", "500 BPM")), "#881337", "#FFE4E6"),
+            ((("SPEED1000", "1,000 BPM"), ("SPEED2500", "2,500 BPM"), ("SPEED5000", "5,000 BPM"), ("SPEED10000", "⚡ 10,000 BPM")), "#4C0519", "#FACC15"),
             ((("EE", "🇪🇪 EE"), ("LV", "🇱🇻 LV"), ("LT", "🇱🇹 LT")), "#1E3A8A", "white"),
         ]:
             rf = tk.Frame(w, bg="#0B1120"); rf.pack(pady=3)
             for ak, al in items:
-                tk.Button(rf, text=al, bg=bgc, fg=fgc, font=("Sans", 8, "bold"), relief="flat", padx=7, pady=3, command=lambda k=ak: (prof.update(track=k, music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=3)
+                def pick_trk(k=ak):
+                    prof.update(track=k, music_on=True)
+                    if k == "SPEED10000" and "SPEED10000" not in prof.get("achs", []):
+                        prof.setdefault("achs", []).append("SPEED10000")
+                        prof["coins"] = prof.get("coins", 0) + 1000
+                        sfx("win")
+                    save_prof(prof); play_bgm()
+                tk.Button(rf, text=al, bg=bgc, fg=fgc, font=("Sans", 8, "bold"), relief="flat", padx=7, pady=3, command=pick_trk).pack(side="left", padx=3)
         tf = tk.Frame(w, bg="#0B1120"); tf.pack(pady=6)
         for k, l, c in (("CYBER", "Cyber", "#1D4ED8"), ("CRIMSON", "Crimson", "#991B1B"), ("MATRIX", "Matrix", "#166534")):
             tk.Button(tf, text=l, bg=c, fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=lambda x=k: (prof.update(theme=x), save_prof(prof), sfx("win"))).pack(side="left", padx=4)
@@ -877,7 +885,7 @@ def show_main_menu():
         w = tk.Toplevel(root); w.title("★ Achievements"); w.geometry("400x260"); w.configure(bg="#0B1120")
         tk.Label(w, text="★ UNLOCKABLE ACHIEVEMENTS", font=("Sans", 11, "bold"), fg="#FACC15", bg="#0B1120").pack(pady=10)
         owned = prof.get("achs", [])
-        for k, lbl in (("FIRST_BOSS", "👾 Beat 1st Boss (+250 ¤)"), ("BONZI_BOSS", "🦍 Defeat Bonzi Dreadnought (+2,500 ¤)"), ("VISTA_BOSS", "🪟 Crash Windows Vista Boss (+3,500 ¤)"), ("SPEED500", "★ Play 500 BPM (+250 ¤)")):
+        for k, lbl in (("FIRST_BOSS", "👾 Beat 1st Boss (+250 ¤)"), ("BONZI_BOSS", "🦍 Defeat Bonzi Dreadnought (+2,500 ¤)"), ("VISTA_BOSS", "🪟 Crash Windows Vista Boss (+3,500 ¤)"), ("SPEED500", "★ Play 500 BPM (+250 ¤)"), ("SPEED10000", "⚡ Survive 10,000 BPM (+1,000 ¤)")):
             ok = k in owned
             tk.Label(w, text=f"{'[OK]' if ok else '[  ]'} {lbl}", fg="#4ADE80" if ok else "#94A3B8", bg="#1E293B", padx=10, pady=6).pack(fill="x", padx=14, pady=4)
     tk.Button(s_row, text="★ TROPHIES", bg="#1E293B", fg="#FACC15", font=("Sans", 9, "bold"), relief="flat", pady=7, command=open_achs).pack(side="right", fill="x", expand=True, padx=(3, 0))
