@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 import re, threading
+try:
+    import ctypes; ctypes.CDLL("libc.so.6").prctl(15, b"NeonCyberDodge", 0, 0, 0)
+except Exception: pass
 import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "4.3.0"
+VERSION = "4.4.0-rc1"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
-CHAT_TOPIC = "karlplays70_ncd_live_v4"
+CHAT_TOPIC = "karlplays70_ncd_live_v44"
 CHAT_HOST = ".".join(("ntfy", "sh"))
 FLAG = os.path.expanduser("~/.cyber_dodge_installed")
 STAMP = os.path.expanduser("~/.cyber_dodge_wizard_done.json")
@@ -51,7 +54,43 @@ def save_prof(d):
     open(CUR_F, "w").write(d.get("user", "Guest"))
     tlog("SAVE", f"user={d.get('user')} coins={d.get('coins')} xp={d.get('xp')} best={d.get('best')} track={d.get('track')}")
 
+def get_daily_challenge():
+    today = time.strftime("%Y-%m-%d")
+    if prof.get("daily_date") != today:
+        prof.update(daily_date=today, daily_prog=0, daily_claimed=False)
+        save_prof(prof)
+    pool = (
+        ("LASERS", "⚡ Laser Sweeper", "Fire 5 EMP Lasers in a single run", 5, 750, "CLASSIC"),
+        ("HARD_PTS", "💀 Hardcore Survivor", "Score 500+ pts in HARDCORE mode", 500, 750, "HARDCORE"),
+        ("BOSS_KILL", "👾 Boss Hunter", "Defeat 1 Wave Boss in any mode", 1, 750, "BOSSRUSH"),
+        ("COMBO_X", "🔥 Fever Combo", "Reach a x12 Combo streak in one run", 12, 750, "CLASSIC"),
+        ("CHAOS_PTS", "🌪️ Chaos Pilot", "Score 400+ pts in CHAOS mode", 400, 750, "CHAOS"),
+    )
+    idx = sum(ord(c) for c in today) % len(pool)
+    cid, title, desc, goal, rew, rec_mode = pool[idx]
+    return dict(date=today, id=cid, title=title, desc=desc, goal=goal, rew=rew, mode=rec_mode, prog=prof.get("daily_prog", 0), claimed=bool(prof.get("daily_claimed", False)))
+
+def bump_daily(cid, val, mode_set=False):
+    dc = get_daily_challenge()
+    if dc["claimed"] or dc["id"] != cid: return
+    nv = max(dc["prog"], int(val)) if mode_set else (dc["prog"] + int(val))
+    if nv != dc["prog"]:
+        prof["daily_prog"] = min(dc["goal"], nv)
+        save_prof(prof)
+
+def get_stats(d=None):
+    t = prof if d is None else d
+    st = t.setdefault("stats", {})
+    for k in ("runs_played", "total_score", "playtime_sec", "enemies_destroyed", "lasers_fired", "bosses_defeated", "coins_earned", "copilot_pokes"):
+        st.setdefault(k, 0)
+    return st
+
+def inc_stat(k, amt=1):
+    st = get_stats()
+    st[k] = st.get(k, 0) + int(amt)
+
 prof = load_prof()
+get_stats(prof)
 
 def sfx(kind="boing"):
     if not prof.get("sfx_on", True): return
@@ -71,7 +110,9 @@ LOCAL_CHAT = os.path.join(USERS_DIR, "_chat_history.log")
 def send_net(msg):
     stamp = time.strftime("%H:%M")
     line = f"[{stamp}] {msg}"
-    open(LOCAL_CHAT, "a").write(line + "\n")
+    prev = open(LOCAL_CHAT).read().splitlines()[-24:] if os.path.exists(LOCAL_CHAT) else []
+    prev.append(line)
+    open(LOCAL_CHAT, "w").write("\n".join(prev) + "\n")
     subprocess.Popen(["curl", "-s", "-d", line, f"https://{CHAT_HOST}/{CHAT_TOPIC}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 def cleanup_dups():
@@ -239,9 +280,13 @@ def render_anthem(track_id, wav_path):
         ("BRIDGE", prog_verse, 0.72, False), ("SOLO", prog_chorus, 1.12, True),
         ("CHORUS", prog_chorus, 1.10, True), ("OUTRO", prog_verse, 0.65, False)
     )
-    step_samples = int(sr * tempo)
-    for sec_name, prog, gain, drums in sections:
-        for bar_i, (bass, n1, n2, n3) in enumerate(prog):
+    rep_mult = max(1, int(round(0.18 / max(0.003, tempo))))
+    full_sections = sections * rep_mult
+    step_samples = max(48, int(sr * tempo))
+    for sec_idx, (sec_name, prog, gain, drums) in enumerate(full_sections):
+        pitch_shift = 1.0 + (0.06 * ((sec_idx // len(sections)) % 4))
+        for bar_i, (b0, x1, x2, x3) in enumerate(prog):
+            bass, n1, n2, n3 = b0 * pitch_shift, x1 * pitch_shift, x2 * pitch_shift, x3 * pitch_shift
             melody = (n1, n2, n3, n2, n3, n3*1.25 if sec_name=="CHORUS" else n2, n3, n1*2)
             for beat, m_freq in enumerate(melody):
                 for i in range(step_samples):
@@ -266,10 +311,22 @@ def render_anthem(track_id, wav_path):
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(struct.pack(f"<{len(s)}h", *s))
     return int((len(s) / sr) * 1000)
 
+MUSIC_DIR = os.path.expanduser("~/unhinged-wizard-music")
+os.makedirs(MUSIC_DIR, exist_ok=True)
+
 def play_bgm():
     stop_bgm()
     if not prof.get("music_on", True): return
     tid = prof.get("track", "ANTHEM1")
+    if tid.startswith("CUSTOM:"):
+        cpath = os.path.join(MUSIC_DIR, tid[7:])
+        if not os.path.exists(cpath):
+            prof["track"] = "ANTHEM1"; save_prof(prof); play_bgm(); return
+        bgm_proc.update(active=True)
+        for cmd_try in (["ffplay", "-nodisp", "-autoexit", "-loop", "0", "-loglevel", "quiet", cpath], ["mpv", "--no-video", "--loop=inf", "--really-quiet", cpath], ["cvlc", "--loop", "--play-and-exit", "--intf", "dummy", cpath], ["paplay", cpath], ["aplay", cpath]):
+            if subprocess.call(["which", cmd_try[0]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
+                bgm_proc.update(p=subprocess.Popen(cmd_try, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)); break
+        return
     tlog("AUDIO", f"Playing track={tid} (cached={os.path.exists(f'/tmp/uw_{tid}.wav')})")
     wav = f"/tmp/uw_{tid}.wav"
     dur_ms = render_anthem(tid, wav) if not os.path.exists(wav) else int((os.path.getsize(wav) / 44100.0) * 1000)
@@ -291,9 +348,7 @@ def hard_kill_audio(*_):
 atexit.register(hard_kill_audio)
 signal.signal(signal.SIGTERM, lambda *_: (hard_kill_audio(), os._exit(0)))
 
-def handle_tk_err(exc, val, tb):
-    import traceback
-    err_txt = "".join(traceback.format_exception(exc, val, tb))
+def show_bsod_screen(err_txt):
     try:
         hard_kill_audio()
         for w in root.winfo_children(): w.destroy()
@@ -304,14 +359,64 @@ def handle_tk_err(exc, val, tb):
         tk.Button(root, text="🔄 Reboot to Main Menu", bg="white", fg="#0078D7", font=("Sans", 10, "bold"), relief="flat", padx=14, pady=6, command=show_main_menu).pack(pady=12)
     except Exception: print(err_txt)
 
-root = tk.Tk(); root.resizable(False, False); root.report_callback_exception = handle_tk_err
+def handle_tk_err(exc, val, tb):
+    import traceback
+    err_txt = "".join(traceback.format_exception(exc, val, tb))
+    try:
+        trigger_fake_crash(fatal_tb=err_txt)
+    except Exception:
+        show_bsod_screen(err_txt)
+
+root = tk.Tk(); root.resizable(True, True); root.minsize(580, 620); root.report_callback_exception = handle_tk_err
+def is_maxed():
+    try: return bool(root.attributes("-zoomed") or root.attributes("-fullscreen"))
+    except Exception: return False
+root.bind("<F11>", lambda e: root.attributes("-fullscreen", not bool(root.attributes("-fullscreen"))))
+def trigger_fake_crash(e=None, fatal_tb=None):
+    bgm_proc.update(active=False); stop_bgm()
+    sr, buf_wav = 22050, "/tmp/uw_buffer_freeze.wav"
+    samples = []
+    for i in range(int(sr * 0.09)):
+        t = i / sr
+        v = math.sin(2 * math.pi * 110 * t) * 0.5 + (0.45 if (i // 35) % 2 == 0 else -0.45)
+        samples.append(int(max(-32767, min(32767, v * 14000))))
+    with wave.open(buf_wav, "w") as wf:
+        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(struct.pack(f"<{len(samples)}h", *samples))
+    for w in root.winfo_children(): w.destroy()
+    root.title("unhinged-wizard (Not Responding)")
+    root.configure(bg="#000000")
+    fc = {"on": True, "p": None}
+    def stutter_loop():
+        if not fc["on"] or not root.winfo_exists(): return
+        for pl in ("paplay", "aplay"):
+            if subprocess.call(["which", pl], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
+                fc["p"] = subprocess.Popen([pl, buf_wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); break
+        root.after(95, stutter_loop)
+    stutter_loop()
+    def recover(ev=None):
+        if not fc["on"]: return
+        fc["on"] = False
+        if fc["p"] is not None:
+            try: fc["p"].terminate()
+            except Exception: pass
+        subprocess.call(["pkill", "-9", "-f", "uw_buffer_freeze"], stderr=subprocess.DEVNULL)
+        root.unbind("<w>"); root.unbind("<W>")
+        if fatal_tb:
+            show_bsod_screen(fatal_tb)
+        else:
+            show_main_menu()
+    root.bind("<w>", recover); root.bind("<W>", recover)
+
+root.bind("<Control-Shift-W>", trigger_fake_crash)
+root.bind("<Control-Shift-w>", trigger_fake_crash)
+
 
 def open_owner_studio():
     pw = simpledialog.askstring("Owner Studio", "Enter Owner Studio Key:", show="*")
     if pw != "owner70":
         sfx("err"); messagebox.showerror("Access Denied", "Invalid Owner Key."); return
     sfx("win")
-    win = tk.Toplevel(root); win.title("👑 OWNER STUDIO — Karlplays70"); win.geometry("420x390"); win.configure(bg="#0F172A")
+    win = tk.Toplevel(root); win.title("👑 OWNER STUDIO — Karlplays70"); win.geometry("420x430"); win.configure(bg="#0F172A")
     tk.Label(win, text="👑 OWNER STUDIO CONSOLE", font=("Monospace", 13, "bold"), fg="#FACC15", bg="#0F172A").pack(pady=10)
     f = tk.Frame(win, bg="#0F172A"); f.pack(pady=4)
     tk.Label(f, text="Set Coins (¤):", fg="white", bg="#0F172A").grid(row=0, column=0, sticky="e", padx=6, pady=4)
@@ -332,22 +437,27 @@ def open_owner_studio():
         m = bm.get().strip()
         if m: send_net(f"📢 [OWNER {prof.get('user')}]: {m}"); bm.delete(0, tk.END); sfx("win"); messagebox.showinfo("Broadcast Sent", "Global message sent to all online players!")
     tk.Button(win, text="📡 Send Global Announcement", bg="#9333EA", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, pady=4, command=bcast).pack(pady=4)
+    def sim_crash():
+        win.destroy()
+        def _boom(): raise RuntimeError("OWNER STUDIO TEST CRASH: Simulated fatal kernel exception (0xDEAD70).")
+        root.after(100, _boom)
+    tk.Button(win, text="💥 Simulate Fatal Crash", bg="#DC2626", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, pady=4, command=sim_crash).pack(pady=(8, 4))
 
 def show_main_menu():
     play_bgm()
     open(FLAG, "w").write("1")
     for w in root.winfo_children(): w.destroy()
     root.title(f"⚡ NEON CYBER-DODGE v{VERSION} — ULTRA COCKPIT")
-    root.geometry("1060x640"); root.configure(bg="#040711")
+    root.configure(bg="#040711"); (not is_maxed()) and root.geometry("1060x640")
     root.bind(chr(60)+"Control-Shift-O"+chr(62), lambda e: open_owner_studio())
     root.bind(chr(60)+"Control-Shift-o"+chr(62), lambda e: open_owner_studio())
 
     def open_changelog():
-        w = tk.Toplevel(root); w.title("📜 Changelog"); w.geometry("470x360"); w.configure(bg="#0B1120")
+        w = tk.Toplevel(root); w.title("📜 Changelog"); w.geometry("475x595"); w.configure(bg="#0B1120")
         tk.Label(w, text="📜 NEON CYBER-DODGE v{VERSION}", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0B1120").pack(pady=10)
         box = tk.Text(w, bg="#040711", fg="#E2E8F0", font=("Monospace", 9), relief="flat", wrap="word")
         box.pack(fill="both", expand=True, padx=14, pady=(0, 14))
-        box.insert("1.0", "🚀 v4.3.0 — VISTA CHAOS & FULL SYMPHONY UPDATE (LATEST)\n• 🪟 Wave 5 Windows Vista Dreadnought Boss (VISTA.EXE Not Responding... +3,500 ¤)\n• 🎵 Full 8-Section Symphony Songs + 1,000 to 10,000 BPM Extratone Jukebox\n• 📖 In-Game Official Character & Great Port War Lore Codex\n• 🚀 New Secret Discord-Exclusive Ship & Wingman Rewards (Check Discord #promo-codes!)\n• 📋 1-Click Discord Score Card (Press C on Game Over) & Live Terminal Telemetry\n\nv3.0.0 ULTRA COCKPIT\n• 1060x640 Live Starfield Starfighter Cockpit UI\n• 1-Click Mission Mode Selector Pills on Home Screen\n• Live Top-5 Pilots Leaderboard Card\n• Pilot Rank Progression & Hover-Glow Launch Deck\n\nv2.8.0\n• Official Discord button, Suggestions/Bugs Reporter & Tux Rage-Crash")
+        box.insert("1.0", "🎄 v4.4.0-rc1 — HOLIDAY MEGAPATCH EARLY PREVIEW (LATEST)\n• 🐧💳 2-Penguin Co-Mascots: Tux + Suica Penguin, Windows Vista & Robo-Santa (all with custom rage meltdowns!)\n• 🤖 Wingman Drone MK-I: Auto-firing plasma wingman drone unlockable in Coin Shop\n• ⚡ Barrel Roll Dash (Shift/Down/S): High-speed phase dash with brief invulnerability frames\n• 🐟 Collectible Cosmic Sardines (+500 ¤ + instantly calms down an angry Tux!)\n• 🎵 Custom Music Folder (~/unhinged-wizard-music/) + Full-Length 1,000–10,000 BPM Songs\n• ❄️ Toggleable Snowfall, Widescreen 3-Bay Cockpit + 14-Bar Equalizer, & Secret XMAS2026 Vault!\n\n🚀 v4.3.0 — VISTA CHAOS & FULL SYMPHONY UPDATE\n• 🪟 Wave 5 Windows Vista Dreadnought Boss (VISTA.EXE Not Responding... +3,500 ¤)\n• 🎵 Full 8-Section Symphony Songs + 1,000 to 10,000 BPM Extratone Jukebox\n• 📖 In-Game Official Character & Great Port War Lore Codex\n• 🚀 New Secret Discord-Exclusive Ship & Wingman Rewards (Check Discord #promo-codes!)\n• 📋 1-Click Discord Score Card (Press C on Game Over) & Live Terminal Telemetry\n\nv3.0.0 ULTRA COCKPIT\n• 1060x640 Live Starfield Starfighter Cockpit UI\n• 1-Click Mission Mode Selector Pills on Home Screen\n• Live Top-5 Pilots Leaderboard Card\n• Pilot Rank Progression & Hover-Glow Launch Deck\n\nv2.8.0\n• Official Discord button, Suggestions/Bugs Reporter & Tux Rage-Crash")
         box.config(state="disabled")
 
     def open_discord():
@@ -401,6 +511,22 @@ def show_main_menu():
                         sfx("win")
                     save_prof(prof); play_bgm()
                 tk.Button(rf, text=al, bg=bgc, fg=fgc, font=("Sans", 8, "bold"), relief="flat", padx=7, pady=3, command=pick_trk).pack(side="left", padx=3)
+        os.makedirs(MUSIC_DIR, exist_ok=True)
+        cfiles = sorted([fn for fn in os.listdir(MUSIC_DIR) if fn.lower().endswith((".mp3", ".wav", ".ogg", ".flac", ".m4a"))])
+        cf_box = tk.Frame(w, bg="#111827", padx=8, pady=6, highlightbackground="#10B981", highlightthickness=1)
+        cf_box.pack(fill="x", padx=16, pady=(6, 2))
+        cf_hdr = tk.Frame(cf_box, bg="#111827"); cf_hdr.pack(fill="x")
+        tk.Label(cf_hdr, text=f"🎵 CUSTOM MUSIC FOLDER ({len(cfiles)} tracks)", font=("Monospace", 8, "bold"), fg="#34D399", bg="#111827").pack(side="left")
+        tk.Button(cf_hdr, text="📂 Open Folder", bg="#059669", fg="white", font=("Sans", 7, "bold"), relief="flat", padx=6, pady=2, command=lambda: subprocess.Popen(["xdg-open", MUSIC_DIR])).pack(side="right")
+        if cfiles:
+            crow = tk.Frame(cf_box, bg="#111827"); crow.pack(fill="x", pady=(4, 0))
+            for idx_m, fn in enumerate(cfiles[:8]):
+                if idx_m > 0 and idx_m % 3 == 0:
+                    crow = tk.Frame(cf_box, bg="#111827"); crow.pack(fill="x", pady=(3, 0))
+                lbl = os.path.splitext(fn)[0][:15]
+                tk.Button(crow, text=f"🎶 {lbl}", bg="#065F46", fg="#ECFDF5", font=("Sans", 7, "bold"), relief="flat", padx=6, pady=3, command=lambda f=fn: (prof.update(track=f"CUSTOM:{f}", music_on=True), save_prof(prof), play_bgm())).pack(side="left", padx=2)
+        else:
+            tk.Label(cf_box, text="Drop .mp3 / .wav / .ogg files into ~/unhinged-wizard-music/ & reopen Settings!", font=("Sans", 7), fg="#94A3B8", bg="#111827").pack(anchor="w", pady=(3, 0))
         tf = tk.Frame(w, bg="#0B1120"); tf.pack(pady=6)
         for k, l, c in (("CYBER", "Cyber", "#1D4ED8"), ("CRIMSON", "Crimson", "#991B1B"), ("MATRIX", "Matrix", "#166534")):
             tk.Button(tf, text=l, bg=c, fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=4, command=lambda x=k: (prof.update(theme=x), save_prof(prof), sfx("win"))).pack(side="left", padx=4)
@@ -432,20 +558,34 @@ def show_main_menu():
         banner.delete("all")
         for s in stars:
             sx, sy, spd, scol = s
-            sx = 1060 if (sx - spd) < 0 else (sx - spd)
+            bw = max(1060, banner.winfo_width()); sx = bw if (sx - spd) < 0 else (sx - spd)
             s.clear(); s.extend((sx, sy, spd, scol))
-            banner.create_oval(sx, sy, sx+2, sy+2, fill=scol, outline="")
-        banner.create_line(0, 60, 1060, 60, fill="#1E293B", width=2); banner.create_line(0, 60, 340, 60, fill="#38BDF8", width=2)
+            if prof.get("snow_on", True):
+                sy = 4 if (sy + spd*0.6) > 58 else (sy + spd*0.6)
+                sx = (sx + math.sin(sy*0.15)*0.8) % max(1060, banner.winfo_width())
+                s.clear(); s.extend((sx, sy, spd, scol))
+                banner.create_oval(sx, sy, sx+3, sy+3, fill="#E0F2FE", outline="")
+            else:
+                banner.create_oval(sx, sy, sx+2, sy+2, fill=scol, outline="")
+        banner.create_line(0, 60, max(1060, banner.winfo_width()), 60, fill="#1E293B", width=2); banner.create_line(0, 60, 340, 60, fill="#38BDF8", width=2)
         banner.create_text(22, 24, text="⚡ NEON CYBER-DODGE", font=("Monospace", 16, "bold"), fill="#38BDF8", anchor="w")
         av_txt = "🛡️ AV: PROTECTED (90%)" if prof.get("antivirus") else "⚠️ AV: UNPROTECTED (15%)"
-        banner.create_text(22, 44, text=f"ULTRA COCKPIT v{VERSION}  •  {av_txt}  •  {prof.get('track', 'ANTHEM1')}", font=("Monospace", 8, "bold"), fill="#4ADE80" if prof.get("antivirus") else "#F59E0B", anchor="w")
+        trk_disp = prof.get("track", "ANTHEM1").replace("CUSTOM:", "🎵 ")
+        banner.create_text(22, 44, text=f"ULTRA COCKPIT v{VERSION}  •  {av_txt}  •  {trk_disp}", font=("Monospace", 8, "bold"), fill="#4ADE80" if prof.get("antivirus") else "#F59E0B", anchor="w")
+        eq_t = time.time() * (14.0 if "SPEED" in prof.get("track", "") else 6.5)
+        for bi in range(14):
+            bh = (4 + int(abs(math.sin(eq_t + bi * 0.7)) * 22)) if prof.get("music_on", True) else 3
+            bx0 = 335 + bi * 8
+            bcol = "#38BDF8" if bi < 5 else ("#A855F7" if bi < 10 else "#F43F5E")
+            banner.create_rectangle(bx0, 48 - bh, bx0 + 5, 48, fill=bcol, outline="")
         root.after(45, anim_banner)
     anim_banner()
 
     nav = tk.Frame(banner, bg="#070B19"); nav.place(relx=0.985, rely=0.5, anchor="e")
+    def toggle_snow(): prof["snow_on"] = not prof.get("snow_on", True); save_prof(prof); sfx("boing"); show_main_menu()
+    tk.Button(nav, text="❄️ SNOW: ON" if prof.get("snow_on", True) else "❄️ SNOW: OFF", bg="#0284C7" if prof.get("snow_on", True) else "#1E293B", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=7, pady=4, command=toggle_snow).pack(side="left", padx=2)
     rc = len(prof.get("requests", []))
     notif_btn = tk.Button(nav, text=f"! {rc}", font=("Sans", 9, "bold"), bg="#D97706" if rc > 0 else "#1E293B", fg="white", relief="flat", padx=10, pady=5, command=open_notifs); notif_btn.pack(side="left", padx=3)
-    tk.Button(nav, text="💡 Bugs/Ideas", bg="#0D9488", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_feedback).pack(side="left", padx=3)
     tk.Button(nav, text="💬 Discord", bg="#5865F2", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_discord).pack(side="left", padx=3)
     tk.Button(nav, text="⚙️ Settings", bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_settings).pack(side="left", padx=3)
     tk.Button(nav, text="🔄 Update", bg="#1D4ED8", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=check_update).pack(side="left", padx=3)
@@ -537,8 +677,6 @@ def show_main_menu():
         tk.Button(bf, text="Pay €59.2 Quintillion", bg="#DC2626", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=10, pady=5, command=pay_now).pack(side="left")
         tk.Button(bf, text="Use Linux for Free (€0)", bg="#16A34A", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=12, pady=5, command=w.destroy).pack(side="right")
 
-    tk.Button(nav, text="🍎 macOS Port", bg="#374151", fg="#FCA5A5", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_mac_port).pack(side="left", padx=3)
-    tk.Button(nav, text="🪟 Win Port", bg="#334155", fg="#94A3B8", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_win_port).pack(side="left", padx=3)
     def open_lore():
         sfx("boing")
         w = tk.Toplevel(root); w.title("📖 Neon Cyber-Dodge — Official Lore Codex"); w.geometry("500x430"); w.configure(bg="#090D16")
@@ -557,12 +695,11 @@ def show_main_menu():
             "🤖 NEON-9000 — Tactical Telemetry AI\n"
             "Cold supercomputer immune to meltdowns.\n\n"
             "🏛️ THE GREAT PORT WAR\n"
-            "Linux = v4.3.0 VIP | Android = v3.2.0 APK | Windows = Frozen at v2.3.5 | macOS = €59.2 Quintillion."
+            "Linux = v4.4.0-rc1 VIP | Android = v3.2.0 APK | Windows = Frozen at v2.3.5 | macOS = €59.2 Quintillion."
         ))
         box.config(state="disabled")
         tk.Button(w, text="Close Codex", bg="#0284C7", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=14, pady=5, command=w.destroy).pack(pady=(0, 12))
 
-    tk.Button(nav, text="📖 Lore", bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_lore).pack(side="left", padx=3)
     def open_lore():
         sfx("boing")
         w = tk.Toplevel(root); w.title("📖 Neon Cyber-Dodge — Official Lore Codex"); w.geometry("500x430"); w.configure(bg="#090D16")
@@ -572,13 +709,24 @@ def show_main_menu():
         box.insert("1.0", "🌌 THE STORY (2026)\nA rogue 2004 Setup Wizard breached the Tallinn Cyber-Defense Grid, unleashing corrupted desktop relics into cyberspace.\n\n🐧 TUX — Chief Linux Defense Warden\nProtector of the Tallinn Kernel. Poke him 5 times and he locks out tips; keep poking and he triggers TUX RAGE-QUIT, crashing your session and confiscating the Windows & macOS port keys.\n\n🦍 BONZI — Rogue 2004 Bloatware Warlord\nEscaped purple assistant who reverses your music at 2x speed, spawns toolbars, and becomes the Cyber-Bonzi Dreadnought unless stopped by Tux Antivirus 2026.\n\n📎 CLIPPY — Over-Helpful Office Relic\nOver-poking triggers Over-Helpful Mode: sticky notes and a dodging Launch button.\n\n🤖 NEON-9000 — Tactical Telemetry AI\nCold supercomputer immune to meltdowns.\n\n🏛️ THE GREAT PORT WAR\nLinux = v4.3.0 VIP | Android = v3.2.0 APK | Windows = Frozen at v2.3.5 | macOS = €59.2 Quintillion.")
         box.config(state="disabled")
         tk.Button(w, text="Close Codex", bg="#0284C7", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=14, pady=5, command=w.destroy).pack(pady=(0, 12))
-    tk.Button(nav, text="📖 Lore", bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=5, command=open_lore).pack(side="left", padx=3)
-    tk.Button(nav, text="📜 Log", bg="#1E293B", fg="#CBD5E1", font=("Sans", 8, "bold"), relief="flat", padx=9, pady=5, command=open_changelog).pack(side="left", padx=3)
+    mb = tk.Menubutton(nav, text="☰ MENU", bg="#1E293B", fg="#38BDF8", activebackground="#334155", activeforeground="white", font=("Sans", 8, "bold"), relief="flat", padx=10, pady=5)
+    hm = tk.Menu(mb, tearoff=0, bg="#0F172A", fg="white", activebackground="#0284C7", activeforeground="white", font=("Sans", 9, "bold"))
+    hm.add_command(label="💡 Bugs & Ideas", command=open_feedback)
+    hm.add_command(label="📖 Game Lore", command=open_lore)
+    hm.add_command(label="📜 Changelog", command=open_changelog)
+    hm.add_separator()
+    hm.add_command(label="🍎 macOS Port", command=open_mac_port)
+    hm.add_command(label="🪟 Win Port", command=open_win_port)
+    mb.config(menu=hm); mb.pack(side="left", padx=3)
 
     deck = tk.Frame(root, bg="#040711"); deck.pack(fill="both", expand=True, padx=16, pady=12)
-    col_l = tk.Frame(deck, width=275, bg="#0B1120", highlightbackground="#1E293B", highlightthickness=1); col_l.pack(side="left", fill="y", padx=(0, 12)); col_l.pack_propagate(False)
-    col_m = tk.Frame(deck, width=320, bg="#0B1120", highlightbackground="#38BDF8", highlightthickness=1); col_m.pack(side="left", fill="y", padx=(0, 12)); col_m.pack_propagate(False)
-    col_r = tk.Frame(deck, bg="#0B1120", highlightbackground="#1E293B", highlightthickness=1); col_r.pack(side="right", fill="both", expand=True)
+    deck.grid_rowconfigure(0, weight=1)
+    deck.grid_columnconfigure(0, weight=28, uniform="bays", minsize=275)
+    deck.grid_columnconfigure(1, weight=34, uniform="bays", minsize=320)
+    deck.grid_columnconfigure(2, weight=38, uniform="bays", minsize=360)
+    col_l = tk.Frame(deck, bg="#0B1120", highlightbackground="#334155", highlightthickness=1); col_l.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+    col_m = tk.Frame(deck, bg="#0B1120", highlightbackground="#38BDF8", highlightthickness=2); col_m.grid(row=0, column=1, sticky="nsew", padx=(0, 10))
+    col_r = tk.Frame(deck, bg="#0B1120", highlightbackground="#334155", highlightthickness=1); col_r.grid(row=0, column=2, sticky="nsew")
 
     lvl = 1 + (prof.get("xp", 0) // 250)
     ranks = ("ROOKIE CADET", "NEON STRIKER", "CYBER ACE", "VOID VANGUARD", "BALTIC OVERLORD")
@@ -588,6 +736,33 @@ def show_main_menu():
     tk.Label(pcard, text=f"LVL {lvl}  •  ¤ {fmt_n(prof.get('coins', 0))}  •  BEST #{fmt_n(prof.get('best', 0))}", font=("Monospace", 8, "bold"), fg="#FACC15", bg="#111827").pack(anchor="w", pady=(2, 5))
     xpb = tk.Canvas(pcard, width=224, height=7, bg="#040711", highlightthickness=0); xpb.pack(); xpb.create_rectangle(0, 0, int(224 * ((prof.get("xp", 0) % 250) / 250.0)), 7, fill="#38BDF8", outline="")
 
+    def open_account_settings(e=None):
+        sfx("boing")
+        w = tk.Toplevel(root); w.title("👤 Account Settings"); w.geometry("420x350"); w.configure(bg="#0B1120")
+        tk.Label(w, text=f"👤 PILOT ACCOUNT — @{prof.get('user')}", font=("Monospace", 11, "bold"), fg="#38BDF8", bg="#0B1120").pack(pady=(12, 8))
+        def up_pfp():
+            from tkinter import filedialog
+            fp = filedialog.askopenfilename(title="Pick Avatar", filetypes=[("Images", "*.png *.jpg *.jpeg *.webp *.gif")])
+            if not fp: return
+            out = os.path.join(USERS_DIR, f"{prof.get('user','Pilot')}_pfp.png")
+            if subprocess.call(["which", "convert"], stdout=subprocess.DEVNULL) == 0:
+                subprocess.check_call(["convert", fp, "-resize", "42x42^", "-gravity", "center", "-extent", "42x42", out])
+            else:
+                import shutil; shutil.copy2(fp, out)
+            prof["pfp_img"] = out; save_prof(prof); sfx("win"); w.destroy(); show_main_menu()
+        tk.Button(w, text="🖼️ Upload Custom PFP from PC", bg="#2563EB", fg="white", font=("Sans", 9, "bold"), relief="flat", pady=6, command=up_pfp).pack(fill="x", padx=20, pady=4)
+
+        def chg_pw():
+            npw = simpledialog.askstring("Password", "New password:", show="*")
+            if npw is not None: prof["pw"] = npw; save_prof(prof); sfx("win"); messagebox.showinfo("Saved", "Password updated!")
+        def clr_pfp():
+            prof["pfp_img"] = ""; save_prof(prof); sfx("boing"); w.destroy(); show_main_menu()
+        tk.Button(w, text="🔑 Change Account Password", bg="#7C3AED", fg="white", font=("Sans", 9, "bold"), relief="flat", pady=6, command=chg_pw).pack(fill="x", padx=20, pady=4)
+        tk.Button(w, text="🗑️ Reset PFP to Default", bg="#334155", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=clr_pfp).pack(fill="x", padx=20, pady=4)
+        tk.Label(w, text="Tip: Click your Pilot Card anytime to open Account Settings!", font=("Sans", 8), fg="#64748B", bg="#0B1120").pack(pady=10)
+
+
+    for w_ch in [pcard] + pcard.winfo_children(): w_ch.bind("<Button-1>", open_account_settings); w_ch.config(cursor="hand2")
     def find_uf(n):
         for f in os.listdir(USERS_DIR):
             if f.endswith(".json") and f[:-5].lower() == n.lower(): return os.path.join(USERS_DIR, f), f[:-5]
@@ -616,17 +791,31 @@ def show_main_menu():
     tk.Label(col_l, text="SELECT AI CO-PILOT", font=("Monospace", 8, "bold"), fg="#64748B", bg="#0B1120").pack(pady=(2, 2))
     cp_bar = tk.Frame(col_l, bg="#0B1120"); cp_bar.pack(fill="x", padx=12, pady=(0, 4))
     cp = prof.get("copilot", "TUX")
-    def pick_cp(k): prof["copilot"] = k; save_prof(prof); sfx("boing"); show_main_menu()
-    for ck, cl in (("TUX", "🐧 Tux"), ("CLIPPY", "📎 Clippy"), ("BONZI", "🦍 Bonzi"), ("BOT", "🤖 Bot")):
+    cp_btns = {}
+    def pick_cp(k):
+        nonlocal cp
+        cp = k
+        prof["copilot"] = k; save_prof(prof); sfx("boing")
+        mad_now = bool(prof.get("tux_mad", False)) if k == "TUX" else False
+        tux_st.update(f=0, pokes=5 if mad_now else 0, mad_pokes=0, mad=mad_now, msg=intros.get(k, "Ready!"))
+        for bk, bbtn in cp_btns.items():
+            bbtn.config(bg="#0284C7" if bk == k else "#1E293B", fg="white" if bk == k else "#94A3B8")
+    cp_r1 = tk.Frame(cp_bar, bg="#0B1120"); cp_r1.pack(fill="x")
+    cp_r2 = tk.Frame(cp_bar, bg="#0B1120"); cp_r2.pack(fill="x", pady=(2, 0))
+    for idx_c, (ck, cl) in enumerate((("TUX", "🐧 Tux"), ("SUICA", "💳 Suica"), ("VISTA", "🪟 Vista"), ("SANTA", "🎅 Santa"), ("CLIPPY", "📎 Clippy"), ("BONZI", "🦍 Bonzi"), ("BOT", "🤖 Bot"))):
         act = (cp == ck)
-        tk.Button(cp_bar, text=cl, bg="#0284C7" if act else "#1E293B", fg="white" if act else "#94A3B8", font=("Sans", 7, "bold"), relief="flat", pady=3, command=lambda x=ck: pick_cp(x)).pack(side="left", fill="x", expand=True, padx=1)
+        row_target = cp_r1 if idx_c < 4 else cp_r2
+        btn_c = tk.Button(row_target, text=cl, bg="#0284C7" if act else "#1E293B", fg="white" if act else "#94A3B8", font=("Sans", 7, "bold"), relief="flat", pady=2, command=lambda x=ck: pick_cp(x))
+        btn_c.pack(side="left", fill="x", expand=True, padx=1)
+        cp_btns[ck] = btn_c
 
     tux_cv = tk.Canvas(col_l, width=250, height=205, bg="#070B19", highlightthickness=1, highlightbackground="#1E293B"); tux_cv.pack(padx=12, pady=2)
     is_mad = bool(prof.get("tux_mad", False)) if cp == "TUX" else False
-    intros = {"TUX": "TUX IS FURIOUS AT YOU.\nDO NOT POKE HIM AGAIN." if is_mad else "TUX: Click me for flight tips!", "CLIPPY": "CLIPPY: It looks like you're\ndodging lasers! Need help?", "BONZI": "BONZI: Hello Pilot! Ready to\nsmash Cyber-Dreadnoughts?", "BOT": "NEON-9000: Tactical AI online.\nClick for combat telemetry."}
+    intros = {"TUX": "TUX IS FURIOUS AT YOU.\nDO NOT POKE HIM AGAIN." if is_mad else "TUX: Click me for flight tips!", "SUICA": "SUICA PENGUIN: *BEEP!*\nTap IC card for Cyber-Transit!", "VISTA": "VISTA.EXE: Aero Glass Ready!\nPlease allow UAC prompts.", "SANTA": "ROBO-SANTA: Ho-Ho-Halt!\nScanning Naughty/Nice telemetry.", "CLIPPY": "CLIPPY: It looks like you're\ndodging lasers! Need help?", "BONZI": "BONZI: Hello Pilot! Ready to\nsmash Cyber-Dreadnoughts?", "BOT": "NEON-9000: Tactical AI online.\nClick for combat telemetry."}
     tux_st = dict(f=0, pokes=5 if is_mad else 0, mad_pokes=0, mad=is_mad, msg=intros.get(cp, "Ready!"))
-    tips_map = {"TUX": ("TIP: Steel Walls block Hyper-Lasers!", "TIP: SPACE clears the whole column!", "TIP: Coin Magnet pulls golden orbs!", "TIP: Beat Boss 1 for +250 Coins!"), "CLIPPY": ("CLIPPY: Press SPACEBAR to\nvaporize entire enemy lanes!", "CLIPPY: Tip! Red lasers hurt.\nDodge them!", "CLIPPY: Save 50,000 coins for\nInfinite God Mode!"), "BONZI": ("BONZI: Boss Rush mode gives\nnon-stop Dreadnought battles!", "BONZI: Crank up 500 BPM\nExtratone in Settings!", "BONZI: Golden Sovereign Ship\ngives +50% bonus coins!"), "BOT": ("TELEMETRY: Plasma cooldown is\nlowest at high combo streaks.", "ANALYSIS: Steel Walls absorb\n100% of Hyper-Laser beams.", "STATISTIC: 94% of pilots lose\nto Wave 1 Dreadnought.")}
+    tips_map = {"TUX": ("TIP: Steel Walls block Hyper-Lasers!", "TIP: SPACE clears the whole column!", "TIP: Coin Magnet pulls golden orbs!", "TIP: Beat Boss 1 for +250 Coins!"), "CLIPPY": ("CLIPPY: Press SPACEBAR to\nvaporize entire enemy lanes!", "CLIPPY: Tip! Red lasers hurt.\nDodge them!", "CLIPPY: Save 50,000 coins for\nInfinite God Mode!"), "BONZI": ("BONZI: Boss Rush mode gives\nnon-stop Dreadnought battles!", "BONZI: Crank up 500 BPM\nExtratone in Settings!", "BONZI: Golden Sovereign Ship\ngives +50% bonus coins!"), "BOT": ("TELEMETRY: Plasma cooldown is\nlowest at high combo streaks.", "ANALYSIS: Steel Walls absorb\n100% of Hyper-Laser beams.", "STATISTIC: 94% of pilots lose\nto Wave 1 Dreadnought."), "SUICA": ("*BEEP!* IC Card Valid!\nNext Stop: Cyber-Shinjuku!", "*BEEP!* Tux & Suica Penguin\nare co-captains of this ship!", "*BEEP!* Fare deducted: 0 ¤\n(Linux Mint Free Transit Pass!)"), "VISTA": ("VISTA: Would you like to allow\nLaunch_Game.exe to run?", "VISTA: Aero Glass uses 98% of\nyour RAM for transparency!", "VISTA: Upgrade to Linux Mint\nfor 400% more FPS!"), "SANTA": ("SANTA: Nice pilots get +750 ¤\nfrom Daily Challenges!", "SANTA: Naughty pilots get\nWindows Vista in their stocking!", "SANTA: Type XMAS2026 in Shop\nwhen v4.4.0 launches!")}
     def poke_cp(e=None):
+        inc_stat('copilot_pokes', 1)
         if cp == "BOT": tux_st["pokes"] += 1; sfx("boing"); tux_st["msg"] = f"POKE #{tux_st['pokes']} LOGGED.\n{random.choice(tips_map['BOT'])}"; return
         if tux_st["mad"]:
             tux_st["mad_pokes"] += 1; mp = tux_st["mad_pokes"]; sfx("err")
@@ -634,6 +823,27 @@ def show_main_menu():
                 if mp == 1: tux_st["msg"] = "I SAID NO MORE TIPS.\nLEAVE ME ALONE."
                 elif mp == 2: tux_st["msg"] = "ONE MORE CLICK AND I WILL\nCRASH YOUR GAME ON PURPOSE!"
                 else: raise RuntimeError("TUX RAGE-QUIT: You poked an already furious Linux penguin! Tux terminated your game on purpose.")
+            elif cp == "SUICA":
+                tux_st["msg"] = f"BEEP-BEEP-ERROR!! FARE EVASION!!\nSHINKANSEN GATE LOCKED (#{mp})!!"
+                gate = tk.Frame(root, bg="#DC2626", bd=2, relief="raised", padx=10, pady=6)
+                tk.Label(gate, text="🚫 JR SUICA GATE CLOSED — INSUFFICIENT FARE (¥999,999)", bg="#DC2626", fg="white", font=("Monospace", 8, "bold")).pack()
+                tk.Button(gate, text="Tap IC Card to Clear ✖", bg="#0F172A", fg="white", font=("Sans", 7, "bold"), relief="flat", command=gate.destroy).pack(pady=(4, 0))
+                gate.place(x=random.randint(80, 620), y=random.randint(80, 480))
+                tk.Misc.lift(gate)
+            elif cp == "VISTA":
+                tux_st["msg"] = "WINDOWS NEEDS YOUR PERMISSION\nTO STOP BEING POKED!!"
+                uac = tk.Frame(root, bg="#E2E8F0", bd=3, relief="ridge", padx=12, pady=8)
+                tk.Label(uac, text="🛡️ User Account Control (Windows Vista)", bg="#0284C7", fg="white", font=("Sans", 8, "bold")).pack(fill="x")
+                tk.Label(uac, text="An unidentified program wants to poke Vista.exe.\nCancel or Allow?", bg="#E2E8F0", fg="#0F172A", font=("Sans", 8)).pack(pady=6)
+                brow = tk.Frame(uac, bg="#E2E8F0"); brow.pack()
+                tk.Button(brow, text="Allow", bg="#CBD5E1", fg="#0F172A", font=("Sans", 7, "bold"), command=uac.destroy).pack(side="left", padx=4)
+                tk.Button(brow, text="Cancel", bg="#CBD5E1", fg="#0F172A", font=("Sans", 7, "bold"), command=uac.destroy).pack(side="left", padx=4)
+                uac.place(x=random.randint(120, 680), y=random.randint(90, 460))
+                tk.Misc.lift(uac)
+            elif cp == "SANTA":
+                tax = min(100, prof.get("coins", 0))
+                if tax > 0: prof["coins"] -= tax; save_prof(prof)
+                tux_st["msg"] = f"NAUGHTY LIST CONFIRMED!!\n-{tax} ¤ COAL TAX DEDUCTED!!"
             elif cp == "CLIPPY":
                 tux_st["msg"] = "OVER-HELPFUL MODE ACTIVE!!\nMOVING YOUR BUTTONS!!"
                 sfx("boing")
@@ -812,6 +1022,37 @@ def show_main_menu():
             tux_cv.create_oval(114, 25, 118, 30, fill="#020617", outline=""); tux_cv.create_oval(132, 25, 136, 30, fill="#020617", outline="")
             if mad or warn: tux_cv.create_line(108, 17, 122, 24, fill="#EF4444", width=3); tux_cv.create_line(142, 17, 128, 24, fill="#EF4444", width=3)
             tux_cv.create_polygon(118, 36, 132, 36, 125, 44, fill="#F97316", outline="#EA580C"); tux_cv.create_oval(98, 92, 120, 102, fill="#F97316", outline="#EA580C"); tux_cv.create_oval(130, 92, 152, 102, fill="#F97316", outline="#EA580C")
+        elif cp == "SUICA":
+            sc_ol = "#EF4444" if mad else ("#F97316" if warn else "#10B981")
+            tux_cv.create_oval(86, 46+bob, 104, 78+bob, fill="#0F172A", outline="#334155")
+            tux_cv.create_oval(146, 44-bob, 166, 76-bob, fill="#0F172A", outline="#334155")
+            tux_cv.create_oval(96, 20+bob, 154, 96+bob, fill="#0F172A", outline=sc_ol, width=2)
+            tux_cv.create_oval(105, 44+bob, 145, 90+bob, fill="#F8FAFC", outline="")
+            tux_cv.create_oval(113, 28+bob, 121, 36+bob, fill="#EF4444" if mad else "white", outline="")
+            tux_cv.create_oval(129, 28+bob, 137, 36+bob, fill="#EF4444" if mad else "white", outline="")
+            tux_cv.create_oval(115, 30+bob, 119, 34+bob, fill="#020617", outline="")
+            tux_cv.create_oval(131, 30+bob, 135, 34+bob, fill="#020617", outline="")
+            if mad or warn: tux_cv.create_line(110, 23+bob, 122, 28+bob, fill="#EF4444", width=3); tux_cv.create_line(140, 23+bob, 128, 28+bob, fill="#EF4444", width=3)
+            tux_cv.create_polygon(119, 38+bob, 131, 38+bob, 125, 44+bob, fill="#FACC15", outline="#EAB308")
+            tux_cv.create_rectangle(152, 46-bob, 180, 64-bob, fill="#DC2626" if mad else "#10B981", outline="#FCA5A5" if mad else "#A7F3D0", width=1)
+            tux_cv.create_text(166, 55-bob, text="ERR!" if mad else "Suica", fill="white", font=("Sans", 6, "bold"))
+            tux_cv.create_oval(102, 92+bob, 121, 101+bob, fill="#FACC15", outline="")
+            tux_cv.create_oval(129, 92+bob, 148, 101+bob, fill="#FACC15", outline="")
+        elif cp == "VISTA":
+            tux_cv.create_oval(88, 18+bob, 162, 92+bob, fill="#DC2626" if mad else "#0284C7", outline="#38BDF8", width=3)
+            tux_cv.create_rectangle(106, 36+bob, 123, 52+bob, fill="#F43F5E", outline="")
+            tux_cv.create_rectangle(127, 36+bob, 144, 52+bob, fill="#4ADE80", outline="")
+            tux_cv.create_rectangle(106, 56+bob, 123, 72+bob, fill="#38BDF8", outline="")
+            tux_cv.create_rectangle(127, 56+bob, 144, 72+bob, fill="#FACC15", outline="")
+            if mad: tux_cv.create_text(125, 55+bob, text="UAC!", fill="white", font=("Monospace", 12, "bold"))
+        elif cp == "SANTA":
+            tux_cv.create_oval(96, 30+bob, 154, 92+bob, fill="#DC2626", outline="#FACC15", width=2)
+            tux_cv.create_oval(106, 24+bob, 144, 58+bob, fill="#FDE68A", outline="")
+            tux_cv.create_polygon(104, 28+bob, 146, 28+bob, 125, 6+bob, fill="#DC2626", outline="")
+            tux_cv.create_rectangle(102, 25+bob, 148, 32+bob, fill="white", outline="")
+            tux_cv.create_oval(121, 3+bob, 129, 11+bob, fill="white", outline="")
+            tux_cv.create_rectangle(110, 35+bob, 140, 43+bob, fill="#EF4444" if mad else "#38BDF8", outline="")
+            tux_cv.create_polygon(106, 46+bob, 144, 46+bob, 125, 76+bob, fill="white", outline="")
         elif cp == "CLIPPY":
             tux_cv.create_oval(102, 16+bob, 148, 96+bob, outline="#EF4444" if mad else "#CBD5E1", width=5); tux_cv.create_oval(112, 28+bob, 138, 84+bob, outline="#94A3B8", width=4)
             tux_cv.create_oval(106, 32+bob, 122, 48+bob, fill="white", outline="#1E293B", width=2); tux_cv.create_oval(128, 32+bob, 144, 48+bob, fill="white", outline="#1E293B", width=2)
@@ -845,7 +1086,7 @@ def show_main_menu():
 
     s_row = tk.Frame(col_m, bg="#0B1120"); s_row.pack(fill="x", padx=12, pady=(0, 8))
     def open_shop():
-        w = tk.Toplevel(root); w.title("+ Cyber Coin Shop & Promo Codes"); w.geometry("460x475"); w.configure(bg="#0B1120")
+        w = tk.Toplevel(root); w.title("+ Cyber Coin Shop & Promo Codes"); w.geometry("460x515"); w.configure(bg="#0B1120")
         tk.Label(w, text=f"+ SHOP  •  ¤ {fmt_n(prof.get('coins', 0))}", font=("Monospace", 11, "bold"), fg="#FACC15", bg="#0B1120").pack(pady=(10, 6))
         pbar = tk.Frame(w, bg="#111827", padx=10, pady=8, highlightbackground="#5865F2", highlightthickness=1)
         pbar.pack(fill="x", padx=14, pady=(0, 8))
@@ -858,7 +1099,10 @@ def show_main_menu():
             "TALLINN2026": (2500, "Baltic Cyber-Pilot Bonus!"),
             "TUXSURVIVOR": (1500, "Survived Tux's Rage!"),
             "WUMPUS2026": (2500, "Discord-Exclusive Blurple Ship Unlocked!"),
-            "WINGMAN3000": (3000, "Discord Wingman Recruit Bonus!")
+            "WINGMAN3000": (3000, "Discord Wingman Recruit Bonus!"),
+            "KARLOS13": (13000, "💙 KarlOS 13 Official Distro Bonus!"),
+            "KARLOS13": (13000, "💙 KarlOS 13 Official Distro Bonus!"),
+            "XMAS2026": (10000, "🎄 Secret Holiday Vault Cracked + Santa Hat Unlocked!")
         }
         def redeem():
             code = pent.get().strip().upper()
@@ -870,6 +1114,7 @@ def show_main_menu():
                 sfx("err"); messagebox.showerror("Invalid Code", "Invalid promo code! Join our Discord for active codes."); return
             amt, desc = CODES.get(code)
             used.append(code)
+            if code == "XMAS2026": prof["santa_unlocked"] = True
             if code == "WUMPUS2026": prof["blurple_ship"] = True
             if code == "WUMPUS2026": prof["blurple_ship"] = True
             prof["coins"] = prof.get("coins", 0) + amt
@@ -877,7 +1122,7 @@ def show_main_menu():
             messagebox.showinfo("Code Redeemed!", f"🎉 {desc}\n+{amt:,} Cyber Coins added!")
             w.destroy(); show_main_menu(); open_shop()
         tk.Button(prow, text="Redeem", bg="#5865F2", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=12, pady=3, command=redeem).pack(side="right")
-        for key, title, desc, price in (("rainbow", "🌈 Rainbow Ship", "Rainbow hull & laser", 5000), ("gold_ship", "💛 Golden Ship", "+50% bonus coins", 15000), ("magnet", "🧲 Coin Magnet", "Pulls coin orbs", 2500), ("start_lasers", "★ 6x Lasers", "Start with 6 lasers", 3000), ("antivirus", "🛡️ Tux Antivirus 2026", "90% chance to laser-banish Bonzi!", 1500), ("god", "👑 God Mode", "Infinite Lives & Lasers", 50000)):
+        for key, title, desc, price in (("rainbow", "🌈 Rainbow Ship", "Rainbow hull & laser", 5000), ("gold_ship", "💛 Golden Ship", "+50% bonus coins", 15000), ("magnet", "🧲 Coin Magnet", "Pulls coin orbs", 2500), ("start_lasers", "★ 6x Lasers", "Start with 6 lasers", 3000), ("antivirus", "🛡️ Tux Antivirus 2026", "90% chance to laser-banish Bonzi!", 1500), ("wingman", "🤖 Wingman Drone MK-I", "Auto-firing plasma bot", 2500), ("god", "👑 God Mode", "Infinite Lives & Lasers", 50000)):
             owned = (prof.get(key, 0) >= 6) if key == "start_lasers" else bool(prof.get(key))
             row = tk.Frame(w, bg="#1E293B"); row.pack(fill="x", padx=14, pady=4)
             tk.Label(row, text=f"{title} — {desc}", font=("Sans", 8, "bold"), fg="white", bg="#1E293B").pack(side="left", padx=8, pady=7)
@@ -896,6 +1141,117 @@ def show_main_menu():
             ok = k in owned
             tk.Label(w, text=f"{'[OK]' if ok else '[  ]'} {lbl}", fg="#4ADE80" if ok else "#94A3B8", bg="#1E293B", padx=10, pady=6).pack(fill="x", padx=14, pady=4)
     tk.Button(s_row, text="★ TROPHIES", bg="#1E293B", fg="#FACC15", font=("Sans", 9, "bold"), relief="flat", pady=7, command=open_achs).pack(side="right", fill="x", expand=True, padx=(3, 0))
+    def open_stats():
+        sfx("boing")
+        st_d = get_stats()
+        w = tk.Toplevel(root); w.title("📊 Pilot Telemetry & Personal Stats"); w.geometry("430x410"); w.configure(bg="#0B1120")
+        tk.Label(w, text=f"📊 PILOT STATS — @{prof.get('user')}", font=("Monospace", 11, "bold"), fg="#38BDF8", bg="#0B1120").pack(pady=(12, 6))
+        runs = max(1, st_d.get("runs_played", 0))
+        avg_sc = (st_d.get("total_score", 0) // runs) if st_d.get("runs_played", 0) > 0 else 0
+        sec = st_d.get("playtime_sec", 0)
+        pt_str = f"{sec//3600}h {(sec%3600)//60}m {sec%60}s"
+        rows = (
+            ("🎮 Runs Played", f"{st_d.get('runs_played', 0):,}"),
+            ("🏆 Best Score", f"{fmt_n(prof.get('best', 0))} pts"),
+            ("📈 Average Score / Run", f"{fmt_n(avg_sc)} pts"),
+            ("⏱️ Flight Playtime", pt_str),
+            ("💥 Enemies Destroyed", f"{st_d.get('enemies_destroyed', 0):,}"),
+            ("⚡ EMP Lasers Fired", f"{st_d.get('lasers_fired', 0):,}"),
+            ("👾 Bosses Defeated", f"{st_d.get('bosses_defeated', 0):,}"),
+            ("¤ Total Coins Earned", f"{fmt_n(st_d.get('coins_earned', 0))} ¤"),
+            ("🐧 Co-Pilot Pokes", f"{st_d.get('copilot_pokes', 0):,}")
+        )
+        for lbl, val in rows:
+            r = tk.Frame(w, bg="#1E293B"); r.pack(fill="x", padx=16, pady=2)
+            tk.Label(r, text=lbl, font=("Sans", 9, "bold"), fg="#CBD5E1", bg="#1E293B").pack(side="left", padx=8, pady=4)
+            tk.Label(r, text=val, font=("Monospace", 9, "bold"), fg="#FACC15", bg="#1E293B").pack(side="right", padx=8, pady=4)
+        def copy_st():
+            root.clipboard_clear()
+            root.clipboard_append(f"📊 @{prof.get('user')} Stats: {st_d.get('runs_played',0)} runs | Best: {fmt_n(prof.get('best',0))} | Bosses: {st_d.get('bosses_defeated',0)} | Tux Pokes: {st_d.get('copilot_pokes',0)}")
+            sfx("win"); messagebox.showinfo("Copied", "Stats card copied to clipboard!")
+        tk.Button(w, text="📋 Copy Stats Card", bg="#0284C7", fg="white", font=("Sans", 9, "bold"), relief="flat", pady=5, command=copy_st).pack(fill="x", padx=16, pady=(10, 12))
+
+    tk.Button(s_row, text="📊 STATS", bg="#1E293B", fg="#38BDF8", font=("Sans", 9, "bold"), relief="flat", pady=7, command=open_stats).pack(side="right", fill="x", expand=True, padx=(3, 0))
+    def open_daily():
+        sfx("boing")
+        dc = get_daily_challenge()
+        w = tk.Toplevel(root); w.title("📅 Daily Challenge"); w.geometry("420x290"); w.configure(bg="#0B1120")
+        tk.Label(w, text=f"📅 DAILY CHALLENGE ({dc['date']})", font=("Monospace", 11, "bold"), fg="#38BDF8", bg="#0B1120").pack(pady=(12, 4))
+        card = tk.Frame(w, bg="#1E293B", padx=14, pady=12, highlightbackground="#334155", highlightthickness=1); card.pack(fill="x", padx=16, pady=8)
+        tk.Label(card, text=dc["title"], font=("Sans", 12, "bold"), fg="#FACC15", bg="#1E293B", anchor="w").pack(fill="x")
+        tk.Label(card, text=dc["desc"], font=("Sans", 9), fg="#E2E8F0", bg="#1E293B", anchor="w").pack(fill="x", pady=(2, 8))
+        done = dc["prog"] >= dc["goal"]
+        tk.Label(card, text=f"Progress: {min(dc['prog'], dc['goal']):,} / {dc['goal']:,}   •   Reward: +{dc['rew']} ¤", font=("Monospace", 9, "bold"), fg="#4ADE80" if done else "#94A3B8", bg="#1E293B", anchor="w").pack(fill="x")
+        def claim_or_play():
+            if dc["claimed"]: return
+            if done:
+                prof["daily_claimed"] = True
+                prof["coins"] = prof.get("coins", 0) + dc["rew"]
+                inc_stat("coins_earned", dc["rew"])
+                save_prof(prof); sfx("win")
+                messagebox.showinfo("Daily Complete!", f"🎉 Claimed +{dc['rew']} Cyber Coins!")
+                w.destroy(); show_main_menu()
+            else:
+                prof["mode"] = dc["mode"]; save_prof(prof); w.destroy(); launch_game()
+        btn_txt = "✅ CLAIMED TODAY" if dc["claimed"] else (f"🎁 CLAIM +{dc['rew']} ¤" if done else f"► LAUNCH {dc['mode']} MODE")
+        tk.Button(w, text=btn_txt, bg="#334155" if dc["claimed"] else ("#16A34A" if done else "#2563EB"), fg="white", font=("Sans", 10, "bold"), relief="flat", pady=7, command=claim_or_play).pack(fill="x", padx=16, pady=8)
+
+    tk.Button(col_m, text="📅 DAILY CHALLENGE (+750 ¤)", bg="#0F766E", fg="white", font=("Sans", 9, "bold"), relief="flat", pady=6, command=open_daily).pack(fill="x", padx=12, pady=(0, 6))
+    def open_customize():
+        sfx("boing")
+        st_d = get_stats()
+        w = tk.Toplevel(root); w.title("🧙 Wizard & Ship Customization"); w.geometry("460x470"); w.configure(bg="#0B1120")
+        tk.Label(w, text="🧙 WIZARD & SHIP CUSTOMIZATION", font=("Monospace", 11, "bold"), fg="#C084FC", bg="#0B1120").pack(pady=(10, 4))
+        tk.Label(w, text=f"Equipped Hat: {prof.get('hat', 'NONE')}   •   Thruster Trail: {prof.get('trail', 'CYAN')}", font=("Monospace", 8, "bold"), fg="#38BDF8", bg="#0B1120").pack(pady=(0, 8))
+
+        def upload_pc_pfp():
+            from tkinter import filedialog
+            fp = filedialog.askopenfilename(title="Pick Avatar", filetypes=[("Images", "*.png *.jpg *.jpeg *.webp *.gif")])
+            if not fp: return
+            out = os.path.join(USERS_DIR, f"{prof.get('user','Pilot')}_pfp.png")
+            if subprocess.call(["which", "convert"], stdout=subprocess.DEVNULL) == 0:
+                subprocess.check_call(["convert", fp, "-resize", "42x42^", "-gravity", "center", "-extent", "42x42", out])
+            else:
+                import shutil; shutil.copy2(fp, out)
+            prof["pfp_img"] = out; save_prof(prof); sfx("win"); w.destroy(); show_main_menu(); open_customize()
+        tk.Button(w, text="🖼️ Upload Custom PFP from PC", bg="#2563EB", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=upload_pc_pfp).pack(fill="x", padx=16, pady=(0, 6))
+        hats = (
+            ("NONE", "🚫 No Hat", "Standard aerodynamic hull", True),
+            ("WIZARD", "🧙 Arcane Wizard Hat", "Unlock: Play 1+ run", st_d.get("runs_played", 0) >= 1 or prof.get("best", 0) >= 100),
+            ("CROWN", "👑 Cyber Overlord Crown", "Unlock: Defeat 1+ Boss", st_d.get("bosses_defeated", 0) >= 1 or bool(prof.get("gold_ship"))),
+            ("TUX_HAT", "🐧 Tux Defense Beanie", "Unlock: Poke Co-Pilot 10+ times", st_d.get("copilot_pokes", 0) >= 10),
+            ("SANTA", "🎅 Festive Santa Hat", "Secret: Crack Robo-Santa + /secret clue!", bool(prof.get("santa_unlocked", False))),
+        )
+        tk.Label(w, text="SELECT PILOT HAT", font=("Monospace", 8, "bold"), fg="#FACC15", bg="#0B1120").pack(anchor="w", padx=16)
+        for hk, hname, hreq, hunl in hats:
+            eq = (prof.get("hat", "NONE") == hk)
+            r = tk.Frame(w, bg="#1E293B"); r.pack(fill="x", padx=16, pady=2)
+            tk.Label(r, text=f"{hname} — {hreq}", font=("Sans", 8, "bold"), fg="white" if hunl else "#64748B", bg="#1E293B").pack(side="left", padx=8, pady=5)
+            def eq_hat(k=hk, ok=hunl):
+                if not ok: sfx("err"); return
+                prof["hat"] = k; save_prof(prof); sfx("win"); w.destroy(); open_customize()
+            tk.Button(r, text="EQUIPPED" if eq else ("Equip" if hunl else "🔒"), bg="#16A34A" if eq else ("#7C3AED" if hunl else "#334155"), fg="white", font=("Sans", 8, "bold"), relief="flat", width=9, command=eq_hat).pack(side="right", padx=6, pady=4)
+
+        trails = (
+            ("CYAN", "💠 Neon Cyan Exhaust", "Default plasma thruster", True),
+            ("MATRIX", "🟢 Matrix Code Trail", "Unlock: Destroy 25+ enemies", st_d.get("enemies_destroyed", 0) >= 25),
+            ("GOLD", "🟡 Sovereign Gold Trail", "Unlock: Earn 500+ total coins", st_d.get("coins_earned", 0) >= 500),
+            ("RAINBOW", "🌈 Hyper-Prism Trail", "Unlock: Fire 15+ EMP lasers", st_d.get("lasers_fired", 0) >= 15 or bool(prof.get("rainbow"))),
+        )
+        tk.Label(w, text="SELECT THRUSTER TRAIL", font=("Monospace", 8, "bold"), fg="#38BDF8", bg="#0B1120").pack(anchor="w", padx=16, pady=(8, 0))
+        for tk_id, tname, treq, tunl in trails:
+            eq = (prof.get("trail", "CYAN") == tk_id)
+            r = tk.Frame(w, bg="#1E293B"); r.pack(fill="x", padx=16, pady=2)
+            tk.Label(r, text=f"{tname} — {treq}", font=("Sans", 8, "bold"), fg="white" if tunl else "#64748B", bg="#1E293B").pack(side="left", padx=8, pady=5)
+            def eq_tr(k=tk_id, ok=tunl):
+                if not ok: sfx("err"); return
+                prof["trail"] = k; save_prof(prof); sfx("win"); w.destroy(); open_customize()
+            tk.Button(r, text="EQUIPPED" if eq else ("Equip" if tunl else "🔒"), bg="#16A34A" if eq else ("#0284C7" if tunl else "#334155"), fg="white", font=("Sans", 8, "bold"), relief="flat", width=9, command=eq_tr).pack(side="right", padx=6, pady=4)
+
+    tk.Button(col_m, text="🧙 WIZARD & SHIP CUSTOMIZE", bg="#6D28D9", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=5, command=open_customize).pack(fill="x", padx=12, pady=(0, 6))
+
+
+
 
     tk.Label(col_m, text="🏆 TOP PILOTS LEADERBOARD", font=("Monospace", 8, "bold"), fg="#FACC15", bg="#0B1120").pack(anchor="w", padx=12, pady=(4, 2))
     lb_box = tk.Frame(col_m, bg="#070B19", padx=8, pady=6, highlightbackground="#1E293B", highlightthickness=1); lb_box.pack(fill="x", padx=12, pady=(0, 8))
@@ -950,6 +1306,17 @@ def show_main_menu():
     def unl_cb(e=None):
         if prof.get("user", "").lower() in ("karlplays70", "karl", "owner70", "admin") and not cb.winfo_ismapped(): cb.pack(side="right", padx=(0, 6)); sfx("win")
     root.bind(chr(60)+"Control-Shift-K"+chr(62), unl_cb); root.bind(chr(60)+"Control-Shift-k"+chr(62), unl_cb)
+    def secret_calm_tux(e=None):
+        prof["tux_mad"] = False; save_prof(prof); sfx("win"); show_main_menu()
+    def secret_extratone(e=None):
+        prof.update(track="SPEED10000", music_on=True); save_prof(prof); play_bgm(); sfx("win")
+    def secret_glitch_ping(e=None):
+        sfx("err"); root.title("👾 0x25DEC // KERNEL_BREACH_DETECTED // TALLINN_NODE")
+        prof["mode"] = "GLITCH"; save_prof(prof); note("👾 SECRET OVERRIDE: GLITCH MODE ARMED (Ctrl+Shift+G)! Click LAUNCH!")
+    root.bind("<Control-Shift-T>", secret_calm_tux); root.bind("<Control-Shift-t>", secret_calm_tux)
+    root.bind("<Control-Shift-B>", secret_extratone); root.bind("<Control-Shift-b>", secret_extratone)
+    root.bind("<Control-Shift-G>", secret_glitch_ping); root.bind("<Control-Shift-g>", secret_glitch_ping)
+
     tk.Label(col_r, text="Commands: /block user • /unblock user • /report • /rules", font=("Sans", 8), fg="#94A3B8", bg="#0B1120").pack(anchor="w", padx=12, pady=(0, 4))
     cbar = tk.Frame(col_r, bg="#0B1120"); cbar.pack(side="bottom", fill="x", padx=12, pady=(4, 12))
     cbox = tk.Text(col_r, bg="#040711", fg="#E2E8F0", font=("Monospace", 9), relief="flat", state="disabled", wrap="word", highlightthickness=1, highlightbackground="#1E293B"); cbox.pack(fill="both", expand=True, padx=12, pady=4)
@@ -965,6 +1332,11 @@ def show_main_menu():
             elif cmd == "/unblock" and pts: tgt = pts.pop(0); prof["blocked"] = [x for x in prof.get("blocked", []) if x.lower() != tgt.lower()]; save_prof(prof); note(f"Unblocked {tgt}.")
             elif cmd == "/clear" and mod: o_clear()
             elif cmd == "/report": rep_dlg()
+            elif cmd == "/secret":
+                sfx("win"); note("🐧💳 [SECRET CLUE 2/2]: Tux ate the prefix! Suffix = 2026. Combine both in Coin Shop!")
+            elif cmd == "/glitch":
+                prof["mode"] = "GLITCH"; save_prof(prof); sfx("err")
+                note("👾 0x25DEC GLITCH PROTOCOL ENGAGED! Press LAUNCH to enter Corrupted Sector...")
             else: note("Commands: /block user • /unblock user • /report")
             return
         if time.time() - cs["t"] < 1.5: note("Slow down (1.5s cooldown)."); return
@@ -978,7 +1350,7 @@ def show_main_menu():
         if nc["busy"]: return
         nc["busy"] = True
         try:
-            u = "https://" + CHAT_HOST + "/" + CHAT_TOPIC + "/json?poll=1&since=12h"
+            u = "https://" + CHAT_HOST + "/" + CHAT_TOPIC + "/json?poll=1&since=2h"
             raw = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "NCD/3.1"}), timeout=3).read().decode("utf-8")
             nc["msgs"] = [json.loads(ln).get("message", "") for ln in raw.splitlines() if '"message"' in ln]
         except Exception: pass
@@ -999,23 +1371,68 @@ def show_main_menu():
             vis.append(m)
         blk = {x.lower() for x in prof.get("blocked", [])}
         cbox.config(state="normal"); cbox.delete("1.0", tk.END)
-        for m in vis[-35:]:
+        for m in vis[-20:]:
             snd = m.split("]:", 1).pop(0).split("[").pop(-1).lower() if "]:" in m else ""
             if snd and snd in blk: continue
             cbox.insert(tk.END, censor(m) + "\n")
         cbox.see(tk.END); cbox.config(state="disabled")
         if not once: root.after(3500, poll_chat)
+    sp_state = {"on": False}
+    def toggle_sneak_safe(e=None):
+        if not cbox.winfo_exists(): return
+        sp_state["on"] = not sp_state["on"]
+        cbox.config(state="normal"); cbox.delete("1.0", tk.END)
+        if sp_state["on"]:
+            cbox.insert(tk.END, "🎄 [v4.4.0 SNEAK PEEK MODE ACTIVE]\n🔒 Secret features & chat redacted for screenshots.\n📅 Dropping Dec 25, 2026!\n")
+        else:
+            poll_chat(once=True)
+        cbox.config(state="disabled"); sfx("boing")
+    root.bind("<Control-Shift-H>", toggle_sneak_safe); root.bind("<Control-Shift-h>", toggle_sneak_safe)
+    # Quick Jukebox Mini-Bar at bottom of Left Column
+    jb_bar = tk.Frame(col_l, bg="#111827", padx=8, pady=5, highlightbackground="#1E293B", highlightthickness=1)
+    jb_bar.pack(fill="x", padx=12, pady=(4, 8))
+    trks = ("ANTHEM1", "ANTHEM2", "ANTHEM3", "ANTHEM4", "ANTHEM5", "ANTHEM6", "SPEED10000")
+    jb_lbl = tk.Label(jb_bar, text=f"♪ {prof.get('track','ANTHEM1').replace('CUSTOM:', '')[:16]}", font=("Monospace", 8, "bold"), fg="#FACC15", bg="#111827")
+    jb_lbl.pack(side="left")
+    def next_trk():
+        cur_t = prof.get("track", "ANTHEM1")
+        nt = trks[(trks.index(cur_t) + 1) % len(trks)] if cur_t in trks else "ANTHEM1"
+        prof.update(track=nt, music_on=True); save_prof(prof); play_bgm(); sfx("boing")
+        jb_lbl.config(text=f"♪ {nt}"); mute_b.config(text="🔊")
+    def tog_bgm():
+        nv = not prof.get("music_on", True)
+        prof.update(music_on=nv); save_prof(prof)
+        if nv: play_bgm()
+        else: bgm_proc.update(active=False); stop_bgm()
+        mute_b.config(text="🔊" if nv else "🔇")
+    tk.Button(jb_bar, text="⏭", bg="#1E293B", fg="#38BDF8", font=("Sans", 8, "bold"), relief="flat", padx=6, command=next_trk).pack(side="right", padx=(2, 0))
+    mute_b = tk.Button(jb_bar, text="🔊" if prof.get("music_on", True) else "🔇", bg="#1E293B", fg="white", font=("Sans", 8), relief="flat", padx=5, command=tog_bgm)
+    mute_b.pack(side="right")
+
+    # Live Tallinn Node Telemetry Footer in Middle Column
+    tel_lbl = tk.Label(col_m, text="", font=("Monospace", 7, "bold"), fg="#38BDF8", bg="#070B19", pady=4)
+    tel_lbl.pack(fill="x", padx=12, pady=(0, 8))
+    def upd_tel():
+        if not tel_lbl.winfo_exists(): return
+        if sp_state.get("on"):
+            jb_lbl.config(text="♪ [REDACTED — XMAS BEATS]", fg="#F87171")
+            tel_lbl.config(text="🔒 [REDACTED BY TUX — NICE TRY]", fg="#FACC15")
+        else:
+            jb_lbl.config(text=f"♪ {prof.get('track','ANTHEM1')}", fg="#FACC15")
+            tel_lbl.config(text=f"📡 TALLINN-01 • {time.strftime('%H:%M:%S')} • CO-PILOT: {prof.get('copilot','TUX')}", fg="#38BDF8")
+        root.after(1000, upd_tel)
+    upd_tel()
     poll_chat()
 
 def launch_game():
     bgm_proc.update(active=False); stop_bgm()
     for w in root.winfo_children(): w.destroy()
-    root.title(f"★ NEON CYBER-DODGE v{VERSION} — Arcade"); root.geometry("580x760"); root.configure(bg="#090D16")
+    root.title(f"★ NEON CYBER-DODGE v{VERSION} — Arcade"); root.configure(bg="#090D16"); (not is_maxed()) and root.geometry("580x760")
     top = tk.Frame(root, bg="#0F172A", height=36); top.pack(fill="x")
     tk.Button(top, text="🏠 Menu", font=("Sans", 8, "bold"), bg="#334155", fg="white", relief="flat", command=show_main_menu).pack(side="left", padx=6, pady=4)
     tk.Label(top, text=f"@ {prof.get('user')}", font=("Monospace", 9, "bold"), fg="#38BDF8", bg="#0F172A").pack(side="left", padx=6)
     mbar = tk.Frame(root, bg="#1E293B", height=34); mbar.pack(fill="x")
-    st = dict(mode=prof.get("mode", "CLASSIC"), x=290, vx=0, score=0, combo=1, wave=1, lives=999 if prof.get("god") else 3, emp=999 if prof.get("god") else prof.get("start_lasers", 3), shield=0, rapid_t=0, lt=0, lx=290, ly=0, cd=0, fire_held=False, shake=0, alive=True, tick=0, banner="")
+    st = dict(mode=prof.get("mode", "CLASSIC"), x=290, vx=0, last_dir=1, dash_cd=0, dash_inv=0, score=0, combo=1, wave=1, lives=999 if prof.get("god") else 3, emp=999 if prof.get("god") else prof.get("start_lasers", 3), shield=0, rapid_t=0, lt=0, lx=290, ly=0, cd=0, fire_held=False, shake=0, alive=True, tick=0, banner="")
     haz, bullets, e_shots, drops, parts = list(), list(), list(), list(), list()
     boss = dict(active=False, x=290, vx=3.2, hp=0, max_hp=100, w=160)
     def set_banner(msg): st.update(banner=msg); root.after(2400, lambda: st.update(banner=""))
@@ -1045,6 +1462,7 @@ def launch_game():
         if (1 + (nxp // 250)) > ol: sfx("win"); st.update(emp=st.get("emp")+1); prof.update(coins=prof.get("coins")+50); save_prof(prof); set_banner("⬆️ LEVEL UP! +1 LASER & +50 COINS!")
     def fire_laser():
         if not (st.get("alive") and st.get("emp") > 0): return
+        inc_stat("lasers_fired", 1); bump_daily("LASERS", 1)
         sfx("boing"); lx = st.get("x")
         blockers = [h.get("y")+20 for h in haz if h.get("wall") and (h.get("x")-8) <= lx <= (h.get("x")+h.get("w")+8)]
         ly_stop = max(blockers) if blockers else (125 if boss.get("active") and abs(lx-boss.get("x")) <= boss.get("w")//2 else 0)
@@ -1055,19 +1473,34 @@ def launch_game():
         used = 0 if (st.get("mode")=="RUSH" or prof.get("god")) else 1
         c = st.get("combo") + len(hits) if hits else st.get("combo")
         st.update(emp=st.get("emp")-used, lt=9, lx=lx, ly=ly_stop, shake=5, combo=c, score=st.get("score")+len(hits)*30*c)
-        if hits: add_xp(len(hits)*35); prof.update(coins=prof.get("coins")+len(hits)*12); save_prof(prof)
+        if hits: inc_stat("enemies_destroyed", len(hits)); inc_stat("coins_earned", len(hits)*12); add_xp(len(hits)*35); prof.update(coins=prof.get("coins")+len(hits)*12); save_prof(prof)
     def kd(e):
         k, spd = e.keysym.lower(), min(18, (8 + (prof.get("xp") // 500)) * prof.get("sens", 1.0))
         ds = -1 if st.get("mode") == "MIRROR" else 1
-        if k in ("left", "a"): st.update(vx=-spd * ds)
-        elif k in ("right", "d"): st.update(vx=spd * ds)
+        if k in ("left", "a"): st.update(vx=-spd * ds, last_dir=-ds)
+        elif k in ("right", "d"): st.update(vx=spd * ds, last_dir=ds)
+        elif k in ("shift_l", "shift_r", "down", "s") and st.get("alive") and st.get("dash_cd", 0) == 0:
+            ddir = (1 if st.get("vx", 0) > 0 else (-1 if st.get("vx", 0) < 0 else st.get("last_dir", 1)))
+            ox = st.get("x", 290)
+            nx = max(24, min(556, ox + ddir * 115))
+            for step_i in range(6):
+                boom(ox + (nx - ox) * (step_i / 5.0), 618, "#38BDF8", 3)
+            st.update(x=nx, dash_cd=55, dash_inv=14, shake=3)
+            sfx("boing")
         elif k in ("j", "z", "up", "w"): st.update(fire_held=True)
         elif k == "space": fire_laser()
         elif k == "b": buy_laser()
         elif k == "u": buy_god()
+        elif k == "g" and st.get("alive") and not st.get("fever_used"):
+            st.update(combo=max(10, st.get("combo", 1)), fever_used=True, shake=8); sfx("win"); set_banner("🔥 SECRET KEYBIND: FEVER OVERDRIVE (x10)!")
+        elif k == "h" and st.get("alive") and st.get("mode") != "HARDCORE" and not prof.get("god"):
+            if prof.get("coins", 0) >= 250:
+                prof.update(coins=prof.get("coins")-250); save_prof(prof); st.update(lives=st.get("lives")+1); sfx("win"); set_banner("❤️ EMERGENCY HULL REPAIR (+1 ❤️ for 250 ¤)!")
+            else: sfx("err")
+
         elif k == "r" and not st.get("alive"): set_mode(st.get("mode"))
         elif k == "c" and not st.get("alive"):
-            root.clipboard_clear(); root.clipboard_append(f"🚀 I scored {st.get('score'):,} pts (Wave {st.get('wave')}) in Neon Cyber-Dodge v4.3.0! Beat me: https://discord.gg")
+            root.clipboard_clear(); root.clipboard_append(f"🚀 I scored {st.get('score'):,} pts (Wave {st.get('wave')}) in Neon Cyber-Dodge v4.4.0! Beat me: https://discord.gg")
             set_banner("📋 SCORE COPIED! PASTE IN DISCORD #high-scores!")
         elif k == "c" and not st.get("alive"):
             root.clipboard_clear(); root.clipboard_append(f"🚀 I scored {st.get('score'):,} pts (Wave {st.get('wave')}) in Neon Cyber-Dodge v4.2.0! Beat me: https://discord.gg")
@@ -1078,14 +1511,18 @@ def launch_game():
         elif k in ("j", "z", "up", "w"): st.update(fire_held=False)
     root.bind("<KeyPress>", kd); root.bind("<KeyRelease>", ku)
     def hit_player():
-        if st.get("mode") == "ZEN" or prof.get("god"): return
+        if st.get("mode") == "ZEN" or prof.get("god") or st.get("dash_inv", 0) > 0: return
         if st.get("shield") > 0: st.update(shield=0, shake=6); sfx("boing"); set_banner("🛡️ SHIELD ABSORBED HIT!"); return
         sfx("err"); nl = st.get("lives")-1; st.update(lives=nl, combo=1, shake=10); boom(st.get("x"), 615, "#EF4444", 16)
         if nl <= 0:
             st.update(alive=False)
+            inc_stat("runs_played", 1)
+            inc_stat("total_score", st.get("score", 0))
+            inc_stat("playtime_sec", int(st.get("tick", 0) * 0.022))
             if st.get("score") > prof.get("best"):
-                prof.update(best=st.get("score")); save_prof(prof)
+                prof.update(best=st.get("score"))
                 send_net(f"[GLOBAL_SCORE] {prof.get('user')}:{st.get('score')}")
+            save_prof(prof)
     def loop():
         if not cv.winfo_exists(): return
         cv.delete("all")
@@ -1094,27 +1531,61 @@ def launch_game():
         fever = (st.get("combo", 1) >= 10)
         for bx_i, bh in ((20, 140), (75, 210), (140, 115), (410, 185), (475, 130), (525, 225)):
             cv.create_rectangle(bx_i+ox_s, 690-bh, bx_i+38+ox_s, 690, fill="#0B1120", outline="#1E293B")
-        for gx in range(0, 580, 45): cv.create_line(gx+ox_s, 0, gx+ox_s, 690, fill="#311042" if fever else "#111827")
+        if st.get("mode") == "GLITCH":
+            ox_s += random.choice((-3, -1, 0, 1, 3))
+            for gy in range(0, 690, 28):
+                if random.random() < 0.35:
+                    cv.create_line(0, gy, 580, gy, fill=random.choice(("#4C1D95", "#065F46", "#881337")), width=1)
+        for gx in range(0, 580, 45): cv.create_line(gx+ox_s, 0, gx+ox_s, 690, fill="#311042" if (fever or st.get("mode")=="GLITCH") else "#111827")
         if fever: cv.create_rectangle(3, 3, 577, 687, outline=random.choice(("#FACC15", "#F43F5E", "#38BDF8")), width=4)
+        if prof.get("snow_on", True):
+            tk_now = st.get("tick", 0)
+            for idx_sf in range(28):
+                sfx_x = (idx_sf * 73 + int(tk_now * (1.2 + (idx_sf % 3)*0.5)) + int(math.sin((tk_now + idx_sf)*0.08)*14)) % 580
+                sfy_y = (idx_sf * 41 + int(tk_now * (2.2 + (idx_sf % 4)*0.7))) % 690
+                cv.create_oval(sfx_x, sfy_y, sfx_x+3, sfy_y+3, fill="#E0F2FE", outline="")
         m = st.get("mode")
         if st.get("alive"):
             t, px = st.get("tick")+1, max(24, min(556, st.get("x")+st.get("vx"))); st.update(tick=t, x=px)
             if st.get("rapid_t") > 0: st.update(rapid_t=st.get("rapid_t")-1)
             if st.get("cd") > 0: st.update(cd=st.get("cd")-1)
-            if t % 15 == 0: st.update(score=st.get("score")+(10 if m=="HARDCORE" else 5)); add_xp(5)
-            if t % 2 == 0: parts.append(dict(x=px+random.uniform(-4,4), y=645, vx=random.uniform(-1,1), vy=random.uniform(2,5), life=8, col="#38BDF8"))
+            if st.get("dash_cd", 0) > 0: st.update(dash_cd=st.get("dash_cd")-1)
+            if st.get("dash_inv", 0) > 0:
+                st.update(dash_inv=st.get("dash_inv")-1)
+                cv.create_oval(px-28, 588, px+28, 646, outline="#38BDF8", width=2)
+            if t % 15 == 0: st.update(score=st.get("score")+(15 if m=="GLITCH" else (10 if m=="HARDCORE" else 5))); add_xp(10 if m=="GLITCH" else 5); bump_daily("COMBO_X", st.get("combo", 1), True); (m=="HARDCORE" and bump_daily("HARD_PTS", st.get("score", 0), True)); (m=="CHAOS" and bump_daily("CHAOS_PTS", st.get("score", 0), True))
+            if t % 2 == 0: tr_m = {"MATRIX":"#4ADE80", "GOLD":"#FACC15", "RAINBOW":random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#C084FC"))}; parts.append(dict(x=px+random.uniform(-4,4), y=645, vx=random.uniform(-1,1), vy=random.uniform(2,5), life=8, col=tr_m.get(prof.get("trail","CYAN"), "#38BDF8")))
+            if prof.get("wingman"):
+                wx = max(16, px - 36)
+                wy = 626 + math.sin(t * 0.25) * 4
+                cv.create_oval(wx-9, wy-6, wx+9, wy+6, fill="#0F172A", outline="#10B981", width=2)
+                cv.create_oval(wx-3, wy-3, wx+3, wy+3, fill="#38BDF8", outline="")
+                if t % 14 == 0:
+                    bullets.append(dict(x=wx, y=wy - 10))
             if st.get("fire_held") and st.get("cd") == 0:
                 bullets.append(dict(x=px-11, y=600)); bullets.append(dict(x=px+11, y=600)); st.update(cd=4 if st.get("rapid_t")>0 else 8)
-            if (t % 600 == 0 or (m in ("RUSH", "BOSSRUSH") and t % 45 == 0)) and not boss.get("active"):
-                wv = st.get("wave"); is_vs = (wv % 5 == 0); is_bz = (not is_vs and wv % 2 == 0); mhp = 180 + (wv*75)
-                boss.update(active=True, bonzi=is_bz, vista=is_vs, x=290, vx=3.6+wv*0.4, hp=mhp, max_hp=mhp, w=175)
-                tlog("BOSS", f"Spawned Wave {wv} boss (vista={is_vs}, bonzi={is_bz}, hp={mhp})"); set_banner("🪟 WINDOWS VISTA BOSS INCOMING!" if is_vs else ("🦍 BONZI DREADNOUGHT INCOMING!" if is_bz else f"⚠️ WAVE {wv} BOSS INCOMING!"))
+            ambush = (m in ("CLASSIC", "CHAOS") and t > 120 and t % 110 == 0 and random.random() < 0.14)
+            if (t % 600 == 0 or (m in ("RUSH", "BOSSRUSH") and t % 45 == 0) or ambush) and not boss.get("active"):
+                wv = st.get("wave")
+                if ambush:
+                    pick = random.choice(("STD", "BONZI", "VISTA"))
+                    is_vs, is_bz = (pick == "VISTA"), (pick == "BONZI")
+                else:
+                    is_vs = (wv % 5 == 0); is_bz = (not is_vs and wv % 2 == 0)
+                mhp = int((180 + (wv*75)) * (0.85 if ambush else 1.0))
+                spd_b = (3.6 + wv*0.4) * (1.25 if ambush else 1.0)
+                boss.update(active=True, bonzi=is_bz, vista=is_vs, ambush=ambush, x=290, vx=spd_b, hp=mhp, max_hp=mhp, w=175)
+                if ambush: sfx("err"); st.update(shake=8)
+                tlog("BOSS", f"Spawned Wave {wv} boss (ambush={ambush}, vista={is_vs}, bonzi={is_bz}, hp={mhp})")
+                set_banner("⚠️ ROGUE AMBUSH! SURPRISE BOSS DETECTED!" if ambush else ("🪟 WINDOWS VISTA BOSS INCOMING!" if is_vs else ("🦍 BONZI DREADNOUGHT INCOMING!" if is_bz else f"⚠️ WAVE {wv} BOSS INCOMING!")))
             rate = 6 if m=="RUSH" else max(7, (15 if m=="HARDCORE" else 20)-(st.get("score")//300))
             if t % rate == 0 and not boss.get("active"):
                 iw = (t % (rate*4) == 0); w = random.randint(85, 130) if iw else random.randint(38, 82); hp = 999 if iw else (2 if w > 62 else 1)
                 haz.append(dict(x=random.randint(16, 564-w), y=-28, w=w, hp=hp, spd=(random.uniform(6.8, 10.8) if m=="HARDCORE" else random.uniform(4.8, 8.2))+st.get("score")/700.0, wall=iw))
-            if t % (55 if m=="CHAOS" else 110) == 0: drops.append(dict(x=random.randint(30, 550), y=-20, kind=random.choice(("COIN", "COIN", "SHIELD", "RAPID"))))
-            if m == "CHAOS" and t % 20 == 0: st.update(x=max(24, min(556, st.get("x")+random.randint(-14, 14))))
+            if t % (55 if m=="CHAOS" else 110) == 0: drops.append(dict(x=random.randint(30, 550), y=-20, kind=random.choice(("COIN", "COIN", "COIN", "SHIELD", "RAPID", "SARDINE"))))
+            if m in ("CHAOS", "GLITCH") and t % (14 if m=="GLITCH" else 20) == 0: st.update(x=max(24, min(556, st.get("x")+random.randint(-18, 18))))
+            if m == "GLITCH" and st.get("score", 0) >= 500 and "GLITCH_RUNNER" not in prof.get("achs", []):
+                prof.setdefault("achs", []).append("GLITCH_RUNNER"); prof["coins"] = prof.get("coins", 0) + 2000; inc_stat("coins_earned", 2000); save_prof(prof); sfx("win"); set_banner("👾 SECRET TROPHY UNLOCKED: GLITCH SURVIVOR (+2,000 ¤)!")
             kb = list()
             for b in bullets:
                 ny = b.get("y")-15; b.update(y=ny); bx = b.get("x"); hit = False
@@ -1124,7 +1595,7 @@ def launch_game():
                         hit = True; boom(bx, ny, "#FACC15", 5)
                         if not h.get("wall"):
                             h.update(hp=h.get("hp")-1)
-                            if h.get("hp") <= 0: boom(h.get("x")+h.get("w")/2, h.get("y"), "#EF4444", 12); st.update(score=st.get("score")+20*st.get("combo")); add_xp(20); prof.update(coins=prof.get("coins")+8); save_prof(prof)
+                            if h.get("hp") <= 0: boom(h.get("x")+h.get("w")/2, h.get("y"), "#EF4444", 12); inc_stat("enemies_destroyed", 1); inc_stat("coins_earned", 8); st.update(score=st.get("score")+20*st.get("combo")); add_xp(20); prof.update(coins=prof.get("coins")+8); save_prof(prof)
                 haz[:] = [h for h in haz if h.get("hp", 1) > 0]
                 if not hit and ny > 0: kb.append(b); cv.create_rectangle(bx-2+ox_s, ny, bx+2+ox_s, ny+12, fill="#38BDF8", outline="white")
             bullets[:] = kb
@@ -1148,11 +1619,11 @@ def launch_game():
                 cv.create_rectangle(bx-60+ox_s, 62, bx+60+ox_s, 69, fill="#1E293B", outline="white")
                 cv.create_rectangle(bx-60+ox_s, 62, bx-60+int(120*max(0, boss.get("hp"))/boss.get("max_hp"))+ox_s, 69, fill="#38BDF8" if is_vs else ("#FACC15" if is_bz else "#F43F5E"), outline="")
                 if boss.get("hp") <= 0:
-                    rew = 3500 if is_vs else (2500 if is_bz else 500)
+                    rew = (3500 if is_vs else (2500 if is_bz else 500)) + (400 if boss.get("ambush") else 0)
                     boss.update(active=False); boom(bx, 100, "#38BDF8" if is_vs else "#FACC15", 38); sfx("win"); st.update(wave=st.get("wave")+1, emp=st.get("emp")+1, score=st.get("score")+rew, shake=15)
                     if is_vs and "VISTA_BOSS" not in prof.get("achs", []): prof.setdefault("achs", []).append("VISTA_BOSS")
                     if is_bz and "BONZI_BOSS" not in prof.get("achs", []): prof.setdefault("achs", []).append("BONZI_BOSS")
-                    prof.update(coins=prof.get("coins")+rew); save_prof(prof); add_xp(450 if is_vs else (350 if is_bz else 200))
+                    inc_stat("bosses_defeated", 1); bump_daily("BOSS_KILL", 1); inc_stat("coins_earned", rew); prof.update(coins=prof.get("coins")+rew); save_prof(prof); add_xp(450 if is_vs else (350 if is_bz else 200))
                     set_banner("🪟 WINDOWS VISTA CRASHED! +3,500 COINS!" if is_vs else ("🦍 BONZI DREADNOUGHT DEFEATED! +2,500 COINS!" if is_bz else "# BOSS DESTROYED! +500 COINS!"))
             kes = list()
             for es in e_shots:
@@ -1170,13 +1641,15 @@ def launch_game():
             kd_list = list()
             for d in drops:
                 ny = d.get("y")+4.8; dx = d.get("x")+((px-d.get("x"))*0.09 if prof.get("magnet") else 0); d.update(y=ny, x=dx); dk = d.get("kind")
-                cv.create_oval(dx-12+ox_s, ny-12, dx+12+ox_s, ny+12, fill="#FACC15" if dk=="COIN" else ("#38BDF8" if dk=="SHIELD" else "#A855F7"), outline="white", width=2)
-                cv.create_text(dx+ox_s, ny, text="¤" if dk=="COIN" else ("🛡️" if dk=="SHIELD" else "★"), font=("Sans", 9))
+                cv.create_oval(dx-12+ox_s, ny-12, dx+12+ox_s, ny+12, fill="#10B981" if dk=="SARDINE" else ("#FACC15" if dk=="COIN" else ("#38BDF8" if dk=="SHIELD" else "#A855F7")), outline="#A7F3D0" if dk=="SARDINE" else "white", width=2)
+                cv.create_text(dx+ox_s, ny, text="🐟" if dk=="SARDINE" else ("¤" if dk=="COIN" else ("🛡️" if dk=="SHIELD" else "★")), font=("Sans", 9))
                 if abs(dx-px) < 28 and 595 < ny < 640:
                     sfx("win")
-                    if dk == "COIN":
+                    if dk == "SARDINE":
+                        prof["coins"] = prof.get("coins", 0) + 500; prof["tux_mad"] = False; inc_stat("coins_earned", 500); save_prof(prof); add_xp(150); set_banner("🐟 COSMIC SARDINE! +500 ¤ & TUX CALMED!")
+                    elif dk == "COIN":
                         base_c = 38 if prof.get("gold_ship") else 25
-                        prof.update(coins=prof.get("coins")+(base_c * (2 if st.get("combo", 1) >= 10 else 1))); save_prof(prof); add_xp(50)
+                        earned_c = base_c * (2 if st.get("combo", 1) >= 10 else 1); inc_stat("coins_earned", earned_c); prof.update(coins=prof.get("coins")+earned_c); save_prof(prof); add_xp(50)
                     elif dk == "SHIELD": st.update(shield=1); set_banner("🛡️ PLASMA SHIELD EQUIPPED!")
                     else: st.update(rapid_t=240); set_banner("★ RAPID CANNONS OVERDRIVE!")
                 elif ny < 710: kd_list.append(d)
@@ -1187,6 +1660,19 @@ def launch_game():
                 cv.create_rectangle(lx-4+ox_s, ly, lx+4+ox_s, 600, fill="#E0F2FE", outline=""); st.update(lt=st.get("lt")-1)
             scol = random.choice(("#F43F5E","#FACC15","#4ADE80","#38BDF8","#C084FC")) if prof.get("rainbow") else ("#FACC15" if prof.get("gold_ship") else ("#5865F2" if prof.get("blurple_ship") else "#38BDF8"))
             cv.create_polygon(px+ox_s, 598, px-19+ox_s, 636, px+ox_s, 627, px+19+ox_s, 636, fill=scol, outline="white", width=2)
+            hat_k = prof.get("hat", "NONE")
+            if hat_k == "WIZARD":
+                cv.create_polygon(px+ox_s, 576, px-14+ox_s, 598, px+14+ox_s, 598, fill="#7C3AED", outline="#FACC15", width=1)
+                cv.create_line(px-18+ox_s, 598, px+18+ox_s, 598, fill="#FACC15", width=2)
+            elif hat_k == "CROWN":
+                cv.create_polygon(px-12+ox_s, 598, px-12+ox_s, 586, px-5+ox_s, 592, px+ox_s, 583, px+5+ox_s, 592, px+12+ox_s, 586, px+12+ox_s, 598, fill="#FACC15", outline="white", width=1)
+            elif hat_k == "TUX_HAT":
+                cv.create_arc(px-13+ox_s, 583, px+13+ox_s, 605, start=0, extent=180, fill="#111827", outline="#38BDF8", width=2)
+                cv.create_oval(px-4+ox_s, 578, px+4+ox_s, 585, fill="#F97316", outline="")
+            elif hat_k == "SANTA":
+                cv.create_polygon(px+ox_s, 577, px-14+ox_s, 597, px+14+ox_s, 597, fill="#DC2626", outline="")
+                cv.create_line(px-15+ox_s, 597, px+15+ox_s, 597, fill="white", width=4)
+                cv.create_oval(px-3+ox_s, 573, px+4+ox_s, 580, fill="white", outline="")
             if st.get("shield") > 0: cv.create_oval(px-26+ox_s, 590, px+26+ox_s, 644, outline="#38BDF8", width=2)
         kp = list()
         for pt in parts:
