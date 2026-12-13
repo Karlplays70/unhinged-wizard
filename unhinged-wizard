@@ -826,6 +826,31 @@ def show_main_menu():
             if sel and sel[0] < len(frs):
                 frs.pop(sel[0]); save_prof(prof); sfx("boing"); ref_fr()
         bf = tk.Frame(win, bg="#090D16"); bf.pack(fill="x", padx=16, pady=(0, 12))
+        def dm_fr():
+            sel = lb.curselection(); frs = prof.get("friends", [])
+            if not sel or sel[0] >= len(frs): return messagebox.showinfo("Select Friend", "Click a friend first!", parent=win)
+            peer = frs[sel[0]]; me = prof.get("user", "Guest"); top = "karlplays70_ncd_dm_" + "_".join(sorted([me.lower(), peer.lower()]))
+            dw = tk.Toplevel(win); dw.title(f"Private DM: @{me} - @{peer}"); dw.geometry("400x410"); dw.configure(bg="#040711")
+            bx = tk.Text(dw, bg="#040711", fg="#E2E8F0", font=("Monospace", 9), state="disabled", wrap="word", relief="flat", padx=10, pady=8); bx.pack(fill="both", expand=True, padx=10, pady=8)
+            seen = set()
+            def poll():
+                if not dw.winfo_exists(): return
+                try:
+                    r = urllib.request.urlopen(f"https://{CHAT_HOST}/{top}/json?poll=1&since=24h", timeout=3).read().decode("utf-8", "ignore")
+                    for ln in r.strip().splitlines():
+                        o = json.loads(ln); mid, m = o.get("id"), o.get("message", "")
+                        if mid and mid not in seen and m: seen.add(mid); bx.config(state="normal"); bx.insert(tk.END, m+"\n"); bx.config(state="disabled"); bx.see(tk.END)
+                except Exception: pass
+                dw.after(3000, poll)
+            poll(); ef = tk.Frame(dw, bg="#0B1120"); ef.pack(fill="x", padx=10, pady=(0,10))
+            ent = tk.Entry(ef, bg="#1E293B", fg="white", font=("Monospace", 9), relief="flat"); ent.pack(side="left", fill="x", expand=True, ipady=4, padx=(0,6))
+            def snd(e=None):
+                t = ent.get().strip()
+                if not t: return
+                ent.delete(0, tk.END); line = f"[{time.strftime('%H:%M')}] @{me}: {t[:180]}"
+                urllib.request.urlopen(urllib.request.Request(f"https://{CHAT_HOST}/{top}", data=line.encode(), method="POST"), timeout=3); push_notif(peer, f"DM from @{me}: {t[:40]}"); sfx("win"); poll()
+            ent.bind("<Return>", snd); tk.Button(ef, text="Send", bg="#0284C7", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=10, command=snd).pack(side="right")
+        tk.Button(bf, text="💬 DM", bg="#0284C7", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=8, pady=5, command=dm_fr).pack(side="left", padx=4)
         tk.Button(bf, text="+ Add Friend", bg="#16A34A", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=10, pady=5, command=add_fr).pack(side="left")
         tk.Button(bf, text="✖ Remove", bg="#DC2626", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=10, pady=5, command=rem_fr).pack(side="right")
 
