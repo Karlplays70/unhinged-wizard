@@ -373,6 +373,14 @@ def is_maxed():
     try: return bool(root.attributes("-zoomed") or root.attributes("-fullscreen"))
     except Exception: return False
 root.bind("<F11>", lambda e: root.attributes("-fullscreen", not bool(root.attributes("-fullscreen"))))
+if os.path.exists('/proc/version') and any(k in open('/proc/version', errors='ignore').read().lower() for k in ('microsoft', 'wsl')):
+    root.title('🚫 TUX KERNEL FIREWALL — WSL DETECTED')
+    root.geometry('560x320'); root.configure(bg='#040711')
+    tk.Label(root, text='🐧🚫 NICE TRY, WINDOWS SPY!', font=('Monospace', 16, 'bold'), fg='#EF4444', bg='#040711').pack(pady=(36, 8))
+    tk.Label(root, text='WSL / Microsoft Kernel detected in /proc/version.\nTux refuses to run inside Windows Subsystem for Linux!\n\nBoot real Linux (Linux Mint / KarlOS 13) to play v' + VERSION + '.', font=('Sans', 10), fg='#E2E8F0', bg='#040711', justify='center').pack(pady=8)
+    tk.Button(root, text='Exit to Windows 😞', bg='#DC2626', fg='white', font=('Sans', 10, 'bold'), relief='flat', padx=16, pady=6, command=root.destroy).pack(pady=16)
+    root.mainloop(); raise SystemExit(0)
+
 def trigger_fake_crash(e=None, fatal_tb=None):
     bgm_proc.update(active=False); stop_bgm()
     sr, buf_wav = 22050, "/tmp/uw_buffer_freeze.wav"
