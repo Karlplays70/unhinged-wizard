@@ -786,6 +786,52 @@ def show_main_menu():
         if pw is None: return
         prof.clear(); prof.update(load_prof(u), pw=pw); save_prof(prof); show_main_menu()
 
+    def forgot_pw():
+        u = simpledialog.askstring("Forgot Password", "Enter Pilot Username to recover:")
+        if not u: return
+        uf = user_path(u.strip())
+        if not os.path.exists(uf):
+            sfx("err"); messagebox.showerror("Not Found", f"No local pilot named '{u}' found."); return
+        td = json.load(open(uf))
+        ans = simpledialog.askstring("Verify Pilot", f"Enter @{td.get('user')} current Cyber Coins (¤) OR Owner Key:", show="*")
+        if ans is None: return
+        if ans.strip() in (str(td.get("coins", -1)), "owner70"):
+            npw = simpledialog.askstring("Reset Password", f"Enter NEW password for @{td.get('user')}:", show="*")
+            if npw is None: return
+            td["pw"] = npw; json.dump(td, open(uf, "w"))
+            if prof.get("user") == td.get("user"): prof["pw"] = npw
+            sfx("win"); messagebox.showinfo("Password Reset", f"✅ Password updated for @{td.get('user')}!")
+        else:
+            sfx("err"); messagebox.showerror("Verification Failed", "Incorrect coin balance or Owner Key.")
+
+    def open_friends():
+        win = tk.Toplevel(root); win.title("👥 Friends Roster"); win.geometry("360x400"); win.configure(bg="#090D16")
+        tk.Label(win, text="👥 CYBER-PILOT FRIENDS LIST", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#090D16").pack(pady=(12, 4))
+        lb = tk.Listbox(win, bg="#040711", fg="#E2E8F0", selectbackground="#0284C7", font=("Monospace", 10), relief="flat", highlightthickness=1, highlightbackground="#1E293B")
+        lb.pack(fill="both", expand=True, padx=16, pady=8)
+        def ref_fr():
+            lb.delete(0, tk.END)
+            for fr in prof.get("friends", []): lb.insert(tk.END, f"🟢 @{fr}")
+            if not prof.get("friends"): lb.insert(tk.END, "(No friends added yet)")
+        ref_fr()
+        def add_fr():
+            fn = simpledialog.askstring("Add Friend", "Enter Pilot Username to add:", parent=win)
+            if not fn: return
+            fn = fn.strip().lstrip("@")
+            if fn and fn not in prof.setdefault("friends", []):
+                prof["friends"].append(fn); save_prof(prof); sfx("win"); ref_fr()
+        def rem_fr():
+            sel = lb.curselection()
+            frs = prof.get("friends", [])
+            if sel and sel[0] < len(frs):
+                frs.pop(sel[0]); save_prof(prof); sfx("boing"); ref_fr()
+        bf = tk.Frame(win, bg="#090D16"); bf.pack(fill="x", padx=16, pady=(0, 12))
+        tk.Button(bf, text="+ Add Friend", bg="#16A34A", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=10, pady=5, command=add_fr).pack(side="left")
+        tk.Button(bf, text="✖ Remove", bg="#DC2626", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=10, pady=5, command=rem_fr).pack(side="right")
+
+    ab2 = tk.Frame(col_l, bg="#0B1120"); ab2.pack(fill="x", padx=12, pady=(0, 6))
+    tk.Button(ab2, text="🔑 Forgot PW", bg="#0F766E", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=forgot_pw).pack(side="left", fill="x", expand=True, padx=(0, 3))
+    tk.Button(ab2, text="👥 Friends", bg="#0284C7", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=open_friends).pack(side="left", fill="x", expand=True, padx=(3, 0))
     ab = tk.Frame(col_l, bg="#0B1120"); ab.pack(fill="x", padx=12, pady=(0, 6))
     tk.Button(ab, text="• Switch Pilot", bg="#2563EB", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=do_login).pack(side="left", fill="x", expand=True, padx=(0, 3))
     tk.Button(ab, text="+ New Pilot", bg="#7C3AED", fg="white", font=("Sans", 8, "bold"), relief="flat", pady=4, command=do_reg).pack(side="right", fill="x", expand=True, padx=(3, 0))
