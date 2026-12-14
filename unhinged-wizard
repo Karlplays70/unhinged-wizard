@@ -7,7 +7,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "4.4.0-rc2"
+VERSION = "4.4.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -461,7 +461,7 @@ def show_main_menu():
         tk.Label(w, text="📜 NEON CYBER-DODGE v{VERSION}", font=("Monospace", 12, "bold"), fg="#38BDF8", bg="#0B1120").pack(pady=10)
         box = tk.Text(w, bg="#040711", fg="#E2E8F0", font=("Monospace", 9), relief="flat", wrap="word")
         box.pack(fill="both", expand=True, padx=14, pady=(0, 14))
-        box.insert("1.0", "✨ v4.4.0-rc2 — CYBER-GLASS WIZARDS & POLISH (LATEST)\n• 🧙 Renewed Cyber-Glass Installation & Update Wizards\n• 🔧 Fixed pre-release (-rc1/-rc2) auto-updater & equalizer alignment\n\n🎄 v4.4.0-rc1 — HOLIDAY MEGAPATCH EARLY PREVIEW\n• 🐧💳 2-Penguin Co-Mascots: Tux + Suica Penguin, Windows Vista & Robo-Santa (all with custom rage meltdowns!)\n• 🤖 Wingman Drone MK-I: Auto-firing plasma wingman drone unlockable in Coin Shop\n• ⚡ Barrel Roll Dash (Shift/Down/S): High-speed phase dash with brief invulnerability frames\n• 🐟 Collectible Cosmic Sardines (+500 ¤ + instantly calms down an angry Tux!)\n• 🎵 Custom Music Folder (~/unhinged-wizard-music/) + Full-Length 1,000–10,000 BPM Songs\n• ❄️ Toggleable Snowfall, Widescreen 3-Bay Cockpit + 14-Bar Equalizer, & Secret XMAS2026 Vault!\n\n🚀 v4.3.0 — VISTA CHAOS & FULL SYMPHONY UPDATE\n• 🪟 Wave 5 Windows Vista Dreadnought Boss (VISTA.EXE Not Responding... +3,500 ¤)\n• 🎵 Full 8-Section Symphony Songs + 1,000 to 10,000 BPM Extratone Jukebox\n• 📖 In-Game Official Character & Great Port War Lore Codex\n• 🚀 New Secret Discord-Exclusive Ship & Wingman Rewards (Check Discord #promo-codes!)\n• 📋 1-Click Discord Score Card (Press C on Game Over) & Live Terminal Telemetry\n\nv3.0.0 ULTRA COCKPIT\n• 1060x640 Live Starfield Starfighter Cockpit UI\n• 1-Click Mission Mode Selector Pills on Home Screen\n• Live Top-5 Pilots Leaderboard Card\n• Pilot Rank Progression & Hover-Glow Launch Deck\n\nv2.8.0\n• Official Discord button, Suggestions/Bugs Reporter & Tux Rage-Crash")
+        box.insert("1.0", "🎄 v4.4.0 — HOLIDAY MEGAPATCH (OFFICIAL EARLY RELEASE!)\n• 🐧💳 2-Penguin Co-Mascot Roster: Tux + Suica Penguin, Windows Vista & Robo-Santa (all with custom BSOD meltdowns!)\n• 🤖 Wingman Drone MK-I, ⚡ Barrel Roll Phase Dash (Shift), & 🐟 Collectible Cosmic Sardines (+500 ¤)\n• 🎵 Custom Music Folder (~/unhinged-wizard-music/) + 10,000 BPM Extratone & 14-bar live equalizer\n• 🧙 Cyber-Glass Installation & Update Wizards, 👥 Friends List + 💬 Private DMs, & 🔑 Forgot PW recovery\n• 🥔 Tux WSL2 Potato Mercy Mode + ❄️ Toggleable Snowfall & Secret Holiday Vault\n\n✨ v4.4.0-rc2 — CYBER-GLASS WIZARDS & POLISH\n• 🧙 Renewed Cyber-Glass Installation & Update Wizards\n• 🔧 Fixed pre-release (-rc1/-rc2) auto-updater & equalizer alignment\n\n🎄 v4.4.0-rc1 — HOLIDAY MEGAPATCH EARLY PREVIEW\n• 🐧💳 2-Penguin Co-Mascots: Tux + Suica Penguin, Windows Vista & Robo-Santa (all with custom rage meltdowns!)\n• 🤖 Wingman Drone MK-I: Auto-firing plasma wingman drone unlockable in Coin Shop\n• ⚡ Barrel Roll Dash (Shift/Down/S): High-speed phase dash with brief invulnerability frames\n• 🐟 Collectible Cosmic Sardines (+500 ¤ + instantly calms down an angry Tux!)\n• 🎵 Custom Music Folder (~/unhinged-wizard-music/) + Full-Length 1,000–10,000 BPM Songs\n• ❄️ Toggleable Snowfall, Widescreen 3-Bay Cockpit + 14-Bar Equalizer, & Secret XMAS2026 Vault!\n\n🚀 v4.3.0 — VISTA CHAOS & FULL SYMPHONY UPDATE\n• 🪟 Wave 5 Windows Vista Dreadnought Boss (VISTA.EXE Not Responding... +3,500 ¤)\n• 🎵 Full 8-Section Symphony Songs + 1,000 to 10,000 BPM Extratone Jukebox\n• 📖 In-Game Official Character & Great Port War Lore Codex\n• 🚀 New Secret Discord-Exclusive Ship & Wingman Rewards (Check Discord #promo-codes!)\n• 📋 1-Click Discord Score Card (Press C on Game Over) & Live Terminal Telemetry\n\nv3.0.0 ULTRA COCKPIT\n• 1060x640 Live Starfield Starfighter Cockpit UI\n• 1-Click Mission Mode Selector Pills on Home Screen\n• Live Top-5 Pilots Leaderboard Card\n• Pilot Rank Progression & Hover-Glow Launch Deck\n\nv2.8.0\n• Official Discord button, Suggestions/Bugs Reporter & Tux Rage-Crash")
         box.config(state="disabled")
 
     def open_discord():
@@ -703,7 +703,7 @@ def show_main_menu():
             "🤖 NEON-9000 — Tactical Telemetry AI\n"
             "Cold supercomputer immune to meltdowns.\n\n"
             "🏛️ THE GREAT PORT WAR\n"
-            "Linux = v4.4.0-rc2 VIP | Android = v3.2.0 APK | Windows = Frozen at v2.3.5 | macOS = €59.2 Quintillion."
+            "Linux = v4.4.0 VIP | Android = v3.2.0 APK | Windows = Frozen at v2.3.5 | macOS = €59.2 Quintillion."
         ))
         box.config(state="disabled")
         tk.Button(w, text="Close Codex", bg="#0284C7", fg="white", font=("Sans", 9, "bold"), relief="flat", padx=14, pady=5, command=w.destroy).pack(pady=(0, 12))
@@ -1177,6 +1177,7 @@ def show_main_menu():
             "DISCORD5000": (5000, "Official Discord Member Reward!"),
             "RC2WIZARD": (8888, "RC2 Cyber-Glass Wizard Tester Reward!"),
             "BUGSQUASHER": (15000, "Official Tallinn Bug Hunter Reward!"),
+            "HOLIDAY440": (14400, "v4.4.0 Holiday Megapatch Official Launch Celebration!"),
             "TALLINN2026": (2500, "Baltic Cyber-Pilot Bonus!"),
             "TUXSURVIVOR": (1500, "Survived Tux's Rage!"),
             "WUMPUS2026": (2500, "Discord-Exclusive Blurple Ship Unlocked!"),
