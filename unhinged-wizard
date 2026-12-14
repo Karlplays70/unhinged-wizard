@@ -465,10 +465,14 @@ def show_main_menu():
         box.config(state="disabled")
 
     def open_discord():
-        url = "https://" + "discord.gg/sAzABHxbpp"
-        root.clipboard_clear(); root.clipboard_append(url)
-        import webbrowser; webbrowser.open(url)
-        messagebox.showinfo("Official Discord", f"Opening Neon Cyber-Dodge Discord!\n(Copied to clipboard: {url})")
+        sfx('boing')
+        messagebox.showinfo(
+            '💬 Join Official Discord & #links',
+            'To prevent expired invite links, Discord invites are hosted on our official web hubs!\n\n'
+            '1. Visit our itch.io page (Karlplays70 -> Unhinged Wizard: Neon Cyber-Dodge!) OR our Google Site (Neon Cyber-Dodge).\n'
+            '2. Click the official Discord button on either page to join.\n'
+            '3. Once inside the server, open #links for all official websites, downloads & updates! 🐧🚀'
+        )
 
     def open_feedback():
         fb_file = os.path.join(USERS_DIR, "_feedback.log")
@@ -1171,6 +1175,8 @@ def show_main_menu():
         pent.pack(side="left", fill="x", expand=True, ipady=4, padx=(0, 6))
         CODES = {
             "DISCORD5000": (5000, "Official Discord Member Reward!"),
+            "RC2WIZARD": (8888, "RC2 Cyber-Glass Wizard Tester Reward!"),
+            "BUGSQUASHER": (15000, "Official Tallinn Bug Hunter Reward!"),
             "TALLINN2026": (2500, "Baltic Cyber-Pilot Bonus!"),
             "TUXSURVIVOR": (1500, "Survived Tux's Rage!"),
             "WUMPUS2026": (2500, "Discord-Exclusive Blurple Ship Unlocked!"),
@@ -1575,10 +1581,7 @@ def launch_game():
 
         elif k == "r" and not st.get("alive"): set_mode(st.get("mode"))
         elif k == "c" and not st.get("alive"):
-            root.clipboard_clear(); root.clipboard_append(f"🚀 I scored {st.get('score'):,} pts (Wave {st.get('wave')}) in Neon Cyber-Dodge v4.4.0! Beat me: https://discord.gg")
-            set_banner("📋 SCORE COPIED! PASTE IN DISCORD #high-scores!")
-        elif k == "c" and not st.get("alive"):
-            root.clipboard_clear(); root.clipboard_append(f"🚀 I scored {st.get('score'):,} pts (Wave {st.get('wave')}) in Neon Cyber-Dodge v4.2.0! Beat me: https://discord.gg")
+            root.clipboard_clear(); root.clipboard_append(f"🚀 I scored {st.get('score'):,} pts (Wave {st.get('wave')}) in Neon Cyber-Dodge v{VERSION}! Search Neon Cyber-Dodge on itch.io & check #links on Discord!")
             set_banner("📋 SCORE COPIED! PASTE IN DISCORD #high-scores!")
     def ku(e):
         k = e.keysym.lower()
