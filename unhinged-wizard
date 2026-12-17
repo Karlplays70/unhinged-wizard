@@ -7,7 +7,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "4.5.0"
+VERSION = "4.6.0"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -383,6 +383,40 @@ def render_anthem(track_id, wav_path):
         with wave.open(wav_path, "wb") as wf:
             wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(buf)
         return 300000
+    long_specs = {
+        "DRIFT2M":    (120.0, 136.0, (82.41, 82.41, 98.00, 110.00, 73.42, 73.42, 98.00, 82.41), (329.63, 392.00, 493.88, 587.33, 493.88, 392.00, 440.00, 493.88), (659.25, 587.33, 493.88, 440.00, 392.00, 493.88, 587.33, 783.99)),
+        "STAR230":    (150.0, 128.0, (65.41, 65.41, 87.31, 98.00, 73.42, 73.42, 87.31, 65.41), (261.63, 329.63, 392.00, 523.25, 493.88, 392.00, 329.63, 392.00), (523.25, 659.25, 783.99, 659.25, 587.33, 493.88, 392.00, 523.25)),
+        "TEMPLE3M":   (180.0, 120.0, (73.42, 73.42, 87.31, 82.41, 110.00, 98.00, 87.31, 73.42), (293.66, 329.63, 349.23, 440.00, 466.16, 440.00, 349.23, 329.63), (587.33, 659.25, 698.46, 880.00, 698.46, 659.25, 587.33, 440.00)),
+        "SOLAR215":   (135.0, 148.0, (98.00, 98.00, 116.54, 130.81, 87.31, 87.31, 116.54, 98.00), (392.00, 466.16, 587.33, 698.46, 587.33, 466.16, 523.25, 587.33), (783.99, 698.46, 587.33, 523.25, 466.16, 587.33, 698.46, 880.00)),
+        "HORIZON330": (210.0, 132.0, (87.31, 87.31, 110.00, 130.81, 98.00, 98.00, 110.00, 87.31), (349.23, 440.00, 523.25, 659.25, 587.33, 523.25, 440.00, 523.25), (698.46, 659.25, 587.33, 523.25, 440.00, 523.25, 659.25, 783.99)),
+        "VOID4M":     (240.0, 138.0, (61.74, 61.74, 73.42, 82.41, 92.50, 82.41, 73.42, 61.74), (246.94, 293.66, 369.99, 493.88, 440.00, 369.99, 293.66, 369.99), (493.88, 587.33, 739.99, 987.77, 739.99, 587.33, 493.88, 369.99)),
+        "OMEGA245":   (165.0, 152.0, (73.42, 77.78, 73.42, 110.00, 103.83, 98.00, 87.31, 77.78), (293.66, 311.13, 440.00, 415.30, 392.00, 349.23, 311.13, 293.66), (587.33, 622.25, 880.00, 830.61, 783.99, 698.46, 622.25, 587.33)),
+        "FROST430":   (270.0, 126.0, (65.41, 82.41, 98.00, 87.31, 65.41, 73.42, 98.00, 82.41), (261.63, 329.63, 392.00, 493.88, 523.25, 493.88, 392.00, 329.63), (523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 392.00)),
+    }
+    if track_id in long_specs:
+        dur, bpm, b_seq, l_m1, l_m2 = long_specs[track_id]
+        step_d = 60.0 / bpm / 4.0; two_pi = 2.0 * math.pi
+        buf = bytearray()
+        for i in range(int(sr * dur)):
+            t = i / sr; stp = int(t / step_d); sp = (t % step_d) / step_d
+            sec = (t / dur)
+            if sec < 0.16: bv, lv, kv, sq = 0.22, 0.20, 0.20, l_m1
+            elif sec < 0.45: bv, lv, kv, sq = 0.34, 0.28, 0.35, l_m1
+            elif sec < 0.70: bv, lv, kv, sq = 0.24, 0.33, 0.18, l_m2
+            else: bv, lv, kv, sq = 0.38, 0.35, 0.40, l_m2 if (stp % 8 < 4) else l_m1
+            kick = math.sin(two_pi * (128.0 * ((1.0 - sp) ** 2.4) + 38.0) * (sp * step_d)) * ((1.0 - sp) ** 1.6) * kv if (stp % 4 == 0 and sp < 0.85) else 0.0
+            bf = b_seq[(stp // 2) & 7]; bp = (t * bf) % 1.0
+            bass = ((2.0 * bp - 1.0) * 0.62 + math.sin(two_pi * bf * t) * 0.38) * (1.0 - 0.3 * sp) * bv
+            lf = sq[stp & 7] * (1.25 if (sec >= 0.70 and stp % 4 == 3) else 1.0)
+            lp = (t * lf) % 1.0
+            lead = (1.0 if lp < (0.38 if stp % 4 < 2 else 0.5) else -1.0) * ((1.0 - sp) ** 0.68) * lv
+            hat = ((((i * 1103515245 + 12345) & 65535) / 32768.0) - 1.0) * (1.0 - sp * 4.0) * 0.09 if (stp % 2 == 1 and sp < 0.25) else 0.0
+            fd = min(1.0, t / 2.0, (dur - t) / 3.0)
+            mx = max(-0.95, min(0.95, (kick + bass + lead + hat) * fd))
+            buf += struct.pack("<h", int(mx * 32767))
+        with wave.open(wav_path, "wb") as wf:
+            wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(buf)
+        return int(dur * 1000)
     s = []
     # 3 distinct full-structure anthems (Intro -> Verse -> Build -> Stadium Chorus)
     if track_id == "ANTHEM2":
@@ -401,6 +435,18 @@ def render_anthem(track_id, wav_path):
         prog_verse  = ((110.00, 220.00, 261.63, 329.63), (87.31,  174.61, 220.00, 261.63), (130.81, 261.63, 329.63, 392.00), (98.00,  196.00, 246.94, 392.00))
         prog_chorus = ((110.00, 220.00, 277.18, 329.63), (146.83, 293.66, 369.99, 440.00), (164.81, 329.63, 415.30, 493.88), (220.00, 440.00, 554.37, 659.25))
         tempo = 0.19
+    elif track_id == "SYNTH_NOVA":
+        prog_verse  = ((130.81, 261.63, 311.13, 392.00), (103.83, 207.65, 261.63, 311.13), (116.54, 233.08, 293.66, 349.23), (98.00, 196.00, 246.94, 293.66))
+        prog_chorus = ((155.56, 311.13, 392.00, 466.16), (130.81, 261.63, 311.13, 392.00), (103.83, 207.65, 261.63, 349.23), (116.54, 233.08, 293.66, 392.00))
+        tempo = 0.20
+    elif track_id == "PIXEL_RUSH":
+        prog_verse  = ((164.81, 329.63, 415.30, 493.88), (146.83, 293.66, 369.99, 440.00), (130.81, 261.63, 329.63, 392.00), (146.83, 293.66, 369.99, 440.00))
+        prog_chorus = ((220.00, 440.00, 554.37, 659.25), (196.00, 392.00, 493.88, 587.33), (164.81, 329.63, 415.30, 493.88), (196.00, 392.00, 493.88, 659.25))
+        tempo = 0.16
+    elif track_id == "FROST_CORE":
+        prog_verse  = ((146.83, 293.66, 349.23, 440.00), (130.81, 261.63, 329.63, 392.00), (116.54, 233.08, 293.66, 349.23), (110.00, 220.00, 261.63, 329.63))
+        prog_chorus = ((174.61, 349.23, 440.00, 523.25), (146.83, 293.66, 349.23, 440.00), (130.81, 261.63, 329.63, 392.00), (164.81, 329.63, 392.00, 493.88))
+        tempo = 0.21
     elif track_id == "ANTHEM6":
         prog_verse  = ((174.61, 349.23, 440.00, 523.25), (146.83, 293.66, 349.23, 440.00), (116.54, 233.08, 293.66, 349.23), (130.81, 261.63, 329.63, 392.00))
         prog_chorus = ((174.61, 349.23, 440.00, 698.46), (130.81, 261.63, 329.63, 523.25), (146.83, 293.66, 349.23, 587.33), (174.61, 349.23, 440.00, 698.46))
@@ -497,6 +543,7 @@ def play_bgm():
             if subprocess.call(["which", cmd_try[0]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
                 bgm_proc.update(p=subprocess.Popen(cmd_try, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)); break
         return
+    if tid in ("EE", "LV", "LT") or tid.startswith("SPEED"): tid = "DRIFT2M"
     tlog("AUDIO", f"Playing track={tid} (cached={os.path.exists(f'/tmp/uw_{tid}.wav')})")
     wav = f"/tmp/uw_{tid}.wav"
     dur_ms = render_anthem(tid, wav) if not os.path.exists(wav) else int((os.path.getsize(wav) / 44100.0) * 1000)
@@ -674,9 +721,9 @@ def show_main_menu():
         for items, bgc, fgc in [
             ((("ANTHEM1", "Baltic"), ("ANTHEM2", "Tallinn"), ("ANTHEM3", "Northern")), "#1E293B", "#FACC15"),
             ((("ANTHEM4", "Tsar"), ("ANTHEM5", "Hyperion"), ("ANTHEM6", "Emerald"), ("ODYSSEY5M", "🌌 Odyssey 5:00")), "#1E293B", "#38BDF8"),
-            ((("SPEED1", "240 BPM"), ("SPEED2", "260 BPM"), ("SPEED3", "300 BPM"), ("SPEED500", "500 BPM")), "#881337", "#FFE4E6"),
-            ((("SPEED1000", "1,000 BPM"), ("SPEED2500", "2,500 BPM"), ("SPEED5000", "5,000 BPM"), ("SPEED10000", "⚡ 10,000 BPM")), "#4C0519", "#FACC15"),
-            ((("EE", "🇪🇪 EE"), ("LV", "🇱🇻 LV"), ("LT", "🇱🇹 LT")), "#1E3A8A", "white"),
+            ((("DRIFT2M", "⚡ Neon Drift 2:00"), ("STAR230", "🚀 Starlight 2:30"), ("TEMPLE3M", "🔮 Temple 3:00"), ("SOLAR215", "🔥 Solar 2:15")), "#0F172A", "#38BDF8"),
+            ((("HORIZON330", "🐧 Horizon 3:30"), ("VOID4M", "🌠 Void 4:00"), ("OMEGA245", "👑 Omega 2:45"), ("FROST430", "🎄 Frost 4:30")), "#0F172A", "#FACC15"),
+            ((("SYNTH_NOVA", "🌌 Synth Nova"), ("PIXEL_RUSH", "🕹️ Pixel Rush"), ("FROST_CORE", "❄️ Frost Core")), "#1E3A8A", "#38BDF8"),
         ]:
             rf = tk.Frame(w, bg="#0B1120"); rf.pack(pady=3)
             for ak, al in items:
@@ -1629,7 +1676,7 @@ def show_main_menu():
     def secret_calm_tux(e=None):
         prof["tux_mad"] = False; save_prof(prof); sfx("win"); show_main_menu()
     def secret_extratone(e=None):
-        prof.update(track="SPEED10000", music_on=True); save_prof(prof); play_bgm(); sfx("win")
+        prof.update(track="OMEGA245", music_on=True); save_prof(prof); play_bgm(); sfx("win")
     def secret_glitch_ping(e=None):
         sfx("err"); root.title("👾 0x25DEC // KERNEL_BREACH_DETECTED // TALLINN_NODE")
         prof["mode"] = "GLITCH"; save_prof(prof); note("👾 SECRET OVERRIDE: GLITCH MODE ARMED (Ctrl+Shift+G)! Click LAUNCH!")
@@ -1760,6 +1807,15 @@ def launch_game():
     haz, bullets, e_shots, drops, parts = list(), list(), list(), list(), list()
     boss = dict(active=False, x=290, vx=3.2, hp=0, max_hp=100, w=160)
     def set_banner(msg): st.update(banner=msg); root.after(2400, lambda: st.update(banner=""))
+    def trigger_victory(v_title, bonus_c):
+        if not st.get("alive"): return
+        st.update(alive=False)
+        tot_c = bonus_c + (st.get("score", 0) // 10)
+        prof["coins"] = prof.get("coins", 0) + tot_c
+        if st.get("score", 0) > prof.get("best", 0): prof["best"] = st.get("score", 0)
+        inc_stat("coins_earned", tot_c); save_prof(prof); sfx("win")
+        messagebox.showinfo(f"🏆 {v_title}", f"🎉 CONGRATULATIONS, @{prof.get('user', 'Pilot')}!\n\nMode Completed: {v_title}\nFinal Score: {fmt_n(st.get('score', 0))} pts\nVictory Reward: +{fmt_n(tot_c)} Cyber Coins (¤)!")
+        show_main_menu()
     if st.get("mode") == "TUTORIAL":
         tk.Button(top, text="⏭ Skip Tutorial & Stamp", font=("Sans", 8, "bold"), bg="#16A34A", fg="white", relief="flat", padx=8, command=lambda: (prof.update(tut_ver=VERSION, mode=prof.pop("_prev_mode", "CLASSIC")), save_prof(prof), show_main_menu())).pack(side="right", padx=8)
         set_banner("🎓 TUTORIAL: Move A/D • Shoot W/UP • Dash SHIFT • EMP SPACE! Reach 350 pts to Stamp!")
@@ -1777,7 +1833,7 @@ def launch_game():
         st.update(mode=m, x=290, vx=0, score=0, combo=1, wave=1, lives=1 if m=="HARDCORE" else (999 if (m=="ZEN" or prof.get("god")) else 3), emp=999 if (m=="RUSH" or prof.get("god")) else prof.get("start_lasers", 3), shield=0, rapid_t=0, lt=0, shake=0, alive=True, tick=0)
         for bm, b in mbtns.items(): b.config(bg="#7C3AED" if bm==m else "#0F172A")
     mbtns = dict()
-    for mk, ml in (("CLASSIC", "★ Classic"), ("HARDCORE", "💀 Hard"), ("RUSH", "🔥 Rush"), ("MIRROR", "🪞 Mirror"), ("CHAOS", "🌪️ Chaos"), ("BOSSRUSH", "X Boss"), ("ZEN", "🧘 Zen")):
+    for mk, ml in (("CLASSIC", "★ Classic"), ("HARDCORE", "💀 Hard"), ("RUSH", "🔥 Rush"), ("SPRINT60", "⏱️ 60s"), ("BOSSRUSH", "👑 BossRush"), ("ESCAPE10", "🚀 Escape"), ("MIRROR", "🪞 Mirror"), ("CHAOS", "🌪️ Chaos"), ("BOSSRUSH", "X Boss"), ("ZEN", "🧘 Zen")):
         b = tk.Button(mbar, text=ml, font=("Sans", 7, "bold"), bg="#7C3AED" if mk=="CLASSIC" else "#0F172A", fg="white", relief="flat", padx=4, command=lambda k=mk: set_mode(k)); b.pack(side="left", padx=2, pady=4); mbtns.update({mk: b})
     god_btn = tk.Button(mbar, text="👑 INF OWNED" if prof.get("god") else "👑 ∞❤️★ (50k)", font=("Sans", 8, "bold"), bg="#16A34A" if prof.get("god") else "#9333EA", fg="white", relief="flat", padx=5, command=buy_god); god_btn.pack(side="right", padx=3, pady=4)
     tk.Button(mbar, text="+ +1★ (50)", font=("Sans", 8, "bold"), bg="#D97706", fg="white", relief="flat", padx=5, command=buy_laser).pack(side="right", padx=3, pady=4)
@@ -1882,6 +1938,13 @@ def launch_game():
                 cv.create_oval(px-28, 588, px+28, 646, outline="#38BDF8", width=2)
             if t % 120 == 1: set_discord_rpc(f"Playing {m} Mode • Wave {st.get('wave', 1)}", f"Score: {fmt_n(st.get('score', 0))} pts • Co-Pilot: {prof.get('copilot', 'TUX')}")
             if t % 15 == 0: st.update(score=st.get("score")+(15 if m=="GLITCH" else (10 if m=="HARDCORE" else 5)));
+            if m == "SPRINT60":
+                rem_s = max(0, 60 - (t // 35))
+                if t % 35 == 0: set_banner(f"⏱️ SPRINT COUNTDOWN: {rem_s}s REMAINING!")
+                if rem_s <= 0:
+                    trigger_victory("60-SECOND SPRINT CLEARED!", 1000); return
+            if m == "ESCAPE10" and st.get("wave", 1) > 10:
+                trigger_victory("SIMULATION ESCAPED (WAVE 10 CLEARED)!", 2500); return
             if m == "TUTORIAL":
                 if t == 140: set_banner("🎓 TIP: Press SHIFT or DOWN for Barrel Roll Dash & skim hazards for +50 ¤ GRAZE!")
                 if st.get("score", 0) >= 350:
@@ -1963,7 +2026,7 @@ def launch_game():
                 cv.create_rectangle(bx-60+ox_s, 62, bx-60+int(120*max(0, boss.get("hp"))/boss.get("max_hp"))+ox_s, 69, fill="#38BDF8" if is_vs else ("#FACC15" if is_bz else "#F43F5E"), outline="")
                 if boss.get("hp") <= 0:
                     rew = (3500 if is_vs else (2500 if is_bz else 500)) + (400 if boss.get("ambush") else 0)
-                    boss.update(active=False); boom(bx, 100, "#38BDF8" if is_vs else "#FACC15", 38); sfx("win"); st.update(wave=st.get("wave")+1, emp=st.get("emp")+1, score=st.get("score")+rew, shake=15)
+                    boss.update(active=False); boom(bx, 100, "#38BDF8" if is_vs else "#FACC15", 38); sfx("win"); (m == "BOSSRUSH" and st.get("wave", 1) >= 5 and trigger_victory("BOSS RUSH GAUNTLET CONQUERED!", 1500)); st.update(wave=st.get("wave")+1, emp=st.get("emp")+1, score=st.get("score")+rew, shake=15)
                     if is_vs and "VISTA_BOSS" not in prof.get("achs", []): prof.setdefault("achs", []).append("VISTA_BOSS")
                     if is_bz and "BONZI_BOSS" not in prof.get("achs", []): prof.setdefault("achs", []).append("BONZI_BOSS")
                     inc_stat("bosses_defeated", 1); bump_daily("BOSS_KILL", 1); inc_stat("coins_earned", rew); prof.update(coins=prof.get("coins")+rew); save_prof(prof); add_xp(450 if is_vs else (350 if is_bz else 200))
