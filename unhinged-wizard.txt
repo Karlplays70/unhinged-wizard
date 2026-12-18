@@ -17,7 +17,7 @@ if sys.platform.startswith("win"):
     sys.exit(0)
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "4.7.0-RC1"
+VERSION = "4.7.0-RC2"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -39,44 +39,125 @@ if not os.path.exists(EX_MOD):
         '    st["shield"] = st.get("shield", 0) + 1\n'
     )
 
+def _apply_json_mod(mod, fn, jd):
+    mod.MOD_INFO = {
+        "name": jd.get("name", fn),
+        "author": jd.get("author", "Community"),
+        "version": str(jd.get("version", "1.0")),
+        "desc": jd.get("description", jd.get("desc", "Custom JSON mod pack")),
+    }
+    def _jb(api, d=jd):
+        qmap = {"tux_quote": "TUX", "suica_quote": "SUICA", "vista_quote": "VISTA", "clippy_quote": "CLIPPY", "bonzi_quote": "BONZI", "santa_quote": "SANTA", "bot_quote": "BOT"}
+        for jk, ck in qmap.items():
+            if d.get(jk) and "quotes" in api:
+                api["quotes"][ck] = str(d[jk])
+                if ck == "TUX" and "tux_st" in api: api["tux_st"]["msg"] = str(d[jk])
+    def _jr(st, api, d=jd):
+        st["shield"] = st.get("shield", 0) + int(d.get("start_shield", d.get("bonus_shield", 0)))
+        if "start_lives" in d: st["lives"] = int(d["start_lives"])
+        else: st["lives"] = st.get("lives", 3) + int(d.get("bonus_lives", 0))
+        if "start_emp" in d: st["emp"] = int(d["start_emp"])
+        else: st["emp"] = st.get("emp", 1) + int(d.get("bonus_emp", 0))
+        if "start_score" in d: st["score"] = int(d["start_score"])
+        if "start_wave" in d: st["wave"] = max(1, int(d["start_wave"]))
+        if "start_combo" in d: st["combo"] = max(1, int(d["start_combo"]))
+        if d.get("rapid_fire"): st["rapid"] = max(st.get("rapid", 0), int(d["rapid_fire"]))
+        if d.get("start_banner"): st["banner"] = str(d["start_banner"])
+        if d.get("arena_bg"): st["mod_bg"] = str(d["arena_bg"])
+        if d.get("ship_color"): st["mod_ship"] = str(d["ship_color"])
+        if d.get("twin_cannons"): st["mod_twin"] = True
+        if d.get("hyper_dash"): st["mod_dash"] = True
+        if d.get("graze_magnet"): st["mod_magnet"] = True
+    mod.on_boot = _jb
+    mod.on_run_start = _jr
+
+def _parse_pack_txt(txt):
+    meta = {}
+    for line in txt.splitlines():
+        if ":" in line:
+            k, v = line.split(":", 1)
+            meta[k.strip().lower()] = v.strip()
+        elif not meta.get("description") and line.strip():
+            meta["description"] = line.strip()
+    return meta
+
 def load_mods():
     import importlib.util, types, zipfile
     cfg = json.load(open(MODS_CFG)) if os.path.exists(MODS_CFG) else {}
     loaded = []
+    pack_cache = os.path.join(MODS_DIR, "_pack_music_cache")
+    os.makedirs(pack_cache, exist_ok=True)
     for fn in sorted(os.listdir(MODS_DIR)):
-        if fn.startswith("_") or not fn.endswith((".py", ".zip")): continue
+        fl = fn.lower()
         fp = os.path.join(MODS_DIR, fn)
+        is_dir = os.path.isdir(fp)
+        if fn.startswith("_") or (not is_dir and not fl.endswith((".py", ".zip", ".json"))): continue
         en = cfg.get(fn, True)
-        info = {"file": fn, "name": fn, "author": "Community", "version": "1.0", "desc": "Custom mod package", "enabled": en, "mod": None, "err": ""}
+        info = {"file": fn, "name": fn, "author": "Community", "version": "1.0", "desc": "Custom mod package", "enabled": en, "mod": None, "err": "", "music": []}
         try:
-            if fn.endswith(".zip"):
+            if is_dir:
+                mod = types.ModuleType(fn)
+                jd = {}
+                for jf in ("mod.json", "pack.json"):
+                    jp = os.path.join(fp, jf)
+                    if os.path.exists(jp):
+                        jd = json.loads(open(jp, "r", encoding="utf-8-sig").read()); break
+                if not jd:
+                    for tf in ("pack.txt", "info.txt", "README.txt"):
+                        tp = os.path.join(fp, tf)
+                        if os.path.exists(tp):
+                            jd = _parse_pack_txt(open(tp, "r", encoding="utf-8-sig").read()); break
+                _apply_json_mod(mod, fn, jd)
+                pm_dir = os.path.join(fp, "pack", "music")
+                if not os.path.isdir(pm_dir): pm_dir = os.path.join(fp, "music")
+                if os.path.isdir(pm_dir):
+                    for af in sorted(os.listdir(pm_dir)):
+                        if af.lower().endswith((".mp3", ".wav", ".ogg", ".flac", ".m4a")):
+                            info["music"].append((f"[{fn}] {af}", os.path.join(pm_dir, af)))
+                    if info["music"] and not jd.get("description") and not jd.get("desc"):
+                        mod.MOD_INFO["desc"] = f"🎵 Resource Pack ({len(info['music'])} audio tracks in pack/music/)"
+                py_in_dir = [x for x in sorted(os.listdir(fp)) if x.lower().endswith(".py") and not x.startswith("_")]
+                if py_in_dir:
+                    spec = importlib.util.spec_from_file_location(fn, os.path.join(fp, py_in_dir[0]))
+                    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+            elif fl.endswith(".zip"):
                 with zipfile.ZipFile(fp, "r") as zf:
                     names = zf.namelist()
-                    py_files = [n for n in names if n.endswith(".py") and not os.path.basename(n).startswith("_")]
-                    js_files = [n for n in names if os.path.basename(n) == "mod.json"]
+                    py_files = [n for n in names if n.lower().endswith(".py") and not os.path.basename(n).startswith("_")]
+                    js_files = [n for n in names if n.lower().endswith(".json") and not os.path.basename(n).startswith("_")]
+                    txt_files = [n for n in names if os.path.basename(n).lower() in ("pack.txt", "info.txt", "readme.txt")]
+                    aud_files = [n for n in names if n.lower().endswith((".mp3", ".wav", ".ogg", ".flac", ".m4a")) and not os.path.basename(n).startswith("_")]
                     if py_files:
-                        code_txt = zf.read(py_files[0]).decode("utf-8")
+                        code_txt = zf.read(py_files[0]).decode("utf-8-sig")
                         mod = types.ModuleType(fn[:-4])
                         exec(compile(code_txt, f"{fn}:{py_files[0]}", "exec"), mod.__dict__)
                     elif js_files:
-                        jd = json.loads(zf.read(js_files[0]).decode("utf-8"))
+                        jd = json.loads(zf.read(js_files[0]).decode("utf-8-sig"))
                         mod = types.ModuleType(fn[:-4])
-                        mod.MOD_INFO = {"name": jd.get("name", fn), "author": jd.get("author", "Community"), "version": str(jd.get("version", "1.0")), "desc": jd.get("desc", "JSON Mod Pack")}
-                        def _jb(api, d=jd):
-                            if d.get("tux_quote"): api["quotes"]["TUX"] = d["tux_quote"]; api["tux_st"]["msg"] = d["tux_quote"]
-                            if d.get("suica_quote"): api["quotes"]["SUICA"] = d["suica_quote"]
-                        def _jr(st, api, d=jd):
-                            st["shield"] = st.get("shield", 0) + int(d.get("bonus_shield", 0))
-                            st["lives"] = st.get("lives", 3) + int(d.get("bonus_lives", 0))
-                            st["emp"] = st.get("emp", 1) + int(d.get("bonus_emp", 0))
-                        mod.on_boot = _jb; mod.on_run_start = _jr
+                        _apply_json_mod(mod, fn, jd)
+                    elif txt_files or aud_files:
+                        jd = _parse_pack_txt(zf.read(txt_files[0]).decode("utf-8-sig")) if txt_files else {"description": f"🎵 Resource Pack ({len(aud_files)} tracks)"}
+                        mod = types.ModuleType(fn[:-4])
+                        _apply_json_mod(mod, fn, jd)
                     else:
-                        raise RuntimeError("Zip needs a .py script or mod.json")
+                        raise RuntimeError("Zip needs .py, .json, pack.txt, or pack/music/ audio")
+                    if aud_files:
+                        sub_c = os.path.join(pack_cache, fn[:-4])
+                        os.makedirs(sub_c, exist_ok=True)
+                        for an in aud_files:
+                            bn = os.path.basename(an)
+                            out_a = os.path.join(sub_c, bn)
+                            open(out_a, "wb").write(zf.read(an))
+                            info["music"].append((f"[{fn[:-4]}] {bn}", out_a))
+            elif fl.endswith(".json"):
+                jd = json.loads(open(fp, "r", encoding="utf-8-sig").read())
+                mod = types.ModuleType(fn[:-5])
+                _apply_json_mod(mod, fn, jd)
             else:
                 spec = importlib.util.spec_from_file_location(fn[:-3], fp)
                 mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
             mi = getattr(mod, "MOD_INFO", {})
-            info.update(name=mi.get("name", fn), author=mi.get("author", "Community"), version=mi.get("version", "1.0"), desc=mi.get("desc", ""), mod=mod)
+            info.update(name=mi.get("name", fn), author=mi.get("author", "Community"), version=str(mi.get("version", "1.0")), desc=mi.get("desc", mi.get("description", "Custom mod")), mod=mod)
         except Exception as e:
             info["err"] = str(e); info["enabled"] = False
         loaded.append(info)
@@ -545,7 +626,7 @@ def play_bgm():
     if not prof.get("music_on", True): return
     tid = prof.get("track", "ANTHEM1")
     if tid.startswith("CUSTOM:"):
-        cpath = os.path.join(MUSIC_DIR, tid[7:])
+        cpath = tid[11:] if tid.startswith("CUSTOM:MOD:") else os.path.join(MUSIC_DIR, tid[7:])
         if not os.path.exists(cpath):
             prof["track"] = "ANTHEM1"; save_prof(prof); play_bgm(); return
         bgm_proc.update(active=True)
@@ -768,6 +849,12 @@ def show_main_menu():
             def set_lg(code=lc):
                 prof["lang"] = code; save_prof(prof); sfx("coin"); w.destroy(); show_main_menu()
             tk.Button(lf_bar, text=ll, bg="#0284C7" if prof.get("lang", "EN")==lc else "#1E293B", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=6, pady=2, command=set_lg).pack(side="left", padx=2)
+        qf_s = tk.Frame(w, bg="#0B1120"); qf_s.pack(pady=(0, 6))
+        tk.Label(qf_s, text="🎮 Graphics:", font=("Sans", 8, "bold"), fg="#38BDF8", bg="#0B1120").pack(side="left", padx=(0, 6))
+        def set_sq(lq):
+            prof["low_q"] = lq; save_prof(prof); sfx("coin"); w.destroy(); open_settings()
+        tk.Button(qf_s, text="✨ High Quality", bg="#16A34A" if not prof.get("low_q") else "#1E293B", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=2, command=lambda: set_sq(False)).pack(side="left", padx=2)
+        tk.Button(qf_s, text="⚡ Low Quality (FPS Boost)", bg="#0284C7" if prof.get("low_q") else "#1E293B", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=2, command=lambda: set_sq(True)).pack(side="left", padx=2)
         mv = tk.BooleanVar(value=prof.get("music_on", True))
         tk.Checkbutton(w, text="♪ Menu Anthems", variable=mv, command=lambda: (prof.update(music_on=mv.get()), save_prof(prof), play_bgm() if mv.get() else (bgm_proc.update(active=False), stop_bgm())), bg="#0B1120", fg="white", selectcolor="#1E293B").pack()
         for items, bgc, fgc in [
@@ -789,6 +876,7 @@ def show_main_menu():
                 tk.Button(rf, text=al, bg=bgc, fg=fgc, font=("Sans", 8, "bold"), relief="flat", padx=7, pady=3, command=pick_trk).pack(side="left", padx=3)
         os.makedirs(MUSIC_DIR, exist_ok=True)
         cfiles = sorted([fn for fn in os.listdir(MUSIC_DIR) if fn.lower().endswith((".mp3", ".wav", ".ogg", ".flac", ".m4a"))])
+        cfiles.extend([f"MOD:{ap}" for _m in ACTIVE_MODS if _m.get("enabled") for _, ap in _m.get("music", [])])
         cf_box = tk.Frame(w, bg="#111827", padx=8, pady=6, highlightbackground="#10B981", highlightthickness=1)
         cf_box.pack(fill="x", padx=16, pady=(6, 2))
         cf_hdr = tk.Frame(cf_box, bg="#111827"); cf_hdr.pack(fill="x")
@@ -868,7 +956,7 @@ def show_main_menu():
         sfx("boing")
         w = tk.Toplevel(root); w.title("🧩 Cyber-Mod Loader (~/unhinged-wizard-mods/)"); w.geometry("520x430"); w.configure(bg="#090D16")
         tk.Label(w, text="🧩 NEON CYBER-DODGE MOD LOADER", font=("Monospace", 12, "bold"), fg="#34D399", bg="#090D16").pack(pady=(12, 2))
-        tk.Label(w, text="Drop .zip or .py mods into ~/unhinged-wizard-mods/ (from itch.io or Discord)", font=("Sans", 8), fg="#94A3B8", bg="#090D16").pack(pady=(0, 8))
+        tk.Label(w, text="Drop .zip, .json, or .py mods into ~/unhinged-wizard-mods/ (from itch.io or Discord)", font=("Sans", 8), fg="#94A3B8", bg="#090D16").pack(pady=(0, 8))
         lb = tk.Listbox(w, bg="#040711", fg="#E2E8F0", selectbackground="#0284C7", font=("Monospace", 9), relief="flat", highlightthickness=1, highlightbackground="#1E293B")
         lb.pack(fill="both", expand=True, padx=16, pady=(6, 4))
         desc_lbl = tk.Label(w, text="Click any mod above to inspect its full description & status.", font=("Sans", 8), fg="#CBD5E1", bg="#040711", wraplength=470, justify="left", anchor="w", padx=10, pady=8, highlightbackground="#1E293B", highlightthickness=1)
@@ -1503,6 +1591,21 @@ def show_main_menu():
     def open_shop():
         w = tk.Toplevel(root); w.title("+ Cyber Coin Shop & Promo Codes"); w.geometry("460x515"); w.configure(bg="#0B1120")
         tk.Label(w, text=f"+ SHOP  •  ¤ {fmt_n(prof.get('coins', 0))}", font=("Monospace", 11, "bold"), fg="#FACC15", bg="#0B1120").pack(pady=(10, 6))
+        ubar = tk.Frame(w, bg="#111827", padx=10, pady=6, highlightbackground="#38BDF8", highlightthickness=1)
+        ubar.pack(fill="x", padx=14, pady=(0, 8))
+        tk.Label(ubar, text="🛸 PERMANENT SHIP UPGRADES (RC2)", font=("Sans", 8, "bold"), fg="#38BDF8", bg="#111827").pack(anchor="w")
+        for uk, ul, ucost in (("upg_twin", "⚡ Twin Plasma Cannons", 2500), ("upg_dash", "💨 Hyper Phase-Dash (2x)", 2000), ("upg_graze", "🧲 Graze Magnet (2x ¤)", 1500)):
+            ur = tk.Frame(ubar, bg="#111827"); ur.pack(fill="x", pady=2)
+            owned = bool(prof.get(uk))
+            tk.Label(ur, text=ul, font=("Sans", 8, "bold"), fg="#E2E8F0", bg="#111827").pack(side="left")
+            def buy_upg(k=uk, c=ucost, name=ul):
+                if prof.get(k): return
+                if prof.get("coins", 0) < c:
+                    sfx("err"); messagebox.showwarning("Not Enough Coins", f"Need {c:,} ¤ for {name}!"); return
+                prof["coins"] -= c; prof[k] = True
+                if k == "upg_graze": prof["magnet"] = True
+                save_prof(prof); sfx("win"); w.destroy(); open_shop()
+            tk.Button(ur, text="✅ INSTALLED" if owned else f"Buy ({ucost:,} ¤)", bg="#16A34A" if owned else "#0284C7", fg="white", font=("Sans", 7, "bold"), relief="flat", padx=8, pady=2, command=buy_upg).pack(side="right")
         pbar = tk.Frame(w, bg="#111827", padx=10, pady=8, highlightbackground="#5865F2", highlightthickness=1)
         pbar.pack(fill="x", padx=14, pady=(0, 8))
         tk.Label(pbar, text="🎟️ PROMO CODE (Get secret codes in our Discord!)", font=("Sans", 8, "bold"), fg="#A5B4FC", bg="#111827", anchor="w").pack(fill="x")
@@ -1859,9 +1962,23 @@ def launch_game():
     haz, bullets, e_shots, drops, parts = list(), list(), list(), list(), list()
     boss = dict(active=False, x=290, vx=3.2, hp=0, max_hp=100, w=160)
     def set_banner(msg): st.update(banner=msg); root.after(2400, lambda: st.update(banner=""))
+    run_modded = any(m.get("enabled") for m in ACTIVE_MODS)
+    run_t0 = time.time()
     def trigger_victory(v_title, bonus_c):
         if not st.get("alive"): return
         st.update(alive=False)
+        el = max(0.01, time.time() - run_t0)
+        mm, ss = int(el // 60), el % 60
+        t_str = f"{mm:02d}:{ss:05.2f}s"
+        tot_c = bonus_c + (st.get("score", 0) // 10)
+        if not run_modded:
+            prof["coins"] = prof.get("coins", 0) + tot_c
+            if not run_modded and st.get("score", 0) > prof.get("best", 0): prof["best"] = st.get("score", 0)
+            inc_stat("coins_earned", tot_c); save_prof(prof)
+        sfx("win")
+        mod_note = "\n[🧩 MODDED RUN — Score/Coins Not Ranked]" if run_modded else f"\nVictory Reward: +{fmt_n(tot_c)} Cyber Coins (¤)!"
+        messagebox.showinfo(f"🏆 {v_title}", f"🎉 CONGRATULATIONS, @{prof.get('user', 'Pilot')}!\n\nMode Completed: {v_title}\n⏱️ Speedrun Clear Time: {t_str}\nFinal Score: {fmt_n(st.get('score', 0))} pts{mod_note}")
+        show_main_menu(); return
         tot_c = bonus_c + (st.get("score", 0) // 10)
         prof["coins"] = prof.get("coins", 0) + tot_c
         if st.get("score", 0) > prof.get("best", 0): prof["best"] = st.get("score", 0)
@@ -1964,8 +2081,9 @@ def launch_game():
         ox_s = random.randint(-4, 4) if st.get("shake") > 0 else 0
         if st.get("shake") > 0: st.update(shake=st.get("shake")-1)
         fever = (st.get("combo", 1) >= 10)
-        for bx_i, bh in ((20, 140), (75, 210), (140, 115), (410, 185), (475, 130), (525, 225)):
-            cv.create_rectangle(bx_i+ox_s, 690-bh, bx_i+38+ox_s, 690, fill="#0B1120", outline="#1E293B")
+        if not prof.get("low_q"):
+            for bx_i, bh in ((20, 140), (75, 210), (140, 115), (410, 185), (475, 130), (525, 225)):
+                cv.create_rectangle(bx_i+ox_s, 690-bh, bx_i+38+ox_s, 690, fill="#0B1120", outline="#1E293B")
         if st.get("mode") == "GLITCH":
             ox_s += random.choice((-3, -1, 0, 1, 3))
             for gy in range(0, 690, 28):
@@ -2040,7 +2158,7 @@ def launch_game():
             if t % rate == 0 and not boss.get("active"):
                 iw = (t % (rate*4) == 0); w = random.randint(85, 130) if iw else random.randint(38, 82); hp = 999 if iw else (2 if w > 62 else 1)
                 haz.append(dict(x=random.randint(16, 564-w), y=-28, w=w, hp=hp, spd=(random.uniform(6.8, 10.8) if m=="HARDCORE" else random.uniform(4.8, 8.2))+st.get("score")/700.0, wall=iw)); haz[-1].update(zig=(not iw and random.random() < 0.32), vx=random.choice((-3.4, 3.4)), grazed=False)
-            if t % (55 if m=="CHAOS" else 110) == 0: drops.append(dict(x=random.randint(30, 550), y=-20, kind=random.choice(("COIN", "COIN", "COIN", "SHIELD", "RAPID", "SARDINE"))))
+            if t % (55 if m=="CHAOS" else 110) == 0: drops.append(dict(x=random.randint(30, 550), y=-20, kind=random.choice(("COIN", "COIN", "COIN", "SHIELD", "RAPID", "SARDINE", "GSARDINE"))))
             if m in ("CHAOS", "GLITCH") and t % (14 if m=="GLITCH" else 20) == 0: st.update(x=max(24, min(556, st.get("x")+random.randint(-18, 18))))
             if m == "GLITCH" and st.get("score", 0) >= 500 and "GLITCH_RUNNER" not in prof.get("achs", []):
                 prof.setdefault("achs", []).append("GLITCH_RUNNER"); prof["coins"] = prof.get("coins", 0) + 2000; inc_stat("coins_earned", 2000); save_prof(prof); sfx("win"); set_banner("👾 SECRET TROPHY UNLOCKED: GLITCH SURVIVOR (+2,000 ¤)!")
@@ -2111,13 +2229,15 @@ def launch_game():
             haz[:] = kh
             kd_list = list()
             for d in drops:
-                ny = d.get("y")+4.8; dx = d.get("x")+((px-d.get("x"))*0.09 if prof.get("magnet") else 0); d.update(y=ny, x=dx); dk = d.get("kind")
+                ny = d.get("y")+4.8; dx = d.get("x")+((px-d.get("x"))*0.09 if (prof.get("magnet") or st.get("mod_magnet")) else 0); d.update(y=ny, x=dx); dk = d.get("kind")
                 cv.create_oval(dx-12+ox_s, ny-12, dx+12+ox_s, ny+12, fill="#10B981" if dk=="SARDINE" else ("#FACC15" if dk=="COIN" else ("#38BDF8" if dk=="SHIELD" else "#A855F7")), outline="#A7F3D0" if dk=="SARDINE" else "white", width=2)
                 cv.create_text(dx+ox_s, ny, text="🐟" if dk=="SARDINE" else ("¤" if dk=="COIN" else ("🛡️" if dk=="SHIELD" else "★")), font=("Sans", 9))
                 if abs(dx-px) < 28 and 595 < ny < 640:
                     sfx("win")
                     if dk == "SARDINE":
                         prof["coins"] = prof.get("coins", 0) + 500; prof["tux_mad"] = False; inc_stat("coins_earned", 500); save_prof(prof); add_xp(150); set_banner("🐟 COSMIC SARDINE! +500 ¤ & TUX CALMED!")
+                    elif dk == "GSARDINE":
+                        prof["coins"] = prof.get("coins", 0) + 1000; prof["tux_mad"] = False; st.update(rapid=240, shield=240); inc_stat("coins_earned", 1000); save_prof(prof); add_xp(300); set_banner("👑🐟 GOLDEN SARDINE! F12 OVERCLOCKED! +1,000 ¤!")
                     elif dk == "COIN":
                         base_c = 38 if prof.get("gold_ship") else 25
                         earned_c = base_c * (2 if st.get("combo", 1) >= 10 else 1); inc_stat("coins_earned", earned_c); prof.update(coins=prof.get("coins")+earned_c); save_prof(prof); add_xp(50)
@@ -2145,13 +2265,16 @@ def launch_game():
                 cv.create_line(px-15+ox_s, 597, px+15+ox_s, 597, fill="white", width=4)
                 cv.create_oval(px-3+ox_s, 573, px+4+ox_s, 580, fill="white", outline="")
             if st.get("shield") > 0: cv.create_oval(px-26+ox_s, 590, px+26+ox_s, 644, outline="#38BDF8", width=2)
-        kp = list()
-        for pt in parts:
-            pt.update(x=pt.get("x")+pt.get("vx"), y=pt.get("y")+pt.get("vy"), life=pt.get("life")-1)
-            if pt.get("life") > 0:
-                kp.append(pt)
-                cv.create_oval(pt.get("x")-2, pt.get("y")-2, pt.get("x")+2, pt.get("y")+2, fill=pt.get("col"), outline="")
-        parts[:] = kp
+        if prof.get("low_q"):
+            parts.clear()
+        else:
+            kp = list()
+            for pt in parts[-110:]:
+                pt.update(x=pt.get("x")+pt.get("vx"), y=pt.get("y")+pt.get("vy"), life=pt.get("life")-1)
+                if pt.get("life") > 0:
+                    kp.append(pt)
+                    cv.create_oval(pt.get("x")-2, pt.get("y")-2, pt.get("x")+2, pt.get("y")+2, fill=pt.get("col"), outline="")
+            parts[:] = kp
         lvl, xpi = 1 + (prof.get("xp") // 250), prof.get("xp") % 250
         hp_s = "∞" if (m=="ZEN" or prof.get("god")) else str(st.get("lives"))
         em_s = "∞" if (m=="RUSH" or prof.get("god")) else str(st.get("emp"))
@@ -2214,6 +2337,14 @@ def start_wizard(upd=False):
             sl = tk.Label(bx, text=sb['msg'], font=('Monospace',9), fg='#FACC15', bg='#040711', wraplength=410, justify='left', anchor='w'); sl.pack(fill='x', pady=(0,8))
             tk.Button(bx, text='🔄 Re-Test GitHub', bg='#1E293B', fg='#38BDF8', relief='flat', command=lambda: ping(sl)).pack(anchor='w')
             if sb['ok'] is None: root.after(150, lambda: ping(sl))
+            qf = tk.Frame(body, bg='#040711', highlightbackground='#1E293B', highlightthickness=1, padx=10, pady=8)
+            qf.pack(fill='x', padx=16, pady=(8, 0))
+            tk.Label(qf, text='🎮 Graphics Preset (Change anytime in Settings):', font=('Sans', 8, 'bold'), fg='#38BDF8', bg='#040711').pack(anchor='w', pady=(0, 4))
+            qrow = tk.Frame(qf, bg='#040711'); qrow.pack(fill='x')
+            def set_wq(lq):
+                prof['low_q'] = lq; save_prof(prof); sfx('coin'); draw()
+            tk.Button(qrow, text='✨ High Quality (All Effects)', bg='#16A34A' if not prof.get('low_q') else '#1E293B', fg='white', font=('Sans', 8, 'bold'), relief='flat', padx=8, pady=3, command=lambda: set_wq(False)).pack(side='left', padx=(0, 6))
+            tk.Button(qrow, text='⚡ Low Quality (FPS Boost)', bg='#0284C7' if prof.get('low_q') else '#1E293B', fg='white', font=('Sans', 8, 'bold'), relief='flat', padx=8, pady=3, command=lambda: set_wq(True)).pack(side='left')
         elif st_i == 1:
             tk.Label(body, text='Tallinn Kernel Pact & Cleanup', font=('Monospace',12,'bold'), fg='#38BDF8', bg='#090D16', anchor='w').pack(fill='x', padx=16, pady=(16,6))
             tk.Label(body, text='1. Tux & Suica Penguin are Supreme Co-Captains.\n2. Do NOT poke Tux, Suica, Vista, or Bonzi 5+ times.\n3. Windows stays frozen at v2.3.5; macOS = €59.2 Quintillion.', font=('Monospace',8), fg='#CBD5E1', bg='#040711', justify='left', anchor='w', padx=10, pady=10).pack(fill='x', padx=16, pady=6)
