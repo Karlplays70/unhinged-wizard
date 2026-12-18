@@ -3,8 +3,8 @@
 **Unhinged Wizard: Neon Cyber-Dodge!** is a free, fast-paced retro-cyberpunk arcade shooter and 2004 setup-wizard parody built in pure Python for Linux.
 
 * **Play / Download on itch.io:** https://itch.io
-* **Official Website & Changelog:** Your Google Site link
-* **Join the Official Discord (`#modding`, `#promo-codes`, `#high-scores`):** Your Discord invite link
+* **Official Website & Changelog:** https://google.com
+* **Join the Official Discord (`#modding`, `#promo-codes`, `#high-scores`):** See our itch.io page (`karlplays70.itch.io/neon-cyber-dodge`) for the active Discord invite!
 
 ---
 
