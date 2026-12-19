@@ -1,98 +1,147 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>⚡ NEON CYBER-DODGE — Mobile Lite</title>
-<style>
-  body { margin:0; background:#090D16; color:#E2E8F0; font-family:monospace; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
-  .bar { width:100%; max-width:540px; background:#0F172A; padding:6px 8px; box-sizing:border-box; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; border:1px solid #1E293B; }
-  button { background:#1E293B; color:white; border:none; padding:6px 8px; font-family:monospace; font-weight:bold; cursor:pointer; border-radius:4px; }
-  .act { background:#7C3AED; } .lck { background:#0B1120; color:#475569; cursor:not-allowed; }
-  canvas { width:100%; max-width:540px; height:auto; border:1px solid #1E293B; background:#090D16; display:block; touch-action:none; cursor:crosshair; }
-  .tpad { width:100%; max-width:540px; display:flex; gap:6px; padding:8px; box-sizing:border-box; background:#0F172A; border:1px solid #1E293B; }
-  .tpad button { flex:1; padding:16px 0; font-size:14px; touch-action:none; user-select:none; }
-</style>
-</head>
-<body>
-<div class="bar"><span style="color:#38BDF8;font-weight:bold;">⚡ CYBER-DODGE MOBILE</span><div><button onclick="buyLaser()" style="background:#D97706;">+1⚡(50)</button> <button onclick="toggleMute()" id="mutebtn">🔊</button> <button onclick="togglePad()" id="padbtn">🎮</button> <button onclick="togglePause()" id="pausebtn" style="background:#2563EB;">⏸️</button></div></div>
-<div class="bar" style="background:#1E293B;"><div><button class="act" onclick="setMode('CLASSIC',this)">⚡Classic</button> <button onclick="setMode('RUSH',this)">🔥Rush</button> <button class="lck" onclick="alert('Desktop only!')">🔒Hard</button> <button class="lck" onclick="alert('Desktop only!')">🔒Mirror</button> <button class="lck" onclick="alert('Desktop only!')">🔒Chaos</button></div><span id="tux" style="color:#38BDF8;font-size:11px;">🐧 Lite 60FPS</span></div>
-<canvas id="cv" width="540" height="500"></canvas>
-<div class="tpad" id="tpad"><button ontouchstart="keys['ArrowLeft']=true" ontouchend="keys['ArrowLeft']=false" onmousedown="keys['ArrowLeft']=true" onmouseup="keys['ArrowLeft']=false">◀ LEFT</button><button style="background:#0284C7;" onclick="fireLaser()">⚡ LASER</button><button style="background:#D97706;" onclick="shoot()">🔥 SHOOT</button><button ontouchstart="keys['ArrowRight']=true" ontouchend="keys['ArrowRight']=false" onmousedown="keys['ArrowRight']=true" onmouseup="keys['ArrowRight']=false">RIGHT ▶</button></div>
-<script>
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), tux = document.getElementById('tux');
-let ac = null, muted = false, paused = false, showPad = true;
-function buzz(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } catch(e){} }
-function tone(f, d, t='sine', v=0.08) {
-  if (muted) return;
-  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-  const o = ac.createOscillator(), g = ac.createGain(); o.type = t; o.frequency.value = f;
-  g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
-  o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+<!DOCTYPE html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'><title>Neon Cyber-Dodge v4.7.0</title><style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:monospace,sans-serif}
+body{background:#040711;color:#e2e8f0;display:flex;justify-content:center;align-items:center;min-height:100vh}
+#app{width:630px;height:500px;background:#070b19;border:2px solid #1e293b;border-radius:8px;overflow:hidden;position:relative}
+.hid{display:none!important}
+#wiz{width:100%;height:100%;background:#ECE9D8;color:#111;display:flex;flex-direction:column}
+.wtop{background:linear-gradient(90deg,#0A246A,#A6CAF0);color:#fff;padding:6px 12px;font-weight:bold;font-size:12px}
+.wmain{flex:1;display:flex}.wside{width:150px;background:#1E3A8A;color:#fff;padding:20px 10px;text-align:center}
+.wbody{flex:1;padding:18px;font-size:13px}.wfoot{height:48px;border-top:2px solid #ACA899;padding:8px 14px;display:flex;justify-content:flex-end;gap:8px;position:relative}
+.wbtn{background:#ECE9D8;border:2px outset #fff;padding:4px 14px;cursor:pointer;font-weight:bold}
+#ban{height:52px;background:#090e1f;border-bottom:2px solid #38bdf8;display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.pill{border:none;border-radius:4px;padding:5px 9px;font-weight:bold;font-size:11px;cursor:pointer;color:#fff}
+#deck{display:grid;grid-template-columns:255px 1fr;gap:10px;padding:10px;height:448px}
+.bay{background:#0b1120;border:1px solid #1e293b;border-radius:6px;padding:10px;display:flex;flex-direction:column}
+.bmid{border-color:#38bdf8}.pcard{background:#111827;border:1px solid #334155;border-radius:6px;padding:8px;margin-bottom:8px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:4px 0}
+.tab{background:#1e293b;color:#94a3b8;border:none;padding:5px 2px;border-radius:4px;font-size:10px;font-weight:bold;cursor:pointer}
+.tab.act{background:#0284c7;color:#fff}
+#stage{flex:1;background:#060913;border:1px solid #1e293b;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px;cursor:pointer;user-select:none}
+#face{font-size:52px;margin-top:4px}#msg{background:#1e293b;border:1px solid #38bdf8;border-radius:5px;padding:8px;font-size:11px;font-weight:bold;text-align:center;width:100%;color:#e0f2fe;min-height:54px;display:flex;align-items:center;justify-content:center}
+.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
+.mbtn{background:#1e293b;color:#94a3b8;border:none;padding:6px 2px;font-size:10px;font-weight:bold;border-radius:4px;cursor:pointer}
+.mbtn.act{background:#0284c7;color:#fff}
+#lbtn{background:#16a34a;color:#fff;border:none;border-radius:6px;padding:12px;font-size:14px;font-weight:bold;cursor:pointer;margin-bottom:8px}
+.sbox{background:#070b19;border:1px solid #1e293b;border-radius:6px;padding:7px;flex:1;overflow-y:auto}
+.sitem{display:flex;justify-content:space-between;align-items:center;background:#1e293b;padding:5px 7px;border-radius:4px;margin-bottom:4px;font-size:11px}
+#chat-modal{position:absolute;inset:52px 10px 10px 10px;background:#0b1120;border:2px solid #38bdf8;border-radius:8px;padding:12px;display:flex;flex-direction:column;z-index:50;box-shadow:0 0 30px rgba(0,0,0,0.85)}
+#gview{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;background:#040711}
+#ghud{width:100%;height:38px;background:#0b1120;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #1e293b}
+#bsod{position:absolute;inset:0;background:#0000AA;color:#fff;padding:36px;z-index:99;display:flex;flex-direction:column;justify-content:center}
+
+@media(max-width:650px){
+  #app{width:100vw!important;height:100dvh!important;border:none;border-radius:0}
+  #deck{grid-template-columns:1fr!important;overflow-y:auto;height:calc(100dvh - 52px)!important}
+  #cv{width:100%!important;height:auto!important;max-height:calc(100dvh - 108px)}
 }
-function toggleMute() { muted = !muted; document.getElementById('mutebtn').textContent = muted ? '🔇' : '🔊'; }
-function togglePad() { showPad = !showPad; document.getElementById('tpad').style.display = showPad ? 'flex' : 'none'; }
-function togglePause(force) {
-  if (!st.alive) return;
-  paused = (typeof force === 'boolean') ? force : !paused;
-  document.getElementById('pausebtn').textContent = paused ? '▶️' : '⏸️';
-}
-document.addEventListener('visibilitychange', () => { if (document.hidden && st.alive) togglePause(true); });
-let st = { mode:'CLASSIC', x:270, score:0, combo:1, coins:+(localStorage.ncd_coins||150), lives:3, emp:3, lt:0, lx:270, ly:0, alive:true, tick:0 };
-let haz=[], bul=[], orbs=[]; const keys = {};
-function shoot() { if(st.alive && !paused && bul.length < 16){ bul.push({x:st.x-10,y:430},{x:st.x+10,y:430}); tone(950,0.04,'sine',0.04); } }
-window.addEventListener('keydown', e => { keys[e.code]=true; if(e.code==='Space'){e.preventDefault();fireLaser();} if(e.code==='KeyP'||e.code==='Escape')togglePause(); if(e.code==='KeyM')toggleMute(); if(e.code==='KeyW'||e.code==='ArrowUp')shoot(); if(e.code==='KeyB')buyLaser(); if(e.code==='KeyR'&&!st.alive)setMode(st.mode); });
-window.addEventListener('keyup', e => { keys[e.code]=false; });
-function pointerAct(cx) {
-  if (!st.alive) { setMode(st.mode); return; }
-  if (paused) { togglePause(false); return; }
-  const r = cv.getBoundingClientRect(); st.x = Math.max(24, Math.min(516, ((cx - r.left)/r.width)*540)); shoot();
-}
-cv.addEventListener('mousedown', e => { if(e.button===2) fireLaser(); else pointerAct(e.clientX); });
-cv.addEventListener('contextmenu', e => { e.preventDefault(); fireLaser(); });
-cv.addEventListener('touchstart', e => { e.preventDefault(); if(e.touches.length) pointerAct(e.touches.clientX); }, {passive:false});
-cv.addEventListener('touchmove', e => { e.preventDefault(); if(e.touches.length) pointerAct(e.touches.clientX); }, {passive:false});
-function buyLaser() { if(!paused && st.coins>=50){ st.coins-=50; st.emp++; localStorage.ncd_coins=st.coins; tux.textContent='🐧 +1 Laser!'; tone(880,0.1); } else tone(180,0.2,'sawtooth'); }
-function setMode(m, btn) {
-  if(btn){ document.querySelectorAll('.bar button').forEach(b=>b.classList.remove('act')); btn.classList.add('act'); }
-  paused = false; document.getElementById('pausebtn').textContent = '⏸️';
-  haz=[]; bul=[]; orbs=[]; Object.assign(st, { mode:m, x:270, score:0, combo:1, lives:3, emp:m==='RUSH'?999:3, lt:0, alive:true, tick:0 }); tux.textContent='🐧 Lite 60FPS';
-}
-function fireLaser() {
-  if (!st.alive || paused || st.emp <= 0) return;
-  tone(720, 0.12, 'square'); buzz(30); let lx = st.x, stopY = 0, hits = 0;
-  haz.forEach(h => { if (h.wall && lx >= h.x-8 && lx <= h.x+h.w+8) stopY = Math.max(stopY, h.y+20); });
-  haz = haz.filter(h => { if (!h.wall && h.y >= stopY && lx >= h.x-20 && lx <= h.x+h.w+20) { hits++; return false; } return true; });
-  if (st.mode !== 'RUSH') st.emp--;
-  st.lt = 7; st.lx = lx; st.ly = stopY;
-  if (hits) { st.combo += hits; st.score += hits*30*st.combo; st.coins += hits*10; localStorage.ncd_coins=st.coins; tux.textContent=`🐧 x${st.combo}!`; }
-}
-function loop() {
-  ctx.fillStyle='#090D16'; ctx.fillRect(0,0,540,500);
-  if (st.alive && !paused) {
-    st.tick++;
-    if (keys['ArrowLeft'] || keys['KeyA']) st.x -= 8;
-    if (keys['ArrowRight'] || keys['KeyD']) st.x += 8;
-    st.x = Math.max(24, Math.min(516, st.x));
-    let rate = st.mode==='RUSH' ? 10 : 21;
-    if (st.tick % rate === 0 && haz.length < 18) { let wall = (st.tick % (rate*4) === 0), w = wall ? 90 : 50; haz.push({x:20+Math.random()*(500-w), y:-25, w, spd:4.5+st.score/1100, wall}); }
-    if (st.tick % 95 === 0 && orbs.length < 4) orbs.push({x:30+Math.random()*480, y:-20});
-    bul = bul.filter(b => { b.y -= 14; let hit = false; haz = haz.filter(h => { if (b.x>=h.x && b.x<=h.x+h.w && b.y>=h.y && b.y<=h.y+20) { hit=true; if(!h.wall){ st.score+=20; st.coins+=5; localStorage.ncd_coins=st.coins; return false; } } return true; }); return !hit && b.y > 0; });
-    haz = haz.filter(h => { h.y += h.spd; if (st.x > h.x-14 && st.x < h.x+h.w+14 && h.y > 425 && h.y < 465) { tone(150,0.2,'sawtooth'); buzz(60); st.lives--; st.combo=1; tux.textContent='🐧 Ouch!'; if(st.lives<=0) st.alive=false; return false; } return h.y < 520; });
-    orbs = orbs.filter(o => { o.y += 4.2; if (Math.abs(o.x-st.x)<26 && o.y>425 && o.y<470) { st.coins+=25; st.score+=50; localStorage.ncd_coins=st.coins; tone(880,0.1); return false; } return o.y < 520; });
-    if (st.lt > 0) st.lt--;
+#tpad{display:none;width:100%;height:56px;background:#090e1f;border-top:1px solid #1e293b;grid-template-columns:1fr 1.6fr 1fr;gap:6px;padding:6px}
+@media(pointer:coarse),(max-width:650px){#tpad{display:grid}}
+.tbtn{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:6px;font-size:15px;font-weight:bold;touch-action:manipulation}
+</style></head><body><div id="app"><div id="menu"><div id="ban"><div><div style="color:#38bdf8;font-weight:bold;font-size:14px">⚡ NEON CYBER-DODGE v4.7.0</div><div style="font-size:10px;color:#64748b">ULTRA COCKPIT • Web Demo</div></div><div><button class="pill" style="background:#0284c7" onclick="toggleChat()">🐧 Tux Chat</button><button class="pill" style="background:#5865F2;margin-left:5px" onclick="openDC()">💬 Discord</button></div></div><div id="deck"><div class="bay"><div class="pcard"><div id="prk" style="color:#38bdf8;font-size:10px;font-weight:bold">ROOKIE</div><div style="font-size:15px;font-weight:bold">@WEBDEMO</div><div id="pst" style="color:#facc15;font-size:11px">LVL 1</div></div><div class="tabs"><button class="tab act" id="t-TUX" onclick="setCP('TUX')">🐧 Tux</button><button class="tab" id="t-SUICA" onclick="setCP('SUICA')">💳 Suica</button><button class="tab" id="t-VISTA" onclick="setCP('VISTA')">🪟 Vista</button><button class="tab" id="t-SANTA" onclick="setCP('SANTA')">🎅 Santa</button></div><div class="tabs'><button class="tab" id="t-CLIPPY" onclick="setCP('CLIPPY')">📎 Clippy</button><button class="tab" id="t-BONZI" onclick="setCP('BONZI')">🦍 Bonzi</button><button class="tab" id="t-BOT" onclick="setCP('BOT')">🤖 Bot</button><button class="tab" style="background:#0f766e;color:#fff" onclick="setMode('ZEN')">🧘 Zen</button></div><div id="stage" onclick="pokeCP()"><div id="face">🐧</div><div style="font-size:10px;color:#64748b">(Click Co-Pilot — do NOT annoy Tux!)</div><div id="msg">TUX: Click me!</div></div></div><div class="bay bmid"><div class="mrow"><button class="mbtn act" id="m-CLASSIC" onclick="setMode('CLASSIC')">CLASSIC</button><button class="mbtn" id="m-RUSH" onclick="setMode('RUSH')">BOSS RUSH</button><button class="mbtn" id="m-CHAOS" onclick="setMode('CHAOS')">CHAOS</button><button class="mbtn" id="m-MIRROR" onclick="setMode('MIRROR')">MIRROR</button><button class="mbtn" id="m-ZEN" onclick="setMode('ZEN')">🧘 ZEN</button></div><button id="lbtn" onclick="startGame()">► LAUNCH CLASSIC</button><div style="background:#111827;border:1px solid #5865F2;border-radius:6px;padding:7px;margin-bottom:7px"><div style="font-size:10px;color:#a5b4fc;margin-bottom:4px">🎟️ PROMO CODE (Find in Discord!)</div><div style="display:flex"><input id='pin' placeholder='Enter secret code...' style='flex:1;background:#1e293b;border:none;color:#fff;padding:5px;border-radius:4px;font-size:11px'><button class="pill" style="background:#5865F2;margin-left:5px" onclick="redeem()">Redeem</button></div></div><div class="sbox" id="slist"></div></div></div><div id="chat-modal" class="hid"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="color:#38bdf8;font-weight:bold;font-size:13px">🐧 TUX GLOBAL COMMS TERMINAL</span><button class="pill" style="background:#334155" onclick="toggleChat()">✖ Close</button></div><div id="chat-locked" class="hid" style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center"><div style="font-size:48px;margin-bottom:8px">🤬</div><div style="color:#ef4444;font-weight:bold;font-size:15px;margin-bottom:6px">TUX LOCKED YOUR COMMS!</div><div>You poked Tux too many times, so he disabled your Global Chat access!</div></div><div id="chat-live" style="flex:1;display:flex;flex-direction:column"><div id="clog" style="flex:1;background:#040711;border:1px solid #1e293b;border-radius:5px;padding:8px;font-size:12px;overflow-y:auto;line-height:1.5">Connecting to global channel...</div><div style="display:flex;margin-top:8px"><input id='cin' placeholder='Message global chat as @WEBDEMO...' onkeydown='if(event.key==="Enter")sendChat()' style='flex:1;background:#1e293b;border:none;color:#fff;padding:7px;border-radius:4px'><button class="pill" style="background:#2563eb;margin-left:6px" onclick="sendChat()">Send</button></div></div></div></div><div id="gview" class="hid"><div id="ghud"><button class="pill" style="background:#334155" onclick="endGame()">🏠 Cockpit</button><div id="hsc" style="color:#38bdf8;font-weight:bold">SCORE: 0</div><div id="hcn" style="color:#facc15;font-weight:bold">¤ 0</div><div id="hhp" style="color:#4ade80;font-weight:bold">❤️ 3 ★ 3</div></div><canvas id="cv" width="520" height="462" style="touch-action:none"></canvas><div id='tpad'><button class='tbtn' ontouchstart='mv=-1' ontouchend='mv=0'>◀</button><button class='tbtn' style='background:#0284c7' onclick='fireL()'>★ LASER</button><button class='tbtn' ontouchstart='mv=1' ontouchend='mv=0'>▶</button></div></div><div id="bsod" class="hid"><div style="background:#fff;color:#0000AA;padding:2px 10px;font-weight:bold;margin-bottom:16px;width:fit-content">TUX_RAGE_QUIT_EXCEPTION</div><p>RuntimeError: You poked an already furious Linux penguin! Tux terminated your browser session.</p><button class="wbtn" style="margin-top:24px;width:200px" onclick="recBSOD()">Reboot Cockpit</button></div></div><script>
+const TOPIC="karlplays70_ncd_live_v4";
+let chatOpen=false;
+function toggleChat(){
+  chatOpen=!chatOpen;
+  const m=document.getElementById("chat-modal");
+  m.classList.toggle("hid",!chatOpen);
+  if(chatOpen){
+    document.getElementById("chat-locked").classList.toggle("hid",!ST.tuxMad);
+    document.getElementById("chat-live").classList.toggle("hid",ST.tuxMad);
+    if(!ST.tuxMad)pollNet();
   }
-  ctx.fillStyle='#38BDF8'; bul.forEach(b => ctx.fillRect(b.x-2, b.y, 4, 12));
-  haz.forEach(h => { ctx.fillStyle = h.wall ? '#64748B' : '#EF4444'; ctx.fillRect(h.x, h.y, h.w, 20); });
-  ctx.fillStyle='#FACC15'; orbs.forEach(o => { ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI*2); ctx.fill(); });
-  if (st.lt > 0) { ctx.fillStyle='#0284C7'; ctx.fillRect(st.lx-11, st.ly, 22, 430-st.ly); ctx.fillStyle='#E0F2FE'; ctx.fillRect(st.lx-4, st.ly, 8, 430-st.ly); }
-  ctx.fillStyle='#38BDF8'; ctx.beginPath(); ctx.moveTo(st.x, 426); ctx.lineTo(st.x-18, 462); ctx.lineTo(st.x, 453); ctx.lineTo(st.x+18, 462); ctx.closePath(); ctx.fill();
-  ctx.fillStyle='white'; ctx.font='bold 13px monospace'; ctx.fillText(`SCORE:${st.score} (x${st.combo})`, 12, 24);
-  ctx.fillStyle='#FACC15'; ctx.fillText(`🪙${st.coins}`, 235, 24);
-  ctx.fillStyle='#4ADE80'; ctx.fillText(`❤️${st.lives} ⚡${st.mode==='RUSH'?'∞':st.emp}`, 405, 24);
-  if (paused) { ctx.fillStyle='rgba(15,23,42,0.88)'; ctx.fillRect(90, 170, 360, 150); ctx.strokeStyle='#38BDF8'; ctx.strokeRect(90, 170, 360, 150); ctx.fillStyle='#38BDF8'; ctx.font='bold 24px monospace'; ctx.fillText('PAUSED', 225, 225); ctx.fillStyle='white'; ctx.font='13px monospace'; ctx.fillText('Tap Screen or ▶️ to Resume', 170, 275); }
-  if (!st.alive) { ctx.fillStyle='#0F172A'; ctx.fillRect(85, 165, 370, 165); ctx.strokeStyle='#EF4444'; ctx.strokeRect(85, 165, 370, 165); ctx.fillStyle='#EF4444'; ctx.font='bold 23px monospace'; ctx.fillText('SYSTEM OVERLOAD', 165, 220); ctx.fillStyle='#38BDF8'; ctx.font='bold 13px monospace'; ctx.fillText('Tap Screen or Press R to Restart', 145, 280); }
-  requestAnimationFrame(loop);
 }
-loop();
+async function pollNet(){
+  if(!chatOpen||ST.tuxMad)return;
+  try{
+    const r=await fetch("https://"+"ntfy.sh/"+TOPIC+"/json?poll=1&since=6h");
+    const txt=await r.text();
+    const ls=txt.trim().split("\n").map(l=>{try{return JSON.parse(l).message||"";}catch(e){return "";}}).filter(m=>m&&!m.includes("[MOD_CLEAR")&&!m.includes("[REPORT]"));
+    const box=document.getElementById("clog");
+    box.innerHTML=ls.slice(-25).map(m=>`<div>${m.replace(/</g,"&lt;")}</div>`).join("")||"<div style='color:#64748b'>Connected! Say hi...</div>";
+    box.scrollTop=box.scrollHeight;
+  }catch(e){}
+}
+async function sendChat(){
+  const inp=document.getElementById("cin"),v=inp.value.trim();
+  if(!v)return; inp.value="";
+  const line="[@WEBDEMO]: "+v.slice(0,140);
+  const box=document.getElementById("clog");
+  box.innerHTML+=`<div>${line.replace(/</g,"&lt;")}</div>`;
+  box.scrollTop=box.scrollHeight;
+  try{await fetch("https://"+"ntfy.sh/"+TOPIC,{method:"POST",body:line});}catch(e){}
+}
+setInterval(()=>{if(chatOpen&&!ST.tuxMad)pollNet();},4500);
+
+const ST=JSON.parse(localStorage.getItem("ncd_v470")||'{"coins":0,"best":0,"xp":0,"mode":"CLASSIC","cp":"TUX","tuxMad":false,"used":[],"owned":{}}');
+const save=()=>localStorage.setItem("ncd_v470",JSON.stringify(ST));
+let actx=null;
+function beep(f,d,t="square"){try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type=t;o.frequency.value=f;g.gain.value=0.05;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);}catch(e){}}
+let pokes=ST.tuxMad?5:0,mp=0;
+const TIPS={SUICA:["*BEEP!* IC Card Valid!","*BEEP!* Tux & Suica rule!","*BEEP!* Free transit pass!"],VISTA:["VISTA: Allow unknown laser?","VISTA: RAM at 98%!","VISTA: Install Linux for +400% FPS!"],SANTA:["SANTA: Ho-Ho-Lasers ready!","SANTA: Zen Mode = infinite lives!","SANTA: Watch for Coal Tax!"],TUX:["TIP: Steel Walls block Lasers!","TIP: SPACE clears the whole lane!","TIP: Code DISCORD5000 = +5,000 ¤!"],CLIPPY:["CLIPPY: Press W to fire cannons!","CLIPPY: Save 50k for God Mode!","CLIPPY: Linux v4.7.0 rules!"],BONZI:["BONZI: Boss Rush = non-stop bosses!","BONZI: Golden Ship = +50% coins!","BONZI: Join our Discord!"],BOT:["TELEMETRY: Combo boosts coin drops.","ANALYSIS: Steel blocks lasers 100%.","STAT: 94% lose to Wave 1 Boss."]};
+function openDC(){const u="https://"+"discord.gg/sAzABHxbpp";navigator.clipboard&&navigator.clipboard.writeText(u);window.open(u,"_blank");alert("Discord invite copied: "+u+"\nUse code DISCORD5000 in Shop!");}
+function setCP(c){ST.cp=c;save();upd();}
+function setMode(m){ST.mode=m;save();upd();}
+function pokeCP(){
+  const c=ST.cp;
+  if(c==="BOT"){pokes++;beep(660,0.06);document.getElementById("msg").textContent="POKE #"+pokes+" LOGGED. "+TIPS.BOT[pokes%3];return;}
+  if(c==="TUX"&&ST.tuxMad){mp++;beep(130,0.18,"sawtooth");if(mp===1)document.getElementById("msg").textContent="I SAID NO MORE TIPS. LEAVE ME ALONE.";else if(mp===2)document.getElementById("msg").textContent="ONE MORE CLICK = CRASH!";else document.getElementById("bsod").classList.remove("hid");return;}
+  pokes++;
+  if(pokes<4){beep(520,0.07);document.getElementById("msg").textContent=TIPS[c][pokes%3];}
+  else if(pokes===4){beep(180,0.15);document.getElementById("msg").textContent="STOP POKING "+c+"! ONE MORE = DONE!";}
+  else{beep(120,0.25,"sawtooth");if(c==="TUX"){ST.tuxMad=true;save();}document.getElementById("face").textContent="🤬";document.getElementById("msg").textContent=c+" IS FURIOUS! NO MORE TIPS EVER!";}
+}
+function recBSOD(){document.getElementById("bsod").classList.add("hid");mp=0;upd();}
+const ITEMS=[["twin","⚡ Twin Plasma Cannons",2500],["dash","💨 Hyper Phase-Dash",2000],["mag","🧲 Graze Coin Magnet",1500],["rainbow","🌈 Rainbow Ship",5000],["gold","💛 Golden Ship",15000],["lasers","★ 6x Start Lasers",3000],["god","👑 Infinite God Mode",50000]];
+function redeem(){
+  const c=document.getElementById("pin").value.trim().toUpperCase(),C={DISCORD5000:5000,TALLINN2026:2500,TUXSURVIVOR:1500,MAIASPOKK:1500};
+  if(!C[c])return alert("Invalid code! Join Discord for active codes.");
+  if(ST.used.includes(c))return alert("Already redeemed!");
+  ST.used.push(c);ST.coins+=C[c];save();beep(880,0.15);alert("🎉 Redeemed "+c+"! +"+C[c]+" ¤!");document.getElementById("pin").value="";upd();
+}
+function buy(k,pr){if(ST.owned[k])return;if(ST.coins<pr)return alert("Need "+pr+" ¤!");ST.coins-=pr;ST.owned[k]=true;save();beep(880,0.12);upd();}
+function upd(){
+  const lvl=1+Math.floor(ST.xp/250),rk=["ROOKIE","NEON STRIKER","CYBER ACE","VOID VANGUARD","OVERLORD"];
+  document.getElementById("prk").textContent=rk[Math.min(4,Math.floor((lvl-1)/2))];
+  document.getElementById("pst").textContent=`LVL ${lvl} • ¤ ${ST.coins} • BEST #${ST.best}`;
+  ["TUX","SUICA","VISTA","SANTA","CLIPPY","BONZI","BOT"].forEach(x=>document.getElementById("t-"+x).classList.toggle("act",ST.cp===x));
+  ["CLASSIC","RUSH","CHAOS","MIRROR","ZEN"].forEach(x=>document.getElementById("m-"+x).classList.toggle("act",ST.mode===x));
+  document.getElementById("lbtn").textContent="► LAUNCH "+ST.mode;
+  const f={TUX:ST.tuxMad?"🤬":"🐧",SUICA:"🐧💳",VISTA:"🪟",SANTA:"🎅",CLIPPY:"📎",BONZI:"🦍",BOT:"🤖"};document.getElementById("face").textContent=f[ST.cp];
+  document.getElementById("msg").textContent=(ST.cp==="TUX"&&ST.tuxMad)?"TUX IS FURIOUS. DO NOT POKE.":TIPS[ST.cp];
+  document.getElementById("slist").innerHTML=ITEMS.map(([k,n,p])=>`<div class='sitem'><span>${n}</span><button class='pill' style='background:${ST.owned[k]?"#16a34a":"#d97706"}' onclick='buy("${k}",${p})'>${ST.owned[k]?"OWNED":p+"¤"}</button></div>`).join("");
+}
+let lid=null,keys={},gs={};
+let mv=0,touching=false;
+const cvEl=document.getElementById("cv");
+function setTX(e){const r=cvEl.getBoundingClientRect(),cx=(e.touches?e.touches.item(0).clientX:e.clientX)-r.left;const iv=(ST.mode==="MIRROR")?-1:1;const tx=(cx/r.width)*520;gs.x=iv===1?tx:(520-tx);}
+cvEl.addEventListener("touchstart",e=>{e.preventDefault();touching=true;setTX(e);},{passive:false});
+cvEl.addEventListener("touchmove",e=>{e.preventDefault();if(touching)setTX(e);},{passive:false});
+cvEl.addEventListener("touchend",()=>{touching=false;});
+
+window.onkeydown=e=>{if(document.activeElement&&document.activeElement.tagName==="INPUT")return;keys[e.key.toLowerCase()]=true;if(e.key===" "&&lid)fireL();};
+window.onkeyup=e=>{keys[e.key.toLowerCase()]=false;};
+function startGame(){document.getElementById("menu").classList.add("hid");document.getElementById("gview").classList.remove("hid");gs={x:260,score:0,hp:(ST.owned.god||ST.mode==="ZEN")?999:3,emp:ST.owned.god?999:(ST.owned.lasers?6:3),haz:[],bul:[],lt:0,tk:0};if(lid)clearInterval(lid);lid=setInterval(tick,22);}
+function endGame(){clearInterval(lid);lid=null;document.getElementById("gview").classList.add("hid");document.getElementById("menu").classList.remove("hid");upd();}
+function fireL(){if(gs.emp<=0)return;gs.emp--;gs.lt=8;beep(920,0.12);gs.haz=gs.haz.filter(h=>h.st||Math.abs(h.x-gs.x)>26);}
+function tick(){
+  const cv=document.getElementById("cv"),cx=cv.getContext("2d");gs.tk++;gs.score+=(ST.mode==="CHAOS"?3:1);
+  const iv=(ST.mode==="MIRROR")?-1:1;
+  if(mv===-1||keys["a"]||keys["arrowleft"])gs.x-=7*iv;if(mv===1||keys["d"]||keys["arrowright"])gs.x+=7*iv;gs.x=Math.max(24,Math.min(496,gs.x));
+  if((touching||keys["w"]||keys["arrowup"]||keys["z"])&&gs.tk%6===0){if(ST.owned.twin){gs.bul.push({x:gs.x-8,y:410},{x:gs.x+8,y:410});}else{gs.bul.push({x:gs.x,y:410});}beep(740,0.03);}
+  if(gs.tk%(ST.mode==="CHAOS"?12:20)===0){const r=Math.random();gs.haz.push({x:30+Math.random()*460,y:-20,vy:4+gs.score/600,cn:r<0.22,st:r>=0.22&&r<0.42});}
+  cx.fillStyle="#040711";cx.fillRect(0,0,520,462);
+  if(gs.lt>0){gs.lt--;cx.fillStyle="#38bdf8";cx.fillRect(gs.x-10,0,20,430);}
+  gs.bul.forEach(b=>{b.y-=12;cx.fillStyle="#facc15";cx.fillRect(b.x-2,b.y,4,12);});gs.bul=gs.bul.filter(b=>b.y>0);
+  gs.haz.forEach(h=>{
+    h.y+=h.vy;cx.fillStyle=h.cn?"#facc15":(h.st?"#94a3b8":"#ef4444");cx.beginPath();cx.arc(h.x,h.y,h.cn?9:14,0,Math.PI*2);cx.fill();
+    gs.bul.forEach((b,bi)=>{if(!h.cn&&!h.st&&Math.hypot(b.x-h.x,b.y-h.y)<18){h.y=999;gs.bul.splice(bi,1);gs.score+=50;beep(300,0.05);}});
+    if(Math.hypot(h.x-gs.x,h.y-430)<22){h.y=999;if(ST.owned.mag&&h.cn&&Math.hypot(h.x-gs.x,h.y-430)<130){h.x+=(gs.x-h.x)*0.1;}if(h.cn){ST.coins+=(ST.owned.gold?30:20);save();beep(880,0.06);}else{gs.hp--;beep(130,0.2,"sawtooth");if(gs.hp<=0){if(gs.score>ST.best)ST.best=gs.score;ST.xp+=Math.floor(gs.score/5);save();alert("SYSTEM OVERLOAD! Score: "+gs.score);endGame();}}}
+  });
+  gs.haz=gs.haz.filter(h=>h.y<480);
+  cx.fillStyle=ST.owned.rainbow?`hsl(${(gs.tk*12)%360},90%,60%)`:(ST.owned.gold?"#facc15":"#38bdf8");
+  cx.beginPath();cx.moveTo(gs.x,412);cx.lineTo(gs.x-18,446);cx.lineTo(gs.x+18,446);cx.closePath();cx.fill();
+  document.getElementById("hsc").textContent="SCORE: "+gs.score;document.getElementById("hcn").textContent="¤ "+ST.coins;
+  document.getElementById("hhp").textContent=`❤️ ${gs.hp>900?"∞":gs.hp} ★ ${gs.emp>900?"∞":gs.emp}`;
+}
+upd();
 </script></body></html>
