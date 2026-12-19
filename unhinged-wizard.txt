@@ -17,7 +17,7 @@ if sys.platform.startswith("win"):
     sys.exit(0)
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "4.7.0-RC4"
+VERSION = "4.7.0-RC5"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -281,8 +281,30 @@ def tlog(tag, msg):
 
 tlog("BOOT", f"Neon Cyber-Dodge v{VERSION} initialized | User={os.path.basename(CUR_F)}")
 
+NCD_SERVER_URL = os.environ.get("NCD_SERVER_URL", "http://localhost:8765").rstrip("/")
+def get_srv_url(): return (prof.get("server_url") or NCD_SERVER_URL).rstrip("/")
+def cloud_sync_prof(d):
+    import threading, urllib.request
+    if not d or d.get("user") in ("Pilot", "Player", "", None): return
+    def _run():
+        try:
+            req = urllib.request.Request(get_srv_url() + "/auth", data=json.dumps({"user": d["user"], "pw": d.get("pw", "1234"), "prof": d}).encode(), headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=0.8) as r:
+                res = json.loads(r.read().decode())
+            if res.get("ok") and not res.get("created"):
+                req2 = urllib.request.Request(get_srv_url() + "/sync", data=json.dumps({"user": d["user"], "pw": d.get("pw", "1234"), "prof": d}).encode(), headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req2, timeout=0.8) as r2:
+                    res2 = json.loads(r2.read().decode())
+                if res2.get("ok") and isinstance(res2.get("prof"), dict):
+                    d.update(res2["prof"])
+                    json.dump(d, open(user_path(d["user"]), "w"))
+        except Exception:
+            pass
+    threading.Thread(target=_run, daemon=True).start()
+
 def save_prof(d):
     d.update(last_seen=int(time.time()))
+    cloud_sync_prof(d)
     json.dump(d, open(user_path(d.get("user", "Guest")), "w"))
     open(CUR_F, "w").write(d.get("user", "Guest"))
     tlog("SAVE", f"user={d.get('user')} coins={d.get('coins')} xp={d.get('xp')} best={d.get('best')} track={d.get('track')}")
@@ -826,6 +848,24 @@ def show_main_menu():
             w.destroy()
             root.after(80, lambda: (_ for _ in ()).throw(RuntimeError("ULTRA HIGH QUALITY (16K PATH-TRACING): Your GPU melted into Kalev Maiaspokk chocolate! (0x600HIGHQ)")))
         tk.Button(qf_s, text="🔥 ULTRA HIGH QUALITY", bg="#DC2626", fg="white", font=("Sans", 8, "bold"), relief="flat", padx=8, pady=2, command=ultra_boom).pack(side="left", padx=2)
+        sf_s = tk.Frame(w, bg="#0B1120"); sf_s.pack(pady=(6, 2))
+        st_srv = tk.Label(sf_s, text="🌐 Cloud Node: Checking...", font=("Monospace", 8, "bold"), fg="#FACC15", bg="#0B1120")
+        st_srv.pack(side="left", padx=(0, 6))
+        def chk_srv():
+            import urllib.request
+            try:
+                with urllib.request.urlopen(get_srv_url() + "/ping", timeout=0.6) as r:
+                    d = json.loads(r.read().decode())
+                if st_srv.winfo_exists(): st_srv.config(text=f"🟢 {d.get('server','Online')} ({get_srv_url()})", fg="#4ADE80")
+            except Exception:
+                if st_srv.winfo_exists(): st_srv.config(text=f"🟡 Offline / Local-Only ({get_srv_url()})", fg="#FACC15")
+        root.after(60, chk_srv)
+        def set_srv_url():
+            u = simpledialog.askstring("🌐 Hybrid Account Server URL", "Enter Account Server URL (default: http://localhost:8765):", initialvalue=get_srv_url(), parent=w)
+            if u is not None:
+                prof["server_url"] = u.strip() or "http://localhost:8765"
+                save_prof(prof); chk_srv()
+        tk.Button(sf_s, text="⚙️ Set URL", bg="#1E293B", fg="#38BDF8", font=("Sans", 7, "bold"), relief="flat", padx=6, pady=2, command=set_srv_url).pack(side="left")
         mv = tk.BooleanVar(value=prof.get("music_on", True))
         tk.Checkbutton(w, text="♪ Menu Anthems", variable=mv, command=lambda: (prof.update(music_on=mv.get()), save_prof(prof), play_bgm() if mv.get() else (bgm_proc.update(active=False), stop_bgm())), bg="#0B1120", fg="white", selectcolor="#1E293B").pack()
         for items, bgc, fgc in [
