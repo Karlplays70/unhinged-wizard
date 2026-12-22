@@ -17,7 +17,7 @@ if sys.platform.startswith("win"):
     sys.exit(0)
 import os, atexit, signal, json, time, math, wave, struct, subprocess, urllib.request, random
 
-VERSION = "4.7.0-RC5"
+VERSION = "4.7.0-RC6"
 DOMAIN = ".".join(("raw", "githubusercontent", "com"))
 REPO_VER = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/VERSION"
 REPO_DEB = f"https://{DOMAIN}/Karlplays70/unhinged-wizard/main/unhinged-wizard.deb"
@@ -1687,7 +1687,8 @@ def show_main_menu():
             "WINGMAN3000": (3000, "Discord Wingman Recruit Bonus!"),
             "KARLOS13": (13000, "💙 KarlOS 13 Official Distro Bonus!"),
             "KARLOS13": (13000, "💙 KarlOS 13 Official Distro Bonus!"),
-            "XMAS2026": (10000, "🎄 Secret Holiday Vault Cracked + Santa Hat Unlocked!")
+            "XMAS2026": (10000, "🎄 Secret Holiday Vault Cracked + Santa Hat Unlocked!"),
+            "OPENTTD": (7500, "🚆 OpenTTD Transport Tycoon Subsidies! Tux: 'Did you get distracted building train junctions again instead of dodging lasers?!'")
         }
         def redeem():
             code = pent.get().strip().upper()
